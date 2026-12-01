@@ -1,4 +1,4 @@
-const DASHBOARD_ASSET_VERSION = '20261015.1';
+const DASHBOARD_ASSET_VERSION = '20261201.1';
 let DASHBOARD_DATA = null;
 let DASHBOARD_REFRESH_TIMER = null;
 let DASHBOARD_MODE = localStorage.getItem('tnmsDashboardMode') === 'expanded' ? 'expanded' : 'basic';

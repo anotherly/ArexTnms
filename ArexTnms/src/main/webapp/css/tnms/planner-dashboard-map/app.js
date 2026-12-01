@@ -17,7 +17,12 @@ let pulseTimer = null;
 
 const watchPoints = new Set(['기지SS','차량기지','운서SSP','SIG2','청라SSP','통신통제실','계양SS']);
 
+/** 선택된 역사/감시지점의 화면 표시명. DB 조회 키는 변경하지 않음.
+ * @param {string} name 역사명 또는 감시지점 DB명
+ * @returns {string} 대시보드 표시용 이름
+ */
 function titleFor(name) {
+  if (name === '통신통제실') return '본사';
   if (watchPoints.has(name)) return name;
   return name.endsWith('역') ? name : `${name}역`;
 }
@@ -148,6 +153,77 @@ function updateMapSceneShift(open) {
   if (!mapWrap) return;
   mapWrap.classList.toggle('panel-open', !!open);
 }
+
+/**
+ * 기본/확장 모드 및 우측 상세 패널 유무에 따른 지도 SVG의 X·Y 배율을
+ * 각각 역보정한다. 외곽 노선/배경은 기존 축척을 유지하고, 역사 원형·역명
+ * 및 지도 외 감시지점 라벨만 CSS 픽셀 크기를 일정하게 보이도록 함.
+ * @param {void} 없음 — 지도 SVG의 실제 표시 크기를 읽음
+ * @returns {void} CSS 배율변수 변경 후 가까운 역사 라벨의 간격 재계산
+ */
+function syncDashboardMapNodeAspect() {
+  const svg = document.querySelector('.route-svg');
+  if (!svg || !mapWrap || !svg.viewBox) return;
+  const rect = svg.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  if (!(rect.width > 0 && rect.height > 0 && vb.width > 0 && vb.height > 0)) return;
+  const svgScaleX = rect.width / vb.width;
+  const svgScaleY = rect.height / vb.height;
+  const invX = 1 / svgScaleX;
+  const invY = 1 / svgScaleY;
+  mapWrap.style.setProperty('--tnms-marker-inverse-x', String(invX));
+  mapWrap.style.setProperty('--tnms-marker-inverse-y', String(invY));
+  // 기존 다른 지도 스타일과의 호환: 새로운 라벨은 각 축을 따로 역보정함.
+  mapWrap.style.setProperty('--tnms-node-xfix', String(svgScaleY / svgScaleX));
+  maintainMapStationLabelGaps(svgScaleY);
+}
+
+/**
+ * 역사 라벨과 마커 사이의 실제 화면(px) 간격을 모든 역사에서 최소 14px 유지한다.
+ * SVG는 모드별로 가로·세로 배율이 달라지므로 좌표를 추정하지 않고 DOM 실제 경계를 측정한다.
+ * 기존 SVG 원본 좌표는 data-original-y에 보관하여 선택·창크기 변경 시 이동이 누적되지 않도록 한다.
+ * @param {number} svgScaleY SVG 사용자 좌표 1단위에 대한 화면 Y축 픽셀 배율
+ * @returns {void} 겹치거나 지나치게 가까운 역사 라벨의 y 좌표만 보정함
+ */
+function maintainMapStationLabelGaps(svgScaleY) {
+  if (!(svgScaleY > 0)) return;
+  const minGapPx = 14;
+  const candidates = [];
+
+  // 이전 계산 결과를 초기화한 다음 실제 CSS 렌더링 사각형을 측정한다.
+  stationButtons.forEach(function(group) {
+    const marker = group.querySelector('.route-node');
+    const label = group.querySelector('foreignObject');
+    if (!marker || !label) return;
+    if (!label.hasAttribute('data-original-y')) {
+      label.setAttribute('data-original-y', label.getAttribute('y'));
+    }
+    label.setAttribute('y', label.getAttribute('data-original-y'));
+    candidates.push({marker:marker, label:label});
+  });
+
+  candidates.forEach(function(item) {
+    const baseY = Number(item.label.getAttribute('data-original-y'));
+    if (!Number.isFinite(baseY)) return;
+    const markerBox = item.marker.getBoundingClientRect();
+    const labelBox = item.label.getBoundingClientRect();
+    if (!(markerBox.width > 0 && markerBox.height > 0 && labelBox.width > 0 && labelBox.height > 0)) return;
+
+    const above = baseY < 0;
+    const gapPx = above
+      ? markerBox.top - labelBox.bottom
+      : labelBox.top - markerBox.bottom;
+    if (gapPx >= minGapPx) return;
+
+    const moveSvgY = (minGapPx - gapPx) / svgScaleY * (above ? -1 : 1);
+    item.label.setAttribute('y', (baseY + moveSvgY).toFixed(3));
+  });
+}
+if (typeof ResizeObserver !== 'undefined' && mapScene) {
+  new ResizeObserver(syncDashboardMapNodeAspect).observe(mapScene);
+}
+window.addEventListener('resize', syncDashboardMapNodeAspect);
+syncDashboardMapNodeAspect();
 
 document.querySelectorAll('.nav-item').forEach(function(item){
   item.addEventListener('click',function(){

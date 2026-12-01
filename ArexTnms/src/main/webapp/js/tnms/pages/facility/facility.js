@@ -19,6 +19,41 @@
   let facilityKeyword = '';
   let transmissionTab = 'list'; // 전송설비 Figma 상세목록 / 통신통제실 / IP MPLS망
 
+  /**
+   * 기존 /facility/data.ajax 의 statusCodes(ext1Cn)를 통해 관리자가 지정한 상태 색상을 반환한다.
+   * @param {'normal'|'warn'|'bad'|'off'} type 공통 화면 상태 유형
+   * @returns {string} DB 색상(#RRGGBB), 데이터 미수신 시 현재 DB 정의의 기본 색상
+   */
+  function statusColor(type) {
+    const codes={normal:'NORMAL',warn:'CAUTION',bad:'CRITICAL',off:'UNKNOWN'};
+    const defaults={normal:'#3F9E00',warn:'#DB8B00',bad:'#FF0000',off:'#A1A1A1'};
+    const code=codes[type]||'UNKNOWN';
+    const item=(currentData.statusCodes||[]).find(x=>normalizeStatusCode(x.comCd)===code);
+    const hex=String(item && item.ext1Cn || '').trim();
+    return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : defaults[type]||defaults.off;
+  }
+
+  /**
+   * 색상 값을 CSS 변수로 전달한다. DB 값을 검증하여 HTML 스타일 인젝션을 방지한다.
+   * @param {'normal'|'warn'|'bad'|'off'} type 상태 유형
+   * @returns {string} 안전한 인라인 스타일 속성
+   */
+  function statusColorAttr(type) {
+    return `style="--tnms-status-color:${statusColor(type)}"`;
+  }
+
+  /**
+   * 장비 상태 텍스트를 기존 상태 코드에 맞게 보여준다.
+   * @param {Object} item com_device_info 상태가 포함된 조회 결과
+   * @returns {string} 사용자 표시용 상태명
+   */
+  function deviceStatusText(item) {
+    const code=normalizeStatusCode(item && item.sttsCd);
+    if(code==='OFFLINE')return '통신단절';
+    if(code==='UNKNOWN')return '미확인';
+    return statusLabel(item);
+  }
+
   function n(value) { return Number(value || 0); }
   function safe(value, fallback) { return global.escapeHtml(value == null || value === '' ? (fallback == null ? '-' : fallback) : value); }
   function normalizeStatusCode(code) {
@@ -129,7 +164,7 @@
     const labels={'AREX04':'DMC','AREX13':'T1','AREX14':'T2'};
     const label=labels[station.stnCd] || station.stnNm;
     return `<button type="button" class="tnms-route-stop ${position.lane} ${type}${selected?' selected':''}" 
-      style="left:${coords}%" title="${safe(tooltip,'')}" aria-label="${safe(tooltip,'')}" aria-pressed="${selected?'true':'false'}"
+      style="left:${coords}%;--tnms-status-color:${statusColor(state.type)}" title="${safe(tooltip,'')}" aria-label="${safe(tooltip,'')}" aria-pressed="${selected?'true':'false'}"
       onclick='selectFacilityStation(${jsonArg(station.stnCd)})'>
       ${alert}<span class="tnms-route-name">${safe(label)}</span><i class="tnms-route-dot" aria-hidden="true"></i>
     </button>`;
@@ -157,7 +192,12 @@
         </div>
       </div>
       ${other.length?`<div class="tnms-route-other"><span>기타 감시지점</span>${other.map(s=>`<button type="button" class="tnms-route-other-stop" onclick='selectFacilityStation(${jsonArg(s.stnCd)})'>${safe(s.stnNm)}</button>`).join('')}</div>`:''}
-      <div class="tnms-route-legend" aria-label="장비 상태 범례"><span class="normal">정상</span><span class="warn">주의</span><span class="bad">장애</span></div>
+      <div class="tnms-route-legend" aria-label="장비 상태 범례">
+        <span class="normal" ${statusColorAttr('normal')}>정상</span>
+        <span class="warn" ${statusColorAttr('warn')}>주의</span>
+        <span class="bad" ${statusColorAttr('bad')}>장애</span>
+        <span class="off" ${statusColorAttr('off')}>통신단절</span>
+      </div>
     </section>`;
   }
   function selectedBar() {
@@ -282,9 +322,11 @@
       return `<section class="planner-card tnms-tx-workspace">${nav}<div class="tnms-tx-diagram"><div class="tnms-tx-diagram-heading"><h3>${title}</h3><span>Figma 기획 원본 고정 구성도</span></div>
         <button type="button" class="tnms-tx-diagram-preview" onclick="openTransmissionDiagram('${key}')" aria-label="${title} 새 창으로 열기"><img src="${asset}" alt="${title}" loading="lazy"><span>클릭하여 원본 크기로 보기 ↗</span></button></div></section>`;
     }
+    const mainContent=currentStation
+      ? `<div class="tnms-tx-topology-row">${transmissionDevices()}${transmissionInterfaceNote()}</div>`
+      : transmissionNetworkOverview();
     return `<section class="planner-card tnms-tx-workspace">${nav}${transmissionKpi()}
-      <div class="tnms-tx-topology-row">${transmissionDevices()}${transmissionInterfaceNote()}</div>
-      ${equipmentTable()}</section>`;
+      ${mainContent}${equipmentTable()}</section>`;
   }
 
   /**
@@ -293,14 +335,105 @@
    */
   function transmissionKpi() {
     const summary=currentData.summary||{}, devices=currentData.equipments||[];
-    const total=n(summary.totalNocs), bad=n(summary.criticalNocs), caution=n(summary.cautionNocs), normal=n(summary.normalNocs);
+    const total=n(summary.totalNocs), bad=n(summary.criticalNocs), caution=n(summary.cautionNocs), normal=n(summary.normalNocs), offline=n(summary.offlineNocs), unknown=n(summary.unknownNocs);
     const cpu=summary.cpuUsgrt==null?null:Number(summary.cpuUsgrt), memory=summary.mmryUsgrt==null?null:Number(summary.mmryUsgrt);
     const countBadge=(cls,label,value)=>`<span class="tnms-tx-count-pill ${cls}">${label} ${value}대</span>`;
     return `<div class="tnms-tx-kpi-grid">
       <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol">▤</span><div><h3>전체 장비</h3><div class="tnms-tx-kpi-number">${total}<small>대</small></div><p>현재 선택된 역사/검색 조건 기준</p></div></div>
-      <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol alert">!</span><div><h3>장비 상태</h3><div class="tnms-tx-kpi-number alert">${bad+caution}<small>대</small></div><p class="tnms-tx-pills">${countBadge('bad','장애',bad)}${countBadge('warn','주의',caution)}${countBadge('normal','정상',normal)}</p></div></div>
+      <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol alert">!</span><div><h3>장비 상태</h3><div class="tnms-tx-kpi-number alert">${bad+caution}<small>장애·주의 장비</small></div><p class="tnms-tx-pills">
+        ${countBadge('bad','장애',bad)}${countBadge('warn','주의',caution)}${countBadge('normal','정상',normal)}
+        ${countBadge('off','통신단절',offline)}${unknown?countBadge('off','미확인',unknown):''}</p></div></div>
       <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol perf">⌁</span><div><h3>성능 현황</h3><div class="tnms-tx-performance"><span>CPU 평균 <strong>${Number.isFinite(cpu)?cpu.toFixed(1)+'%':'-'}</strong></span><span>Memory 평균 <strong>${Number.isFinite(memory)?memory.toFixed(1)+'%':'-'}</strong></span></div><p>최근 수집된 성능 데이터 기준</p></div></div>
     </div>`;
+  }
+
+  /**
+   * Figma 전체 전송망의 두 방면별 역사·무인국사 순서.
+   * @type {{left:string[],right:string[]}}
+   * com_stn_info 의 기존 STN_CD만 사용하며 임의 역사/장비를 생성하지 않는다.
+   */
+  const TRANSMISSION_RING_GROUPS = {
+    left:['MNLS02','MNLS01','AREX14','AREX13','AREX12','AREX11','MNLS03','AREX10','MNLS04','MNLS05'],
+    right:['AREX09','AREX08','MNLS06','MNLS07','AREX07','AREX06','AREX05','AREX04','AREX03','AREX02','AREX01']
+  };
+
+  /**
+   * 논리적 구성도 카드용 Figma 표기명을 얻는다. 실제 조회는 항상 기존 역사코드로 처리한다.
+   * @param {Object} station 기존 API 역사 객체
+   * @returns {string} UI에 표시할 역사명
+   */
+  function transmissionRingName(station) {
+    const aliases={
+      MNLS01:'차량기지 SS', AREX14:'인천공항 T2', AREX13:'인천공항 T1',
+      MNLS03:'운서 SSP', MNLS05:'청라 SSP', MNLS07:'계양 SS',
+      AREX04:'DMC역'
+    };
+    const code=String(station.stnCd||'');
+    if(code==='MNLS06')return station.stnNm; // Figma '본사'와 DB '통신통제실' 간 매핑 미확정
+    return aliases[code] || (station.stnNm||code);
+  }
+
+  /**
+   * 전체 전송망 구성도에서 역사별 실제 상태·장비 수를 Figma 카드로 렌더링한다.
+   * @param {Object} station com_stn_info 코드에 대응하는 역사별 상태 API 응답
+   * @returns {string} 클릭 가능한 카드 HTML
+   */
+  function transmissionRingStation(station) {
+    const type=stationRouteStatus(station).type;
+    const total=n(station.totalNocs),normal=n(station.normalNocs);
+    const caution=n(station.cautionNocs),critical=n(station.criticalNocs);
+    const offline=n(station.offlineNocs),unknown=n(station.unknownNocs);
+    let primary='상태 미확인';
+    if(critical>0)primary=`장애 ${critical} · 주의 ${caution}`;
+    else if(caution>0)primary=`주의 ${caution}`;
+    else if(offline>0)primary=`통신단절 ${offline}`;
+    else if(unknown>0 || total===0)primary='상태 미확인';
+    else if(normal>0)primary=`정상 ${normal}`;
+    const detail=total>0
+      ? `등록 ${total}대 · 정상 ${normal} · 단절 ${offline} · 미확인 ${unknown}`
+      : '등록된 장비 없음';
+    const title=transmissionRingName(station);
+    return `<button type="button" class="tnms-tx-ring-station ${type}" ${statusColorAttr(type)}
+        onclick='selectFacilityStation(${jsonArg(station.stnCd)})'
+        title="${safe(station.stnNm)} · ${safe(primary)} · ${safe(detail)}">
+        <strong>${safe(title)}</strong>
+        <span class="tnms-tx-ring-status">${safe(primary)}</span>
+        <small>${safe(detail)}</small>
+        <span class="tnms-tx-ring-chevron" aria-hidden="true">›</span>
+      </button>`;
+  }
+
+  /**
+   * '전체' 선택 시 Figma '전체 전송망 논리적 구성도'를 실제 21개 역사 상태로 구성한다.
+   * @returns {string} CCC 분기와 차량기지·서울역 양쪽 링의 역사별 카드 HTML
+   * 물리 연결 포트는 수집되지 않으므로 고정 링 흐름 외의 장비/포트 연결선을 만들지 않는다.
+   */
+  function transmissionNetworkOverview() {
+    const byCode=new Map((currentData.stations||[]).map(x=>[String(x.stnCd),x]));
+    /**
+     * Figma 방면별 논리 구성도 박스를 만든다.
+     * @param {'left'|'right'} side 차량기지/서울역 방면
+     * @param {string} heading 섹션 제목
+     * @param {string} color 연결선 섹션 강조색
+     * @returns {string} 역사 카드가 포함된 분기 HTML
+     */
+    function ringBranch(side,heading,color) {
+      const ids=TRANSMISSION_RING_GROUPS[side];
+      const items=ids.filter(code=>byCode.has(code)).map(code=>transmissionRingStation(byCode.get(code)));
+      return `<section class="tnms-tx-ring-branch ${side}" style="--tnms-branch-color:${color}">
+        <header><strong>${heading}</strong><small>역사·국사 ${items.length}개 위치</small></header>
+        <div class="tnms-tx-ring-grid">${items.join('')||'<p class="tnms-tx-empty">조회 가능한 역사 정보가 없습니다.</p>'}</div>
+      </section>`;
+    }
+    return `<section class="tnms-tx-ring-map" aria-label="전체 전송망 논리적 구성도">
+      <div class="tnms-tx-ring-map-title"><h3>전체 전송망 논리적 구성도</h3><small>상태·장비 건수는 실시간 조회 결과 기준</small></div>
+      <div class="tnms-tx-ring-hub"><strong>통신통제실 (CCC)</strong><span>IP-MPLS 주장치</span></div>
+      <div class="tnms-tx-ring-branches">
+        ${ringBranch('left','차량기지 방면 · 상행·하행 링 / 10Gbps','#1769E8')}
+        ${ringBranch('right','서울역 방면 · 상행·하행 링 / 10Gbps','#8A4CF6')}
+      </div>
+      <p class="tnms-tx-ring-footnote">※ 역사 간 노선 구성은 기획서의 고정 구조이며, 각 역사 상태·장비 수만 실제 연동 데이터로 표시함. 장비별 포트 연결 정보는 미연동.</p>
+    </section>`;
   }
 
   /**
@@ -310,8 +443,8 @@
   function transmissionDevices() {
     const devices=currentData.equipments||[];
     const rows=devices.slice(0,8).map(function(e){
-      const kind=statusType(e.sttsCd), label=statusLabel(e);
-      return `<button class="tnms-tx-device ${kind}" onclick="openEquipmentDetail('${safe(e.eqpmntSn,'')}')" type="button">
+      const kind=statusType(e.sttsCd), label=deviceStatusText(e);
+      return `<button class="tnms-tx-device ${kind}" ${statusColorAttr(kind)} onclick="openEquipmentDetail('${safe(e.eqpmntSn,'')}')" type="button">
         <span class="tnms-tx-device-icon">▤</span><span class="tnms-tx-device-content"><strong>${safe(e.eqpmntNm)}</strong><small>${safe(e.eqpmntIpAddr)}</small></span><em class="tnms-tx-count-pill ${kind}">${safe(label)}</em></button>`;
     }).join('');
     const title=currentStation?stationName():'전체 역사';
@@ -324,9 +457,12 @@
    * @returns {string} 인터페이스 정보 현황 안내 HTML
    */
   function transmissionInterfaceNote() {
-    return `<section class="tnms-tx-device-card tnms-tx-interface"><div class="tnms-tx-subhead"><h3>장치 모니터링 인터페이스</h3><small>연결 포트 정보</small></div>
-      <div class="tnms-tx-interface-empty"><strong>연동 데이터 확인 필요</strong><p>실제 장비별 인터페이스·포트 매핑 데이터가 현재 조회 API에 없어, 임의 인터페이스와 연결 장비를 표시하지 않습니다.</p></div>
-      <p class="tnms-tx-hint">고정 구성도는 상단 '통신통제실' 또는 'IP MPLS망' 탭에서 확인할 수 있습니다.</p></section>`;
+    const devices=currentData.equipments||[];
+    const alive=devices.filter(e=>Number(e.pingAlive)===1).length;
+    return `<section class="tnms-tx-device-card tnms-tx-interface"><div class="tnms-tx-subhead"><h3>장치 모니터링 인터페이스</h3><small class="tnms-tx-interface-pending">포트 연동 대기</small></div>
+      <div class="tnms-tx-interface-status"><strong>연결 포트 정보 미제공</strong><p>장비별 인터페이스명 및 연결 대상 정보가 아직 연동되지 않았습니다. 임의의 포트·연결 장비를 표시하지 않습니다.</p></div>
+      <dl class="tnms-tx-interface-summary"><div><dt>선택 역사 등록 장비</dt><dd>${devices.length}대</dd></div><div><dt>최근 PING 성공 장비</dt><dd>${alive}대</dd></div></dl>
+      <p class="tnms-tx-hint">구성도는 상단 '통신통제실' 또는 'IP MPLS망' 탭에서 확인할 수 있습니다.</p></section>`;
   }
 
   /**

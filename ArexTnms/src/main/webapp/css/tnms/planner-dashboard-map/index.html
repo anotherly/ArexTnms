@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>TNMS 공항철도 노선·역사 현황</title>
-  <link rel="stylesheet" href="style.css?v=20260918.7" />
+  <link rel="stylesheet" href="style.css?v=20261201.12" />
   <link rel="stylesheet" href="../dashboard-theme.css?v=20261015.1" />
 </head>
 <body class="embedded-dashboard dashboard-basic dashboard-type-map">
@@ -41,65 +41,130 @@
 
       <div class="map-wrap" id="routeMap">
         <div class="map-scene" id="mapScene">
-        <img class="map-bg" src="assets/image0_2498_2828.png" alt="공항철도 역사 현황 배경 지도" />
-        <svg class="route-svg" viewBox="365 440 1390 320" preserveAspectRatio="xMidYMid meet" aria-label="공항철도 노선">
-          <path class="route-halo" d="M410.664 726.066C422.24 704.458 441.534 681.305 470.088 678.218C499.415 679.762 527.969 692.11 555.752 698.284C590.48 697.512 623.665 677.447 639.872 654.294C656.079 630.37 651.448 606.446 677.687 588.696C707.785 573.261 756.405 604.903 795.764 597.185C828.949 567.087 862.134 534.674 900.721 520.011C944.711 490.685 986.385 477.565 1041.18 478.337C1074.36 478.337 1096.74 482.967 1123.76 484.511H1211.73C1272.7 486.826 1293.54 526.185 1344.47 561.685C1379.2 569.403 1428.59 565.544 1482.62 551.652C1518.89 550.109 1548.21 556.283 1576.77 567.087C1610.73 584.837 1619.99 610.305 1643.91 612.62C1668.61 614.164 1694.07 611.077 1718 611.077"/>
-          <path class="route-line" d="M410.664 726.066C422.24 704.458 441.534 681.305 470.088 678.218C499.415 679.762 527.969 692.11 555.752 698.284C590.48 697.512 623.665 677.447 639.872 654.294C656.079 630.37 651.448 606.446 677.687 588.696C707.785 573.261 756.405 604.903 795.764 597.185C828.949 567.087 862.134 534.674 900.721 520.011C944.711 490.685 986.385 477.565 1041.18 478.337C1074.36 478.337 1096.74 482.967 1123.76 484.511H1211.73C1272.7 486.826 1293.54 526.185 1344.47 561.685C1379.2 569.403 1428.59 565.544 1482.62 551.652C1518.89 550.109 1548.21 556.283 1576.77 567.087C1610.73 584.837 1619.99 610.305 1643.91 612.62C1668.61 614.164 1694.07 611.077 1718 611.077"/>
-          <g class="station-hit station-select" data-location="인천공항2터미널" tabindex="0" role="button" aria-label="인천공항2터미널 시스템 상태 보기" transform="translate(410.7 726.1)">
+        
+        <svg class="route-svg" viewBox="0 0 1450 556" preserveAspectRatio="none" aria-label="공항철도 노선">
+          <image class="tnms-figma-map-base" href="assets/figma_map_base.png" x="0" y="0" width="1606" height="556" preserveAspectRatio="none" aria-hidden="true"/>
+          <g class="tnms-figma-route-layer" transform="translate(-252.008 -329.152)">
+          <path class="route-halo" transform="translate(252.008 329.152)" d="M158.656 396.914C170.232 375.305 189.526 352.153 218.081 349.066C247.407 350.609 275.961 362.957 303.744 369.131C338.473 368.359 371.657 348.294 387.864 325.142C404.071 301.217 422.253 304.602 448.492 286.852C478.59 271.417 498.492 270.852 531.492 249.352C564.677 219.254 610.126 205.521 648.713 190.858C692.703 161.532 734.377 148.412 789.17 149.184C822.36 149.184 844.74 153.814 871.75 155.358H959.73C1020.69 157.673 1028.99 107.352 1084.49 134.352C1118.99 148.852 1176.59 236.391 1230.61 222.5C1266.88 220.956 1296.21 227.13 1324.76 237.935C1358.72 255.685 1367.98 281.152 1391.9 283.467C1416.6 285.011 1436.99 244.353 1387.49 193.853M648.713 1432.85C660.29 1411.24 679.583 1388.09 708.138 1385C737.464 1386.55 766.02 1398.9 793.8 1405.07C828.53 1404.3 861.71 1384.23 877.92 1361.08C894.13 1337.16 912.31 1340.54 938.55 1322.79C968.65 1307.36 988.55 1306.79 1021.55 1285.29C1054.73 1255.19 1100.18 1241.46 1138.77 1226.8C1182.76 1197.47 1224.43 1184.35 1279.23 1185.12C1312.41 1185.12 1334.79 1189.75 1361.8 1191.3H1449.78C1510.75 1193.61 1519.05 1143.29 1574.55 1170.29C1609.05 1184.79 1666.64 1272.33 1720.67 1258.44C1756.94 1256.89 1786.26 1263.07 1814.82 1273.87C1848.77 1291.62 1858.04 1317.09 1881.96 1319.41C1906.66 1320.95 1927.05 1280.29 1877.55 1229.79"/>
+          <path class="route-line" transform="translate(252.008 329.152)" d="M158.656 396.92C170.232 375.311 189.526 352.158 218.081 349.071C247.407 350.615 275.961 362.963 303.744 369.137C338.473 368.365 371.657 348.3 387.864 325.147C404.071 301.223 417.253 307.108 443.492 289.358C473.59 273.923 501.992 269.358 531.992 248.858C565.992 218.358 610.126 205.527 648.713 190.864C692.703 161.538 734.377 148.418 789.17 149.19C822.36 149.19 844.74 153.82 871.75 155.364H959.73C1020.69 157.679 1028.49 107.857 1084.49 134.358C1116.99 147.357 1176.59 236.397 1230.61 222.505C1266.88 220.962 1296.21 227.136 1324.76 237.94C1358.72 255.69 1367.98 281.158 1391.9 283.473C1416.6 285.017 1437.49 240.357 1384.99 193.357"/>
+          <g class="station-hit station-select" data-location="인천공항2터미널" tabindex="0" role="button" aria-label="인천공항2터미널 시스템 상태 보기" transform="translate(411.497 719.501)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="인천공항2터미널" r="8.5"/>
-            <foreignObject x="-58" y="-42" width="116" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">인천공항2터미널</div></foreignObject>
+            <foreignObject x="-62.489" y="16.651" width="96" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">인천공항2터미널</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="인천공항1터미널" tabindex="0" role="button" aria-label="인천공항1터미널 시스템 상태 보기" transform="translate(470.1 678.2)">
+          <g class="station-hit station-select" data-location="인천공항1터미널" tabindex="0" role="button" aria-label="인천공항1터미널 시스템 상태 보기" transform="translate(470.099 678.219)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="인천공항1터미널" r="8.5"/>
-            <foreignObject x="-58" y="-42" width="116" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">인천공항1터미널</div></foreignObject>
+            <foreignObject x="-51.591" y="-39.067" width="96" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">인천공항1터미널</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="공항화물청사" tabindex="0" role="button" aria-label="공항화물청사 시스템 상태 보기" transform="translate(555.8 698.3)">
+          <g class="station-hit station-select" data-location="공항화물청사" tabindex="0" role="button" aria-label="공항화물청사 시스템 상태 보기" transform="translate(555.763 698.290)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="공항화물청사" r="8.5"/>
-            <foreignObject x="-55" y="14" width="110" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">공항화물청사</div></foreignObject>
+            <foreignObject x="-47.755" y="9.862" width="97" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">공항화물청사</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="운서" tabindex="0" role="button" aria-label="운서 시스템 상태 보기" transform="translate(695.4 587.1)">
+          <g class="station-hit station-select" data-location="운서" tabindex="0" role="button" aria-label="운서 시스템 상태 보기" transform="translate(660.161 633.961)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="운서" r="8.5"/>
-            <foreignObject x="-34" y="-42" width="68" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">운서</div></foreignObject>
+            <foreignObject x="-21.153" y="-34.809" width="43" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">운서</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="영종" tabindex="0" role="button" aria-label="영종 시스템 상태 보기" transform="translate(795.8 597.2)">
+          <g class="station-hit station-select" data-location="영종" tabindex="0" role="button" aria-label="영종 시스템 상태 보기" transform="translate(714.153 610.501)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="영종" r="8.5"/>
-            <foreignObject x="-34" y="14" width="68" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">영종</div></foreignObject>
+            <foreignObject x="-22.145" y="10.651" width="41" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">영종</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="청라국제도시" tabindex="0" role="button" aria-label="청라국제도시 시스템 상태 보기" transform="translate(900.7 520.0)">
+          <g class="station-hit station-select" data-location="청라국제도시" tabindex="0" role="button" aria-label="청라국제도시 시스템 상태 보기" transform="translate(870.169 533.969)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="청라국제도시" r="8.5"/>
-            <foreignObject x="-52" y="-42" width="104" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">청라국제도시</div></foreignObject>
+            <foreignObject x="-65.169" y="-49.817" width="82" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">청라국제도시</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="검암" tabindex="0" role="button" aria-label="검암 시스템 상태 보기" transform="translate(1041.2 478.3)">
+          <g class="station-hit station-select" data-location="검암" tabindex="0" role="button" aria-label="검암 시스템 상태 보기" transform="translate(943.161 497.969)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="검암" r="8.5"/>
-            <foreignObject x="-34" y="-42" width="68" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">검암</div></foreignObject>
+            <foreignObject x="-25.153" y="22.000" width="45" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">검암</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="계양" tabindex="0" role="button" aria-label="계양 시스템 상태 보기" transform="translate(1123.8 484.5)">
+          <g class="station-hit station-select" data-location="계양" tabindex="0" role="button" aria-label="계양 시스템 상태 보기" transform="translate(1032.154 479.501)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="계양" r="8.5"/>
-            <foreignObject x="-34" y="18" width="68" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">계양</div></foreignObject>
+            <foreignObject x="-26.146" y="10.651" width="45" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">계양</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="김포공항" tabindex="0" role="button" aria-label="김포공항 시스템 상태 보기" transform="translate(1170.1 483.0)">
+          <g class="station-hit station-select" data-location="김포공항" tabindex="0" role="button" aria-label="김포공항 시스템 상태 보기" transform="translate(1112.302 488.189)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="김포공항" r="8.5"/>
-            <foreignObject x="-42" y="-50" width="84" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">김포공항</div></foreignObject>
+            <foreignObject x="-35.294" y="-44.037" width="63" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">김포공항</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="마곡나루" tabindex="0" role="button" aria-label="마곡나루 시스템 상태 보기" transform="translate(1202.5 484.5)">
+          <g class="station-hit station-select" data-location="마곡나루" tabindex="0" role="button" aria-label="마곡나루 시스템 상태 보기" transform="translate(1180.201 484.516)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="마곡나루" r="8.5"/>
-            <foreignObject x="-42" y="20" width="84" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">마곡나루</div></foreignObject>
+            <foreignObject x="-36.193" y="10.636" width="72" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">마곡나루</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="디지털미디어시티" tabindex="0" role="button" aria-label="디지털미디어시티 시스템 상태 보기" transform="translate(1482.6 551.6)">
+          <g class="station-hit station-select" data-location="디지털미디어시티" tabindex="0" role="button" aria-label="디지털미디어시티 시스템 상태 보기" transform="translate(1395.968 512.969)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="디지털미디어시티" r="8.5"/>
-            <foreignObject x="-61" y="-44" width="122" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">디지털미디어시티</div></foreignObject>
+            <foreignObject x="-50.960" y="-35.817" width="100" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">디지털미디어시티</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="홍대입구" tabindex="0" role="button" aria-label="홍대입구 시스템 상태 보기" transform="translate(1576.8 567.1)">
+          <g class="station-hit station-select" data-location="홍대입구" tabindex="0" role="button" aria-label="홍대입구 시스템 상태 보기" transform="translate(1490.188 551.501)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="홍대입구" r="8.5"/>
-            <foreignObject x="-42" y="16" width="84" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">홍대입구</div></foreignObject>
+            <foreignObject x="-33.180" y="11.651" width="67" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">홍대입구</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="공덕" tabindex="0" role="button" aria-label="공덕 시스템 상태 보기" transform="translate(1643.9 612.6)">
+          <g class="station-hit station-select" data-location="공덕" tabindex="0" role="button" aria-label="공덕 시스템 상태 보기" transform="translate(1596.158 580.501)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="공덕" r="8.5"/>
-            <foreignObject x="-34" y="16" width="68" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">공덕</div></foreignObject>
+            <foreignObject x="-22.150" y="9.651" width="44" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">공덕</div></foreignObject>
           </g>
-          <g class="station-hit station-select" data-location="서울역" tabindex="0" role="button" aria-label="서울역 시스템 상태 보기" transform="translate(1718.0 611.1)">
+          <g class="station-hit station-select" data-location="서울역" tabindex="0" role="button" aria-label="서울역 시스템 상태 보기" transform="translate(1635.248 516.969)">
+            <circle class="tnms-station-pulse-ring" r="9" aria-hidden="true"/>
             <circle class="route-node" data-node="서울역" r="8.5"/>
-            <foreignObject x="-66" y="-44" width="68" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">서울역</div></foreignObject>
+            <foreignObject x="-28.240" y="-35.817" width="56" height="26"><div xmlns="http://www.w3.org/1999/xhtml" class="station-label">서울역</div></foreignObject>
+          </g>
+          </g>
+          <!-- Figma 원본 1606×556 좌표계에서 감시지점을 개별 배치. 노선과 라벨의 상대위치 유지. -->
+          <g class="tnms-watch-overlay" aria-label="지도 외 감시 지점">
+            <g class="tnms-watch-point" data-watch-location="기지SS">
+              <path class="tnms-watch-link" d="M148.453 382H146.428M67.4531 382H69.4781M73.5281 382H77.5781M81.6281 382H85.6781M89.7281 382H93.7781M97.8281 382H101.878M105.928 382H109.978M114.028 382H118.078M122.128 382H126.178M130.228 382H134.278M138.328 382H142.378"/>
+              <path class="tnms-watch-link" d="M67 382V380.1M67 306V307.9M67 311.7V315.5M67 319.3V323.1M67 326.9V330.7M67 334.5V338.3M67 342.1V345.9M67 349.7V353.5M67 357.3V361.1M67 364.9V368.7M67 372.5V376.3"/>
+              <foreignObject x="19" y="279" width="88" height="26">
+                <div xmlns="http://www.w3.org/1999/xhtml" class="tnms-watch-label-wrap"><button class="tnms-map-watch-chip tnms-watch-blue watch-chip point-select" data-location="기지SS" type="button" aria-label="기지SS 현황 조회">기지SS</button></div>
+              </foreignObject>
+            </g>
+            <g class="tnms-watch-point" data-watch-location="차량기지">
+              <path class="tnms-vehicle-branch-halo" d="M153.21 383.648L146.453 373"/>
+              <path class="tnms-vehicle-branch" d="M153.336 384.328L147.953 375"/>
+              <circle class="tnms-watch-branch-node" cx="143.942" cy="367.49" r="8.49"/>
+              <foreignObject x="79" y="330" width="62" height="26">
+                <div xmlns="http://www.w3.org/1999/xhtml" class="tnms-watch-label-wrap"><button class="tnms-map-watch-chip tnms-watch-white watch-chip point-select" data-location="차량기지" type="button" aria-label="차량기지 현황 조회">차량기지</button></div>
+              </foreignObject>
+            </g>
+            <g class="tnms-watch-point" data-watch-location="운서SSP">
+              <path class="tnms-watch-link" d="M438 290V287.981M438 185V187.019M438 191.058V195.096M438 199.135V203.173M438 207.212V211.25M438 215.288V219.327M438 223.365V227.404M438 231.442V235.481M438 239.519V243.558M438 247.596V251.635M438 255.673V259.712M438 263.75V267.788M438 271.827V275.865M438 279.904V283.942"/>
+              <foreignObject x="392" y="160" width="87" height="26">
+                <div xmlns="http://www.w3.org/1999/xhtml" class="tnms-watch-label-wrap"><button class="tnms-map-watch-chip tnms-watch-blue watch-chip point-select" data-location="운서SSP" type="button" aria-label="운서SSP 현황 조회">운서SSP</button></div>
+              </foreignObject>
+            </g>
+            <g class="tnms-watch-point" data-watch-location="SIG2">
+              <path class="tnms-watch-link tnms-sig2-route-link" d="M507 117V261"/>
+              <foreignObject x="462" y="91" width="87" height="26">
+                <div xmlns="http://www.w3.org/1999/xhtml" class="tnms-watch-label-wrap"><button class="tnms-map-watch-chip tnms-watch-blue watch-chip point-select" data-location="SIG2" type="button" aria-label="SIG2 현황 조회">SIG2</button></div>
+              </foreignObject>
+            </g>
+            <g class="tnms-watch-point" data-watch-location="청라SSP">
+              <path class="tnms-watch-link" d="M595 303V301.063M595 210V211.938M595 215.812V219.687M595 223.562V227.438M595 231.313V235.188M595 239.062V242.937M595 246.813V250.688M595 254.562V258.437M595 262.312V266.188M595 270.062V273.938M595 277.813V281.687M595 285.562V289.438M595 293.312V297.188"/>
+              <foreignObject x="546" y="301" width="88" height="26">
+                <div xmlns="http://www.w3.org/1999/xhtml" class="tnms-watch-label-wrap"><button class="tnms-map-watch-chip tnms-watch-blue watch-chip point-select" data-location="청라SSP" type="button" aria-label="청라SSP 현황 조회">청라SSP</button></div>
+              </foreignObject>
+            </g>
+            <g class="tnms-watch-point" data-watch-location="통신통제실">
+              <path class="tnms-watch-link tnms-hq-route-link" d="M647 120V190.864"/>
+              <foreignObject x="596" y="70" width="103" height="50">
+                <div xmlns="http://www.w3.org/1999/xhtml" class="tnms-watch-label-wrap tnms-hq-label-wrap"><button class="tnms-map-watch-chip tnms-watch-hq watch-chip point-select" data-location="통신통제실" type="button" aria-label="AREX 본사(통신통제실) 현황 조회"><img class="tnms-hq-logo" src="assets/arex-hq-logo.png" alt="" aria-hidden="true" /><span class="tnms-hq-caption">본사</span></button></div>
+              </foreignObject>
+            </g>
+            <g class="tnms-watch-point" data-watch-location="계양SS">
+              <path class="tnms-watch-link" d="M815 311V308.974M815 157V159.026M815 163.079V167.132M815 171.184V175.237M815 179.289V183.342M815 187.395V191.447M815 195.5V199.553M815 203.605V207.658M815 211.711V215.763M815 219.816V223.868M815 227.921V231.974M815 236.026V240.079M815 244.132V248.184M815 252.237V256.289M815 260.342V264.395M815 268.447V272.5M815 276.553V280.605M815 284.658V288.71M815 292.763V296.816M815 300.868V304.921"/>
+              <foreignObject x="767" y="310" width="94" height="26">
+                <div xmlns="http://www.w3.org/1999/xhtml" class="tnms-watch-label-wrap"><button class="tnms-map-watch-chip tnms-watch-blue watch-chip point-select" data-location="계양SS" type="button" aria-label="계양SS 현황 조회">계양SS</button></div>
+              </foreignObject>
+            </g>
           </g>
         </svg>
         </div>
@@ -118,16 +183,6 @@
           </div>
         </aside>
 
-        <div class="watch-strip" aria-label="지도 외 감시 지점 7곳">
-          <strong>지도 외 감시 지점 7</strong>
-          <button class="watch-chip point-select" data-location="기지SS" type="button"><i class="dot green"></i>기지SS</button>
-          <button class="watch-chip point-select" data-location="차량기지" type="button"><i class="dot green"></i>차량기지</button>
-          <button class="watch-chip point-select" data-location="운서SSP" type="button"><i class="dot green"></i>운서SSP</button>
-          <button class="watch-chip point-select" data-location="SIG2" type="button"><i class="dot green"></i>SIG2</button>
-          <button class="watch-chip point-select" data-location="청라SSP" type="button"><i class="dot green"></i>청라SSP</button>
-          <button class="watch-chip point-select" data-location="통신통제실" type="button"><i class="dot green"></i>통신통제실</button>
-          <button class="watch-chip point-select warn-chip" data-location="계양SS" type="button"><i class="dot orange"></i>계양SS</button>
-        </div>
       </div>
     </section>
 
@@ -152,6 +207,6 @@
     <div class="page-dots" aria-label="대시보드 화면 전환"><button class="active" type="button" aria-label="첫 번째 대시보드"></button><button type="button" aria-label="두 번째 대시보드" onclick="parent.postMessage({source:'tnms-planner',type:'dashboard-slide',index:1},location.origin)"></button></div>
   </main>
 </div>
-<script src="app.js?v=20261015.1"></script>
+<script src="app.js?v=20261201.11"></script>
 </body>
 </html>

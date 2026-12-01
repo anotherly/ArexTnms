@@ -850,3 +850,422 @@ body.embedded-dashboard .watch-strip{
   body.embedded-dashboard .station-panel.open{grid-column:1!important;grid-row:2!important;height:auto!important;max-height:340px!important;}
   body.embedded-dashboard .watch-strip{grid-row:3!important;}
 }
+
+/*
+ * 선택된 역사 원형 노드만 확장/소멸 반복 (2026-12-01).
+ * SVG 내부의 역사명 foreignObject, 지도 선 및 상태별 중앙 원 색상은 유지.
+ * 열려 있는 역사 패널의 선택 클래스(station-selected)가 해제되면 즉시 정지.
+ */
+.route-svg .station-hit .tnms-station-pulse-ring {
+  fill: none !important;
+  stroke: #2474e5 !important;
+  stroke-width: 1.75px !important;
+  stroke-dasharray: 1.6 2.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.route-svg .station-hit.station-selected .tnms-station-pulse-ring {
+  animation: tnmsMapSelectedRing 1.6s ease-out infinite !important;
+}
+@keyframes tnmsMapSelectedRing {
+  0%   { opacity: .9; transform: scale(1); }
+  72%  { opacity: .26; transform: scale(2.05); }
+  100% { opacity: 0; transform: scale(2.38); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-svg .station-hit.station-selected .tnms-station-pulse-ring {
+    animation: none !important;
+    opacity: .55;
+    transform: scale(1.35);
+  }
+}
+
+
+/* 2026-12-01 Figma 지도 감시지점 배치 / 선택 역사명 강조
+ * - 외부 감시지점은 기존 .watch-chip, data-location을 재사용하여 조회 로직 유지.
+ * - SVG 컨테이너 안에 HTML 버튼을 표시하되 기획서 SVG/이미지를 화면 대신 삽입하지 않음.
+ * - DB 상태색은 역사 원형에 그대로 적용하며, 선택 라벨에만 고정 강조색 사용.
+ */
+body.embedded-dashboard .map-wrap,
+body.embedded-dashboard .map-wrap.panel-open {
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+body.embedded-dashboard .map-scene { grid-row: 1 !important; }
+.route-svg .tnms-watch-overlay { pointer-events:none; }
+.route-svg .tnms-watch-link {
+  fill:none;
+  stroke:#4e91f7;
+  stroke-width:2;
+  stroke-dasharray:4 4;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+.route-svg .tnms-watch-branch-node {
+  fill:#fff;
+  stroke:#1877d2;
+  stroke-width:2.8;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+.route-svg .tnms-watch-label-wrap {
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  overflow:visible;pointer-events:none;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-mnls,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-normal,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-warning,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-critical,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-offline,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-unknown {
+  box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:26px;
+  min-width:0;padding:0 5px;
+  border:1.5px solid #4e91f7 !important;
+  border-radius:5px;
+  background:rgba(255,255,255,.98) !important;
+  color:#2474e5 !important;
+  font:700 12px/1 Pretendard,"Noto Sans KR",Arial,sans-serif !important;
+  white-space:nowrap;
+  cursor:pointer;
+  pointer-events:auto;
+  box-shadow:0 1px 3px rgba(22,85,158,.08);
+  transition:background-color .16s ease,color .16s ease,box-shadow .16s ease;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip:hover {
+  background:#edf5ff!important;
+  box-shadow:0 2px 7px rgba(18,101,210,.17);
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-mnls.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-normal.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-warning.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-critical.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-offline.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-unknown.point-active {
+  background:#2474e5!important;
+  border-color:#2474e5!important;
+  color:#fff!important;
+  box-shadow:0 2px 9px rgba(36,116,229,.35)!important;
+  animation:none!important;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip:focus-visible {
+  outline:2px solid #104ca6;outline-offset:2px;
+}
+/* 선택 강조는 원형과 역사명 두 요소만. 기존 원형 점선 무한 확장과 DB 상태색 유지. */
+body.embedded-dashboard .route-svg .station-hit.station-selected .station-label {
+  background:#2474e5!important;
+  border-color:#2474e5!important;
+  color:#fff!important;
+  box-shadow:0 3px 10px rgba(36,116,229,.33)!important;
+}
+@media(max-width:980px){
+  body.embedded-dashboard .map-wrap,
+  body.embedded-dashboard .map-wrap.panel-open {grid-template-rows:minmax(380px,1fr) auto!important;}
+  body.embedded-dashboard .map-scene{grid-row:1!important;}
+  body.embedded-dashboard .station-panel.open{grid-row:2!important;}
+}
+
+/* Figma 차량기지 지점: 파란 분기 원과 별도의 흰색 역사명 라벨 */
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.tnms-watch-branch-label:not(.point-active) {
+  border-color:transparent!important;
+  color:#263f60!important;
+  background:rgba(255,255,255,.97)!important;
+  box-shadow:0 1px 4px rgba(25,55,100,.14)!important;
+}
+
+
+/* 2026-12-01 Figma 좌표계 정합성 수정.
+ * 원본 SVG 1606 x 556의 지도 이미지 / 노선 / 역사 / 감시지점 좌표를 통일.
+ * 이전 패치의 추정 좌표와 확대 배경 이미지 설정을 덮어씀.
+ */
+body.embedded-dashboard .map-scene {background:#eef3f8!important;}
+body.embedded-dashboard .map-bg{display:none!important;}
+body.embedded-dashboard .route-svg {
+  inset:0!important;
+  width:100%!important;height:100%!important;
+  overflow:hidden!important;
+}
+body.embedded-dashboard .route-svg .tnms-figma-map-base{
+  pointer-events:none!important;
+}
+body.embedded-dashboard .route-svg .route-halo{stroke-width:10.15!important;}
+body.embedded-dashboard .route-svg .route-line{stroke-width:5.08!important;}
+body.embedded-dashboard .route-svg .tnms-watch-link{
+  stroke:#3688d9!important;stroke-width:2!important;
+  stroke-linecap:round!important;stroke-dasharray:none!important;
+  vector-effect:non-scaling-stroke!important;
+}
+body.embedded-dashboard .route-svg .tnms-vehicle-branch-halo{
+  fill:none;stroke:white;stroke-width:10;pointer-events:none;
+}
+body.embedded-dashboard .route-svg .tnms-vehicle-branch{
+  fill:none;stroke:#1877d2;stroke-width:5;pointer-events:none;
+}
+body.embedded-dashboard .route-svg .tnms-watch-branch-node{
+  fill:white;stroke:#1877d2;stroke-width:2.9;
+}
+body.embedded-dashboard .route-svg .tnms-watch-label-wrap{
+  align-items:stretch;justify-content:stretch;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-mnls,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-normal,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-warning,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-critical,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-offline,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-unknown{
+ height:100%!important;
+ border:1.2px solid #2c83f3!important;
+ border-radius:5px!important;
+ background:rgba(255,255,255,.96)!important;
+ color:#1877d2!important;
+ box-shadow:none!important;
+ font-size:12px!important;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.tnms-watch-white:not(.point-active){
+ border:1px solid #e0e7ef!important;color:#0a1833!important;background:rgba(255,255,255,.96)!important;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.tnms-watch-hq:not(.point-active){
+ border:1px solid #e0e9f1!important;color:#0a1833!important;background:rgba(255,255,255,.96)!important;
+ border-radius:8px!important;
+}
+/* 선택된 감시지점은 기존 DB키와 JS .point-active 선택처리 재사용 */
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.point-active{
+ background:#2474e5!important;border-color:#2474e5!important;color:#fff!important;
+}
+
+
+/* Figma map native geometry and HQ (2026-12-01). The preceding CSS is retained
+   because other dashboard views depend on the existing shared selectors. */
+body.embedded-dashboard .route-svg {overflow:hidden!important;}
+body.embedded-dashboard .route-svg .tnms-watch-link{
+ stroke:#3688d9!important;stroke-width:2!important;
+ stroke-linecap:round!important;fill:none!important;
+ vector-effect:non-scaling-stroke!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-mnls,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-normal,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-warning,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-critical,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-offline,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-unknown{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:2px!important;
+ padding:3px 6px!important;width:100%!important;height:100%!important;
+ background:rgba(255,255,255,.97)!important;
+ border:1px solid #e0e9f1!important;border-radius:8px!important;
+ box-shadow:0 1px 4px rgba(20,42,68,.08)!important;
+ cursor:pointer;overflow:hidden!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq .tnms-hq-logo{
+ display:block!important;width:75px!important;height:auto!important;
+ max-height:24px!important;object-fit:contain!important;pointer-events:none!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq .tnms-hq-caption{
+ display:block!important;font-size:11px!important;font-weight:700!important;
+ color:#10213a!important;line-height:13px!important;pointer-events:none!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq.point-active{
+ border-color:#2474e5!important;background:#eaf3ff!important;
+ box-shadow:0 2px 8px rgba(36,116,229,.3)!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq.point-active .tnms-hq-caption{color:#1260c7!important;}
+body.embedded-dashboard .route-svg .tnms-watch-hq:focus-visible{
+ outline:2px solid #2474e5!important;outline-offset:-2px!important;
+}
+
+
+/* ========================================================================
+ * 2026-12-01 기본/확장모드 지도 가독성 및 Dark 지도 보정
+ * [범위] 본 플래너 지도 한정. DB 상태 색상, 선택/조회 JS, 설비관리 공통 CSS 유지.
+ * Figma 경로의 실제 마지막 역사 X~1410 영역까지만 노출하여 우측 유휴 공간을
+ * 줄이고, 기본모드 우측 패널이 열려도 역명 라벨의 가로 압축을 줄임.
+ * SVG viewBox 1450 x 556 조정은 index.html에서 수행.
+ * ======================================================================== */
+
+/* Figma 원본의 파스텔 지도는 다크모드에서만 어두운 회청색으로 변환.
+ * 다른 지도 이미지(.map-bg)가 아니라 실제 표시되는 SVG <image>에 적용. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-figma-map-base {
+  filter: brightness(.37) saturate(.58) contrast(1.12) !important;
+  opacity: 1 !important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .map-scene {
+  background: #18293c !important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .map-scene::before {
+  background: rgba(6, 20, 35, .16) !important;
+}
+
+/* 진한 남색 외곽선(halo) 제거: 다크모드 노선은 단일 파란 선으로 표시. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .route-halo,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-vehicle-branch-halo {
+  stroke: transparent !important;
+  stroke-width: 0 !important;
+  filter: none !important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .route-line,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-vehicle-branch {
+  stroke: #3199eb !important;
+  stroke-width: 5.08 !important;
+  filter: none !important;
+}
+
+/* 기본모드 라벨의 영역과 색상은 기존 사용 중인 디자인 그대로 유지.
+ * 선택 시 시각적 강조와 원형 pulse CSS는 건드리지 않음. */
+
+/* 패널 여닫기·화면 크기 변화에도 SVG의 역사 원과 라벨이 타원/좁은 글씨로 변형되지 않도록 보정.
+ * 지도 내 각 항목의 위치와 실제 DB 조회 대상은 그대로 유지. */
+body.embedded-dashboard .route-svg .station-hit .route-node,
+body.embedded-dashboard .route-svg .station-hit foreignObject {
+  transform-box: fill-box;
+  transform-origin: center center;
+  transform: scaleX(var(--tnms-node-xfix, 1)) !important;
+}
+body.embedded-dashboard .route-svg .station-hit foreignObject {
+  overflow: visible !important;
+}
+
+@keyframes tnmsMapSelectedRing {
+  0%   { opacity: .9; transform: scale(var(--tnms-node-xfix, 1), 1); }
+  72%  { opacity: .26; transform: scale(calc(var(--tnms-node-xfix, 1) * 2.05), 2.05); }
+  100% { opacity: 0; transform: scale(calc(var(--tnms-node-xfix, 1) * 2.38), 2.38); }
+}
+
+
+/* ========================================================================
+ * 2026-12-01 지도 라벨 후속 조정 — Dark 모드 일관성 / 긴 역사명 여백
+ * - Figma 기반 감시지점 버튼(data-location)과 역사 클릭, DB 색상, 애니메이션 불변.
+ * - Dark 지도에서 일반 역사와 지도 외 감시지점 / 차량기지 / 본사 라벨의
+ *   남색 배경과 밝은 글자색을 통일한다.
+ * - 긴 역사명 4곳만 텍스트와 가장자리 간격을 축소하며,
+ *   SVG foreignObject 좌표/폭은 index.html에서 기존 중앙점 기준 조정.
+ * ======================================================================== */
+body.embedded-dashboard .route-svg .station-hit[data-location="인천공항1터미널"] .station-label,
+body.embedded-dashboard .route-svg .station-hit[data-location="인천공항2터미널"] .station-label,
+body.embedded-dashboard .route-svg .station-hit[data-location="청라국제도시"] .station-label,
+body.embedded-dashboard .route-svg .station-hit[data-location="디지털미디어시티"] .station-label {
+  padding-left:4px!important;
+  padding-right:4px!important;
+  letter-spacing:-.2px;
+}
+/* 이전 패치의 .db-mnls / .tnms-watch-white / .tnms-watch-hq 강제 흰색을
+ * 지도형 Dark 모드에서만 덮어쓰기 — Light 모드는 기존 기획안 그대로. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.tnms-watch-white:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.tnms-watch-branch-label:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.tnms-watch-hq:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-mnls:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-normal:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-critical:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-warning:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-offline:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-unknown:not(.point-active) {
+  background:rgba(17,34,52,.97)!important;
+  border:1px solid #415b78!important;
+  color:#e1edfb!important;
+  box-shadow:0 2px 9px rgba(2,10,20,.46)!important;
+}
+/* 본사: 일반 역사와 동일한 남색 카드, 흰색 본사 글자.
+ * 파란색 로고 원본은 변경하지 않고 Dark 모드에서만 흰색으로 렌더링. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-watch-hq .tnms-hq-caption {
+  color:#e1edfb!important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-watch-hq .tnms-hq-logo {
+  filter:brightness(0) invert(1)!important;
+}
+/* 선택된 지도 외 감시지점과 본사도 일반 역명과 같은 강조색 적용. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.point-active,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.tnms-watch-hq.point-active,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-mnls.point-active {
+  background:#2474e5!important;
+  border-color:#2474e5!important;
+  color:#fff!important;
+  box-shadow:0 3px 10px rgba(36,116,229,.35)!important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-watch-hq.point-active .tnms-hq-caption {
+  color:#fff!important;
+}
+
+
+/* ========================================================================
+ * 2026-12-01 지도 라벨 비율 / 본사 선택 / 선택 원형 가독성 보정
+ * - 기존 Figma 지도 SVG, DB 상태 코드, 역사 조회 API 불변
+ * - SVG preserveAspectRatio=none에서 노선 배경만 늘리고
+ *   라벨 foreignObject / 원형 마커는 각 축의 실제 비율을 역보정함
+ * - 기본/확장/상세 패널 각 조합에서 읽을 수 있는 동일한 글자 크기 유지
+ * ======================================================================== */
+body.embedded-dashboard .route-svg .station-hit foreignObject,
+body.embedded-dashboard .route-svg .tnms-watch-point foreignObject {
+  transform-box:fill-box!important;
+  transform-origin:center center!important;
+  transform:scale(var(--tnms-marker-inverse-x,1),var(--tnms-marker-inverse-y,1))!important;
+  overflow:visible!important;
+}
+body.embedded-dashboard .route-svg .station-hit .route-node,
+body.embedded-dashboard .route-svg .tnms-watch-branch-node {
+  transform-box:fill-box!important;
+  transform-origin:center center!important;
+  transform:scale(var(--tnms-marker-inverse-x,1),var(--tnms-marker-inverse-y,1))!important;
+}
+/* 라벨 크기를 SVG 단위 대신 일정한 CSS 픽셀로 유지. */
+body.embedded-dashboard .route-svg .station-hit foreignObject .station-label {
+  height:26px!important;
+  min-height:26px!important;
+  font-size:11px!important;
+  box-sizing:border-box!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-point foreignObject .tnms-map-watch-chip {
+  font-size:11px!important;
+  box-sizing:border-box!important;
+}
+/* Light 본사 선택: 기존의 엷은 하늘색 카드 대신 Dark와 동일한 강조 톤. */
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-watch-hq.point-active {
+  background:#2474e5!important;
+  border-color:#2474e5!important;
+  color:#fff!important;
+  box-shadow:0 3px 11px rgba(36,116,229,.35)!important;
+}
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-watch-hq.point-active .tnms-hq-logo {
+  filter:brightness(0) invert(1)!important;
+}
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-watch-hq.point-active .tnms-hq-caption {
+  color:#fff!important;
+}
+/* 선택된 역사만 3px 두께의 확장 점선으로 표시. */
+body.embedded-dashboard .route-svg .station-hit .tnms-station-pulse-ring {
+  stroke:#58b4ff!important;
+  stroke-width:4.3px!important;
+  stroke-dasharray:4 3.5!important;
+  filter:drop-shadow(0 0 3px rgba(40,146,255,.75));
+  transform-box:fill-box!important;
+  transform-origin:center center!important;
+}
+body.embedded-dashboard .route-svg .station-hit.station-selected .tnms-station-pulse-ring {
+  animation:tnmsStationRingStrong 1.65s ease-out infinite!important;
+}
+@keyframes tnmsStationRingStrong {
+   0% {opacity:1;transform:scale(var(--tnms-marker-inverse-x,1),var(--tnms-marker-inverse-y,1));}
+  68% {opacity:.48;transform:scale(calc(var(--tnms-marker-inverse-x,1) * 2.05),calc(var(--tnms-marker-inverse-y,1) * 2.05));}
+ 100% {opacity:0;transform:scale(calc(var(--tnms-marker-inverse-x,1) * 2.6),calc(var(--tnms-marker-inverse-y,1) * 2.6));}
+}
+@media (prefers-reduced-motion:reduce){
+  body.embedded-dashboard .route-svg .station-hit.station-selected .tnms-station-pulse-ring {
+    animation:none!important;
+    opacity:.75!important;
+    transform:scale(calc(var(--tnms-marker-inverse-x,1) * 1.45),calc(var(--tnms-marker-inverse-y,1) * 1.45))!important;
+  }
+}
+
+/* 본사·SIG2 연결선은 단일 SVG path로 노선까지 이어지며,
+   기존 공통 규칙의 stroke-dasharray:none보다 우선하여 점선으로 표시한다. */
+body.embedded-dashboard .route-svg .tnms-hq-route-link,
+body.embedded-dashboard .route-svg .tnms-sig2-route-link {
+  stroke-dasharray:4 4!important;
+}

@@ -1,0 +1,38 @@
+TNMS 대시보드 지도 라벨 비율·간격·본사 선택·Pulse 후속 수정 (2026-12-01)
+
+[적용 기준]
+- 2026-12-01 ArexTnms_Dashboard_Dark_Labels_Compact_20261201.zip까지 적용한 기존 소스.
+- 아래 세 개만 기존 상대경로대로 덮어쓰기. 전체 소스/WAR 포함하지 않음.
+
+[변경 파일]
+1) src/main/webapp/css/tnms/planner-dashboard-map/index.html
+  - style.css, app.js 캐시 버전 갱신(20261201.10)
+  - 지도 노선, 역사명, 지도 외 감시지점 원본 정의 및 데이터 매핑은 그대로 유지
+
+2) src/main/webapp/css/tnms/planner-dashboard-map/style.css
+  - SVG preserveAspectRatio=none을 유지하되 station foreignObject, watch foreignObject,
+    일반 역사 원형/차량기지 노드에 X,Y 축 별 배율 역보정 적용
+  - 선택 링 두께 4.3px, 그림자/점선 강화 및 1.65초 반복
+  - Light 모드 AREX 본사 선택 시 진한 파랑 배경 + 흰색 로고/텍스트
+  - 기존 색상/상태/노선 테마 유지
+
+3) src/main/webapp/css/tnms/planner-dashboard-map/app.js
+  - syncDashboardMapNodeAspect(): X/Y 축별 역배율 CSS 변수 설정
+  - maintainMapStationLabelGaps(svgScaleY): 운서, 영종, 홍대입구, 공덕,
+    서울역 원형과 라벨 사이 최소 간격을 화면 크기별 유지
+  - 역사 선택/조회, 상세 패널, DB 상태색, 다른 시스템 관련 기능 미수정
+
+[검증]
+- Node.js JavaScript 구문 검사 성공
+- Chromium 독립 모의 환경: 1450x740, 1600x900 폭
+  기본·확장 × Light·Dark 각 4조합; 상세 패널 전후 확인 (총 8 조합)
+- 인천공항1터미널 라벨 가로/세로 96x26 CSS px로 일관성 유지
+- 본사 카드 103x50 CSS px 유지
+- 혼잡 역사 5곳 원형과 역명 라벨 7px 이상 간격 확인
+- 역사 클릭 → 선택 링 애니메이션 작동, 본사 클릭 → 선택 상태 표시 및
+  Light/Dark 배경 #2474e5, 글자 #fff, 로고 흰색 확인, Escape 닫기 확인
+
+[하지 않은 작업]
+- Tomcat/MariaDB 실제 통합 실행 테스트: 기존 합의대로 사용자 로컬에서 진행
+- DB/Java/JSP, 5개 설비관리, 공통 조회 로직, 노선/역 좌표 미수정
+- iframe 추가 없음 (기존 지도 플래너 iframe 구조 유지)

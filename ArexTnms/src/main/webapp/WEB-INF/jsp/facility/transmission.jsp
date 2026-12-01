@@ -8,7 +8,7 @@ request.setAttribute("pageDescription", "");
 <html lang="ko">
 <head>
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
-  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/transmission-figma-20261124.css?v=20261124.1" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/transmission-figma-20261124.css?v=20261130.2" />
 </head>
 <body>
 <div class="app">
@@ -21,6 +21,6 @@ request.setAttribute("pageDescription", "");
   </main>
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
-<script src="<%=request.getContextPath()%>/js/tnms/pages/facility/facility.js?v=20261130.1"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/facility/facility.js?v=20261130.2"></script>
 </body>
 </html>

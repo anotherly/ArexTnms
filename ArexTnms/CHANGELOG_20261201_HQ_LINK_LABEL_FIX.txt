@@ -1,0 +1,26 @@
+TNMS 지도 본사 연결선 및 역사명 위치 수정 (2026-12-01)
+
+적용 기준:
+- ArexTnms_Map_Station_Label_Gap_Facility_Pulse_20261201.zip까지 적용된 기존 소스
+- 이번 ZIP의 src/main/webapp 경로를 기존 소스에 그대로 덮어쓰기
+
+변경된 소스 파일 (2개):
+1) src/main/webapp/css/tnms/planner-dashboard-map/index.html
+   - 검암역명 라벨을 역사 원형 아래로 배치
+   - 청라국제도시역 라벨을 위쪽/왼쪽으로 옮겨 본사 점선 경로 확보
+   - AREX 본사 연결 점선의 중간 끊김 제거: 본사 카드 아래에서 노선까지 이어짐
+   - 좁은/확장+상세 패널 조합에서 충돌하는 SIG2 라벨의 높이 보정 및 점선 연결 유지
+   - CSS 캐시 무효화를 위한 버전 변경
+2) src/main/webapp/css/tnms/planner-dashboard-map/style.css
+   - 본사 및 SIG2 단일 연결선에 stroke-dasharray 적용
+   - 기존 공통 CSS의 stroke-dasharray:none!important로 점선이 실선이 되던 문제 수정
+
+변경하지 않은 항목:
+- DB 구조/데이터, Java/JSP, 기존 JavaScript, 역사 클릭·상태·인터랙션 및 설비관리 화면
+- SVG 전체를 iframe으로 끼워 넣는 방식의 신규 코드 없음
+
+검증:
+- Chromium 인라인 렌더링: 1200/1450/1667px, 기본/확장 및 상세패널 열림/닫힘
+- 검암역명 아래 배치, 청라국제도시 라벨과 본사/SIG2 선 및 라벨의 겹침 없음
+- 브라우저 JavaScript 오류 없음
+- 실제 사용자 Tomcat/MariaDB 연동 검증은 수행하지 않음
