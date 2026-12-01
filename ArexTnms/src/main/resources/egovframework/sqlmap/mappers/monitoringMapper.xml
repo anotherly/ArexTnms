@@ -16,6 +16,7 @@
     <result property="deviceMaker" column="DEVICE_MAKER"/>
         <result property="serverIp" column="SERVER_IP"/>
     <result property="deviceCheck" column="DEVICE_CHECK"/>
+    <result property="pingLevel" column="PING_LEVEL"/>
         <result property="diskUsgrt" column="DISK_USGRT"/>
         <result property="usageDt" column="USAGE_DT"/>
         <result property="usageFreshYn" column="USAGE_FRESH_YN"/>
@@ -118,17 +119,77 @@
   <insert id="insertGatewayDevice" parameterType="equipmentVO">
     INSERT INTO com_device_info
        (ems_id,device_id,device_nm,device_type,device_ip,device_station,stn_cd,
-        device_maker,device_model,server_ip,device_desc,device_check,test_yn,use_yn,reg_id)
+        device_maker,device_model,server_ip,device_desc,device_check,
+        <if test="linkSysCd == 'EMS_TX'">ping_level,</if>
+        test_yn,use_yn,reg_id)
     VALUES (#{emsId},#{eqpmntMngNo},#{eqpmntNm},#{eqpmntSeCd},#{eqpmntIpAddr},#{instlPlcNm},
-       #{stnCd},#{deviceMaker},#{eqpmntMdlNm},#{serverIp},#{eqpmntExpln},#{deviceCheck},#{testYn},#{useYn},#{regId})
+       #{stnCd},#{deviceMaker},#{eqpmntMdlNm},#{serverIp},#{eqpmntExpln},#{deviceCheck},
+       <if test="linkSysCd == 'EMS_TX'">#{pingLevel},</if>
+       #{testYn},#{useYn},#{regId})
   </insert>
   <update id="updateGatewayDevice" parameterType="equipmentVO">
     UPDATE com_device_info SET device_nm=#{eqpmntNm},device_type=#{eqpmntSeCd},device_ip=#{eqpmntIpAddr},
       device_station=#{instlPlcNm},stn_cd=#{stnCd},device_maker=#{deviceMaker},device_model=#{eqpmntMdlNm},
-      server_ip=#{serverIp},device_desc=#{eqpmntExpln},device_check=#{deviceCheck},test_yn=#{testYn},use_yn=#{useYn},
+      server_ip=#{serverIp},device_desc=#{eqpmntExpln},device_check=#{deviceCheck},
+      <if test="linkSysCd == 'EMS_TX'">ping_level=#{pingLevel},</if>
+      test_yn=#{testYn},use_yn=#{useYn},
       mod_dt=NOW(),mod_id=#{modId}
     WHERE ems_id=#{emsId} AND device_id=#{gatewayDeviceId}
   </update>
+
+  <!-- 내부 저장용 조회: 비밀번호가 응답 JSON에 직접 노출되지 않도록 서비스 전용. -->
+  <select id="selectSnmpForSave" parameterType="map" resultType="map">
+    SELECT D.device_check AS existingCheck,
+           S.v2_community AS v2Community,
+           S.v3_secure_name AS v3SecureName,
+           S.v3_secure_level AS v3SecureLevel,
+           S.v3_auth_protocol AS v3AuthProtocol,
+           S.v3_auth_pw AS v3AuthPw,
+           S.v3_priv_protocol AS v3PrivProtocol,
+           S.v3_priv_pw AS v3PrivPw
+      FROM com_device_info D
+      LEFT JOIN com_device_snmpinfo S ON S.ems_id=D.ems_id AND S.device_id=D.device_id
+     WHERE D.ems_id=#{emsId} AND D.device_id=#{deviceId}
+  </select>
+
+  <!-- 프런트엔드에 비밀번호/커뮤니티 평문을 전송하지 않는다. -->
+  <select id="selectTransmissionSettings" parameterType="map" resultType="map">
+    SELECT D.device_check AS deviceCheck,
+           D.ping_level AS pingLevel,
+           S.v3_secure_name AS v3SecureName,
+           S.v3_secure_level AS v3SecureLevel,
+           S.v3_auth_protocol AS v3AuthProtocol,
+           S.v3_priv_protocol AS v3PrivProtocol,
+           CASE WHEN S.v2_community IS NULL OR S.v2_community='' THEN 0 ELSE 1 END AS hasV2Community,
+           CASE WHEN S.v3_auth_pw IS NULL OR S.v3_auth_pw='' THEN 0 ELSE 1 END AS hasAuthPassword,
+           CASE WHEN S.v3_priv_pw IS NULL OR S.v3_priv_pw='' THEN 0 ELSE 1 END AS hasPrivPassword
+      FROM com_device_info D
+      LEFT JOIN com_device_snmpinfo S ON S.ems_id=D.ems_id AND S.device_id=D.device_id
+     WHERE D.ems_id=#{emsId} AND D.device_id=#{deviceId}
+  </select>
+
+  <!-- 접속정보 변경 시 OID(oid_cpu/memory/disk)는 건드리지 않음. -->
+  <insert id="upsertSnmpConfig" parameterType="map">
+    INSERT INTO com_device_snmpinfo
+      (ems_id,device_id,v2_community,v3_secure_name,v3_secure_level,
+       v3_auth_protocol,v3_auth_pw,v3_priv_protocol,v3_priv_pw,
+       use_yn,reg_id)
+    VALUES
+      (#{emsId},#{deviceId},#{v2Community,jdbcType=VARCHAR},#{v3SecureName,jdbcType=VARCHAR},
+       #{v3SecureLevel,jdbcType=TINYINT},#{v3AuthProtocol,jdbcType=TINYINT},
+       #{v3AuthPw,jdbcType=VARCHAR},#{v3PrivProtocol,jdbcType=TINYINT},
+       #{v3PrivPw,jdbcType=VARCHAR},'Y',#{actorId})
+    ON DUPLICATE KEY UPDATE
+      v2_community=VALUES(v2_community), v3_secure_name=VALUES(v3_secure_name),
+      v3_secure_level=VALUES(v3_secure_level),
+      v3_auth_protocol=VALUES(v3_auth_protocol),v3_auth_pw=VALUES(v3_auth_pw),
+      v3_priv_protocol=VALUES(v3_priv_protocol),v3_priv_pw=VALUES(v3_priv_pw),
+      mod_dt=NOW(),mod_id=#{actorId}
+  </insert>
+
+  <delete id="deleteSnmpConfig" parameterType="map">
+    DELETE FROM com_device_snmpinfo WHERE ems_id=#{emsId} AND device_id=#{deviceId}
+  </delete>
   <delete id="deleteGatewayDevice" parameterType="map">
     DELETE FROM com_device_info WHERE ems_id=#{emsId} AND device_id=#{deviceId}
   </delete>

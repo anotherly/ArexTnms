@@ -97,7 +97,13 @@ public class MonitoringServiceImpl implements MonitoringService {
         throw new UnsupportedOperationException("기존 EQPMNT_SN 상세조회는 종료되었습니다. (emsId, deviceId)로 /facility/gateway-detail.ajax를 사용하세요.");
     }
 
-    /** Web edits only user-maintained equipment metadata; ping status/timestamps remain gateway-owned. */
+    /**
+     * 웹 장비 기본정보 저장; 전송설비는 SNMP 설정 및 PING 심각도를 동일 트랜잭션으로 처리.
+     * 게이트웨이 소유 ping_alive, ping_dt 및 raw_ 데이터는 수정하지 않는다.
+     * @param vo 장비 기본정보/프로토콜 설정 입력
+     * @param actorId 로그인 사용자 ID
+     * @return 기존 API와 동일한 성공 식별값(1)
+     */
     @Override
     @Transactional(rollbackFor=Exception.class)
     public Long saveEquipment(EquipmentVO vo, String actorId) {
@@ -114,6 +120,11 @@ public class MonitoringServiceImpl implements MonitoringService {
         if (vo.getEqpmntIpAddr().length()>20) throw new IllegalArgumentException("IP는 20자 이하여야 합니다.");
         vo.setEmsId(String.valueOf(ems));
         vo.setEqpmntMngNo(key);
+        // 원본 장비 CRUD 방식은 유지하고 전송설비만 프로토콜별 설정을 확장한다.
+        boolean transmission="EMS_TX".equals(vo.getLinkSysCd());
+        Map<String,Object> transmissionSnmp = transmission
+            ? prepareTransmissionSnmp(vo, ems, key, actorId) : null;
+        if (!transmission) vo.setPingLevel(null); // 다른 4개 시스템의 기존 CRUD는 PING 심각도를 사용하지 않음.
         if (blank(vo.getStnCd())) vo.setStnCd("Unknown");
         if (vo.getDeviceCheck()==null) vo.setDeviceCheck(0);
         if (blank(vo.getTestYn())) vo.setTestYn("N");
@@ -125,6 +136,11 @@ public class MonitoringServiceImpl implements MonitoringService {
         } else {
             monitoringMapper.insertGatewayDevice(vo);
         }
+        if (transmission) {
+            Map<String,Object> ref=snmpKey(ems,key);
+            if (vo.getDeviceCheck()==10) monitoringMapper.deleteSnmpConfig(ref);
+            else monitoringMapper.upsertSnmpConfig(transmissionSnmp);
+        }
         return Long.valueOf(1L);
     }
 
@@ -132,6 +148,11 @@ public class MonitoringServiceImpl implements MonitoringService {
         throw new IllegalArgumentException("일련번호가 아니라 EMS ID와 장비 ID로 삭제해야 합니다.");
     }
 
+    /**
+     * 기존 장비 기본정보와 해당 SNMP 접속정보를 함께 삭제한다(트랜잭션 원자성 유지).
+     * @param ems EMS ID @param key 장비 ID @param actorId 로그인 사용자 ID
+     * @return 없음
+     */
     @Override
     @Transactional(rollbackFor=Exception.class)
     public void deleteEquipmentByKey(int ems, String key, String actorId) {
@@ -139,8 +160,115 @@ public class MonitoringServiceImpl implements MonitoringService {
         kr.co.TRSolution.tnms.common.security.SystemDataScope.requireSystem(sys);
         if (blank(key)) throw new IllegalArgumentException("장비 ID가 필요합니다.");
         Map<String,Object> q=new HashMap<String,Object>();q.put("emsId",ems);q.put("deviceId",key);
+        // SNMP 설정 먼저 삭제; 장비 기본정보 삭제 실패 시 함께 ROLLBACK된다.
+        monitoringMapper.deleteSnmpConfig(q);
         if (monitoringMapper.deleteGatewayDevice(q)!=1) throw new IllegalArgumentException("장비가 없거나 이미 삭제되었습니다.");
     }
+
+    /**
+     * 전송설비 장비의 PING 심각도 및 SNMP 설정을 조회한다. 비밀번호/커뮤니티는 반환하지 않는다.
+     * @param emsId EMS ID @param deviceId 장비 ID
+     * @return 화면용 설정(비밀 값은 등록 여부 플래그만 포함)
+     */
+    @Override
+    public Map<String,Object> selectTransmissionSettings(int emsId, String deviceId) {
+        if (!"EMS_TX".equals(systemCode(emsId))) throw new IllegalArgumentException("전송설비 장비만 조회할 수 있습니다.");
+        SystemDataScope.requireSystem("EMS_TX");
+        if (blank(deviceId) || deviceId.length()>50) throw new IllegalArgumentException("장비 ID가 올바르지 않습니다.");
+        Map<String,Object> settings=monitoringMapper.selectTransmissionSettings(snmpKey(emsId,deviceId));
+        if (settings==null) throw new IllegalArgumentException("조회할 장비가 없습니다.");
+        return settings;
+    }
+
+    /**
+     * 전송설비 등록방법별 SNMP 입력을 검증하고 기존 접속정보와 병합한다.
+     * PING은 SNMP 레코드를 저장하지 않으며 심각도만 기본정보에 설정한다.
+     * @param vo 화면에서 전달한 등록/수정 정보
+     * @param emsId EMS ID @param deviceId 장비 ID @param actorId 작성자 ID
+     * @return SNMP 등록/수정용 Map, PING이면 null
+     */
+    private Map<String,Object> prepareTransmissionSnmp(EquipmentVO vo, int emsId, String deviceId, String actorId) {
+        Integer method=vo.getDeviceCheck();
+        if (method==null || (method!=2 && method!=3 && method!=10))
+            throw new IllegalArgumentException("전송설비의 등록방법은 PING, SNMPv2c, SNMPv3 중 선택해 주세요.");
+        if (method==10) {
+            Integer level=vo.getPingLevel();
+            if (level==null || level<0 || level>4) throw new IllegalArgumentException("PING 심각도를 선택해 주세요.");
+            return null;
+        }
+        vo.setPingLevel(null); // SNMP 장비에서 PING 심각도는 사용하지 않음.
+        Map<String,Object> result=snmpKey(emsId,deviceId);
+        result.put("actorId",actorId);
+        Map<String,Object> saved=monitoringMapper.selectSnmpForSave(result);
+        int oldMethod=intValue(saved==null?null:saved.get("existingCheck"), -1);
+        if (method==2) {
+            String community=trimToNull(vo.getV2Community());
+            if (community==null && oldMethod==2 && saved!=null) community=trimToNull((String)saved.get("v2Community"));
+            if (community==null || community.length()>50) throw new IllegalArgumentException("SNMPv2c Community를 50자 이내로 입력해 주세요.");
+            result.put("v2Community",community);
+            result.put("v3SecureName",null);
+            result.put("v3SecureLevel",null);
+            result.put("v3AuthProtocol",null);
+            result.put("v3AuthPw",null);
+            result.put("v3PrivProtocol",null);
+            result.put("v3PrivPw",null);
+            return result;
+        }
+        String user=trimToNull(vo.getV3SecureName());
+        if (user==null || user.length()>50) throw new IllegalArgumentException("SNMPv3 사용자명을 50자 이내로 입력해 주세요.");
+        Integer level=vo.getV3SecureLevel();
+        if (level==null || level<0 || level>2) throw new IllegalArgumentException("SNMPv3 secure_level(0~2)을 선택해 주세요.");
+        result.put("v2Community",null);
+        result.put("v3SecureName",user);
+        result.put("v3SecureLevel",level);
+        // 사용자명이 변경되면 기존 계정의 인증/암호화 비밀번호를 새 계정에 자동 승계하지 않는다.
+        boolean sameV3User=oldMethod==3 && saved!=null && user.equals(saved.get("v3SecureName"));
+        if (level>=1) {
+            Integer protocol=vo.getV3AuthProtocol();
+            if (protocol==null || protocol<0 || protocol>3) throw new IllegalArgumentException("SNMPv3 인증 알고리즘을 선택해 주세요.");
+            String pw=trimToNull(vo.getV3AuthPw());
+            if (pw==null && sameV3User && intValue(saved.get("v3SecureLevel"),-1)>=1)
+                pw=trimToNull((String)saved.get("v3AuthPw"));
+            if (pw==null || pw.length()>50) throw new IllegalArgumentException("SNMPv3 인증 비밀번호를 50자 이내로 입력해 주세요.");
+            result.put("v3AuthProtocol",protocol);
+            result.put("v3AuthPw",pw);
+        } else {
+            result.put("v3AuthProtocol",null);
+            result.put("v3AuthPw",null);
+        }
+        if (level==2) {
+            Integer protocol=vo.getV3PrivProtocol();
+            if (protocol==null || protocol<0 || protocol>3) throw new IllegalArgumentException("SNMPv3 암호화 알고리즘을 선택해 주세요.");
+            String pw=trimToNull(vo.getV3PrivPw());
+            if (pw==null && sameV3User && intValue(saved.get("v3SecureLevel"),-1)==2)
+                pw=trimToNull((String)saved.get("v3PrivPw"));
+            if (pw==null || pw.length()>50) throw new IllegalArgumentException("SNMPv3 암호화 비밀번호를 50자 이내로 입력해 주세요.");
+            result.put("v3PrivProtocol",protocol);
+            result.put("v3PrivPw",pw);
+        } else {
+            result.put("v3PrivProtocol",null);
+            result.put("v3PrivPw",null);
+        }
+        return result;
+    }
+
+    /** SNMP 레코드 복합키 생성. @param emsId EMS ID @param deviceId 장비 ID @return MyBatis용 Map */
+    private Map<String,Object> snmpKey(int emsId, String deviceId) {
+        Map<String,Object> map=new HashMap<String,Object>();
+        map.put("emsId",Integer.valueOf(emsId)); map.put("deviceId",deviceId);
+        return map;
+    }
+
+    /** 숫자 DB 값을 null 허용 기본값으로 읽기. @param value SQL 숫자 @param fallback 대체값 @return int */
+    private int intValue(Object value, int fallback) {
+        return value instanceof Number ? ((Number)value).intValue() : fallback;
+    }
+
+    /** 입력을 공백 정리하고 비어 있으면 null 반환. @param value 입력값 @return 문자열 또는 null */
+    private String trimToNull(String value) {
+        return value==null || value.trim().isEmpty() ? null : value.trim();
+    }
+
     private int emsId(String code) { return systemCodes.emsForCode(code); }
     private String systemCode(int id) {
         String code=systemCodes.codeForEms(id);

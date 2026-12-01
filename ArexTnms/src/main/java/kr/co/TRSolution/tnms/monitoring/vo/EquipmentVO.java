@@ -17,6 +17,15 @@ public class EquipmentVO extends MonitoringBaseVO {
     private String deviceMaker;
     private String serverIp;
     private Integer deviceCheck;
+    // 전송설비 PING 심각도와 SNMP 설정 (해당 필드들은 장비 등록/수정 요청에 사용).
+    private Integer pingLevel;
+    private String v2Community;
+    private String v3SecureName;
+    private Integer v3SecureLevel;
+    private Integer v3AuthProtocol;
+    private String v3AuthPw;
+    private Integer v3PrivProtocol;
+    private String v3PrivPw;
     private Double diskUsgrt;
     private String usageDt;
     private String usageFreshYn;
@@ -94,6 +103,38 @@ public class EquipmentVO extends MonitoringBaseVO {
     public void setDeviceCheck(Integer v) { this.deviceCheck=v; }
     public String getGatewayManaged() { return gatewayManaged; }
     public void setGatewayManaged(String v) { this.gatewayManaged=v; }
+    /** PING 심각도(0~4) 조회. @return PING 심각도(0~4) */
+    public Integer getPingLevel() { return pingLevel; }
+    /** PING 심각도(0~4) 입력. @param value PING 심각도(0~4) */
+    public void setPingLevel(Integer value) { this.pingLevel = value; }
+    /** SNMPv2c 커뮤니티 조회. @return SNMPv2c 커뮤니티 */
+    public String getV2Community() { return v2Community; }
+    /** SNMPv2c 커뮤니티 입력. @param value SNMPv2c 커뮤니티 */
+    public void setV2Community(String value) { this.v2Community = value; }
+    /** SNMPv3 사용자명 조회. @return SNMPv3 사용자명 */
+    public String getV3SecureName() { return v3SecureName; }
+    /** SNMPv3 사용자명 입력. @param value SNMPv3 사용자명 */
+    public void setV3SecureName(String value) { this.v3SecureName = value; }
+    /** SNMPv3 보안레벨(0~2) 조회. @return SNMPv3 보안레벨(0~2) */
+    public Integer getV3SecureLevel() { return v3SecureLevel; }
+    /** SNMPv3 보안레벨(0~2) 입력. @param value SNMPv3 보안레벨(0~2) */
+    public void setV3SecureLevel(Integer value) { this.v3SecureLevel = value; }
+    /** SNMPv3 인증 알고리즘 조회. @return SNMPv3 인증 알고리즘 */
+    public Integer getV3AuthProtocol() { return v3AuthProtocol; }
+    /** SNMPv3 인증 알고리즘 입력. @param value SNMPv3 인증 알고리즘 */
+    public void setV3AuthProtocol(Integer value) { this.v3AuthProtocol = value; }
+    /** SNMPv3 인증 비밀번호(요청 전용) 조회. @return SNMPv3 인증 비밀번호(요청 전용) */
+    public String getV3AuthPw() { return v3AuthPw; }
+    /** SNMPv3 인증 비밀번호(요청 전용) 입력. @param value SNMPv3 인증 비밀번호(요청 전용) */
+    public void setV3AuthPw(String value) { this.v3AuthPw = value; }
+    /** SNMPv3 암호화 알고리즘 조회. @return SNMPv3 암호화 알고리즘 */
+    public Integer getV3PrivProtocol() { return v3PrivProtocol; }
+    /** SNMPv3 암호화 알고리즘 입력. @param value SNMPv3 암호화 알고리즘 */
+    public void setV3PrivProtocol(Integer value) { this.v3PrivProtocol = value; }
+    /** SNMPv3 암호화 비밀번호(요청 전용) 조회. @return SNMPv3 암호화 비밀번호(요청 전용) */
+    public String getV3PrivPw() { return v3PrivPw; }
+    /** SNMPv3 암호화 비밀번호(요청 전용) 입력. @param value SNMPv3 암호화 비밀번호(요청 전용) */
+    public void setV3PrivPw(String value) { this.v3PrivPw = value; }
     public Double getDiskUsgrt() { return diskUsgrt; }
     public void setDiskUsgrt(Double v) { this.diskUsgrt=v; }
     public String getUsageFreshYn() { return usageFreshYn; }

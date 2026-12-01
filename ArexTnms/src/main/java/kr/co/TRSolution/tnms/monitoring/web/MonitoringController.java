@@ -65,6 +65,14 @@ public class MonitoringController extends BaseController {
         catch (Exception e) { return fail(message(e)); }
     }
 
+    /** 전송설비 장비 설정 조회(비밀번호와 community 반환 금지). @param emsId EMS ID @param deviceId 장비 ID @return 화면용 설정 */
+    @RequestMapping(value = "/facility/transmission-settings.ajax", method = RequestMethod.GET)
+    public ModelAndView transmissionSettings(@RequestParam("emsId") int emsId,
+                                              @RequestParam("deviceId") String deviceId) {
+        try { return success(monitoringService.selectTransmissionSettings(emsId, deviceId)); }
+        catch (Exception e) { return fail(message(e)); }
+    }
+
     @RequestMapping(value = "/facility/save.ajax", method = RequestMethod.POST)
     public ModelAndView save(@ModelAttribute EquipmentVO equipmentVO, HttpServletRequest request) {
         UserVO actor = loginUser(request);

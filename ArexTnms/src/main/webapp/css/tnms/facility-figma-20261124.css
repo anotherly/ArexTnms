@@ -1,0 +1,112 @@
+/*
+ * TNMS 5개 설비관리 화면 공통 역사 현황 - Figma 2026-11-19 기준
+ * 기존 장비 조회 및 역사 선택 메서드는 변경하지 않고 표시만 개선한다.
+ */
+.facility-planner-page .station-status-card{
+  padding:17px 23px 12px!important;
+  border-radius:10px!important;
+  overflow:visible;
+}
+.facility-planner-page .station-card-title{min-height:20px!important;margin-bottom:6px!important}
+.facility-planner-page .station-card-title h3{font-size:14px!important;color:#15294c!important;font-weight:750}
+.facility-planner-page .station-rail-row.main,
+.facility-planner-page .station-rail-row.unmanned-row{
+  grid-template-columns:repeat(var(--station-count,12),minmax(78px,1fr))!important;
+  max-width:none!important;
+  margin:0!important;
+  overflow-x:auto;
+  overflow-y:visible;
+  gap:0!important;
+  padding:7px 0 13px!important;
+  min-height:54px;
+  scrollbar-width:thin;
+}
+.facility-planner-page .station-rail-row.main{--station-count:12}
+.facility-planner-page .station-rail-row.unmanned-row{--station-count:11}
+.facility-planner-page .station-rail-row.main:before,
+.facility-planner-page .station-rail-row.unmanned-row:before{
+  top:32px!important;left:2%!important;right:2%!important;height:2px!important;
+  background:#bbcee7!important;
+}
+.facility-planner-page .planner-station{
+  display:flex!important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  position:relative;
+  min-width:78px;
+  padding:2px 6px!important;
+  font-size:11px!important;
+  font-weight:700;
+  color:#203959!important;
+}
+.facility-planner-page .planner-station span{
+  order:-1;
+  line-height:1.3!important;
+  font-size:11px!important;
+  min-height:18px!important;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  overflow:hidden;
+  max-width:100%;
+}
+.facility-planner-page .planner-station i{
+  box-sizing:border-box;
+  width:14px!important;
+  height:14px!important;
+  margin:7px auto 0!important;
+  background:#fff!important;
+  border:3px solid #fff!important;
+  box-shadow:0 0 0 2px #0aaf69!important;
+  outline:none!important;
+  transform:none!important;
+}
+.facility-planner-page .planner-station.warn i{box-shadow:0 0 0 2px #f0a021!important}
+.facility-planner-page .planner-station.bad i{box-shadow:0 0 0 2px #f44955!important}
+.facility-planner-page .planner-station.off i{background:#e9f5ff!important;box-shadow:0 0 0 2px #5ca5ff!important}
+.facility-planner-page .planner-station.unmanned i{background:#dceeff!important;box-shadow:0 0 0 2px #5aa6ff!important;outline:1px dashed #5aa6ff!important;outline-offset:4px!important}
+.facility-planner-page .planner-station.selected i{background:#0f6df3!important;box-shadow:0 0 0 3px #0f6df3,0 0 0 6px #dceafe!important}
+.facility-planner-page .planner-station.all{
+  align-self:center;
+  justify-content:center;
+  width:auto;
+  padding:7px 10px!important;
+  margin:16px 6px 0 0;
+  min-height:28px;
+  border-radius:18px;
+  background:#1c6bf0;
+  color:#fff!important;
+}
+.facility-planner-page .planner-station.all:not(.selected){background:#fff;border:1px solid #1c6bf0;color:#1c6bf0!important}
+.facility-planner-page .planner-station.all span{color:inherit!important;min-height:auto!important}
+.facility-planner-page .planner-station.all i{display:none!important}
+.facility-planner-page .planner-station.selected span{color:#146cf1!important}
+.facility-planner-page .planner-station.all.selected span{color:#fff!important}
+.facility-planner-page .station-rail-caption{display:none!important}
+.facility-planner-page .station-legend-bottom{
+  display:flex!important;
+  justify-content:flex-start!important;
+  margin:1px 0 0!important;
+  gap:20px!important;
+  padding-left:4px!important;
+  font-size:11px!important;
+}
+.facility-planner-page .station-legend-bottom span{font-size:11px!important}
+.facility-planner-page .station-alert-badge{top:-11px!important;left:50%;font-size:10px!important}
+.facility-planner-page .facility-selected-summary{
+  background:#fff!important;
+  min-height:57px!important;
+  padding:13px 20px!important;
+  border:1px solid #dce6f2;
+  border-radius:9px;
+  box-shadow:none!important;
+}
+.facility-planner-page .facility-selected-title strong{font-size:16px!important;font-weight:750;color:#1d2e4a}
+.facility-planner-page .facility-selected-title .facility-alert-pill{font-size:12px!important;border:1px solid #f55b66;color:#f34758;background:#fff!important;padding:5px 10px}
+@media(max-width:1280px){
+ .facility-planner-page .station-status-card{padding:13px 14px!important}
+ .facility-planner-page .planner-station{min-width:74px;font-size:10px!important}
+ .facility-planner-page .planner-station span{font-size:10px!important}
+ .facility-planner-page .station-rail-row.main{grid-template-columns:repeat(12,minmax(74px,1fr))!important}
+ .facility-planner-page .station-rail-row.unmanned-row{grid-template-columns:repeat(11,minmax(74px,1fr))!important}
+}

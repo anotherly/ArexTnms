@@ -13,6 +13,8 @@ public interface MonitoringService {
     List<EquipmentVO> selectStationSystemSummary(String stnCd);
     EquipmentVO selectEquipment(Long eqpmntSn);
     Long saveEquipment(EquipmentVO equipmentVO, String actorId);
+    /** 전송설비 장비설정 조회. @param emsId EMS ID @param deviceId 장비 ID @return 비밀정보 제외한 설정 */
+    Map<String,Object> selectTransmissionSettings(int emsId, String deviceId);
     void deleteEquipmentByKey(int emsId, String deviceId, String actorId);
     void deleteEquipment(Long eqpmntSn, String actorId);
 }

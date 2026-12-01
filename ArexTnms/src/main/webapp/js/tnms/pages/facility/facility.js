@@ -17,6 +17,7 @@
   let pidsArea = 'ALL'; // 분류 미확정 장비를 첫 화면에서 숨기지 않음
   let facilityStatus = '';
   let facilityKeyword = '';
+  let transmissionTab = 'list'; // 전송설비 Figma 상세목록 / 통신통제실 / IP MPLS망
 
   function n(value) { return Number(value || 0); }
   function safe(value, fallback) { return global.escapeHtml(value == null || value === '' ? (fallback == null ? '-' : fallback) : value); }
@@ -65,25 +66,98 @@
   }
   function jsonArg(value) { return JSON.stringify(String(value == null ? '' : value)); }
 
-  function stationNode(station) {
-    const unmanned = station.mnlsStnYn === 'Y';
-    const type = unmanned ? 'unmanned' : statusType(station.sttsCd);
-    const selected = currentStation === station.stnCd ? ' selected' : '';
-    const normalized = normalizeStatusCode(station.sttsCd);
-    const badge = selected && !unmanned && normalized !== 'NORMAL'
-      ? `<em class="station-alert-badge ${type}">${safe(codeLabel(normalized))}</em>` : '';
-    const title = station.stnNm + ' · ' + (unmanned ? '무인국사' : codeLabel(station.sttsCd));
-    return `<button type="button" class="planner-station ${type}${selected}" title="${safe(title,'')}" onclick='selectFacilityStation(${jsonArg(station.stnCd)})'>${badge}<i></i><span>${safe(station.stnNm)}</span></button>`;
+  /**
+   * Figma 역사 노선 배치를 위한 화면 전용 좌표 목록.
+   * @type {Array<{stnCd:string, lane:string, x:number}>}
+   * 실제 역사명/상태/장애건수는 이 목록이 아닌 /facility/data.ajax 응답으로 표시한다.
+   * 위치 식별자는 com_stn_info.STN_CD를 사용하며 DB 구조 및 데이터를 변경하지 않는다.
+   */
+  const STATION_ROUTE_POSITIONS = [
+    {stnCd:'AREX01',lane:'upper',x:231}, // 서울역
+    {stnCd:'AREX02',lane:'upper',x:356}, // 공덕
+    {stnCd:'AREX03',lane:'upper',x:486}, // 홍대입구
+    {stnCd:'AREX04',lane:'upper',x:620}, // 디지털미디어시티
+    {stnCd:'AREX05',lane:'upper',x:755}, // 마곡나루
+    {stnCd:'AREX06',lane:'upper',x:922}, // 김포공항
+    {stnCd:'MNLS07',lane:'upper',x:1084}, // 계양SS
+    {stnCd:'AREX07',lane:'upper',x:1207}, // 계양
+    {stnCd:'AREX08',lane:'upper',x:1324}, // 검암
+    {stnCd:'MNLS06',lane:'upper',x:1444}, // DB: 통신통제실, Figma: 본사 (매핑 미확정)
+    {stnCd:'AREX09',lane:'upper',x:1590}, // 청라국제도시
+    {stnCd:'MNLS02',lane:'lower',x:198}, // 차량기지
+    {stnCd:'MNLS01',lane:'lower',x:361}, // 기지SS
+    {stnCd:'AREX14',lane:'lower',x:511}, // 인천공항2터미널
+    {stnCd:'AREX13',lane:'lower',x:646}, // 인천공항1터미널
+    {stnCd:'AREX12',lane:'lower',x:810}, // 공항화물청사
+    {stnCd:'AREX11',lane:'lower',x:978}, // 운서
+    {stnCd:'MNLS03',lane:'lower',x:1132}, // 운서SSP
+    {stnCd:'AREX10',lane:'lower',x:1286}, // 영종
+    {stnCd:'MNLS04',lane:'lower',x:1433}, // SIG2
+    {stnCd:'MNLS05',lane:'lower',x:1590} // 청라SSP
+  ];
+
+  /**
+   * 역사 DB 상태에서 화면의 색상과 장애 알림 문구를 구성한다.
+   * @param {Object} station 역사 현황 API 응답 객체
+   * @returns {{type:string, alert:string, description:string}} 상태 표시 정보
+   */
+  function stationRouteStatus(station) {
+    const critical=n(station.criticalNocs), caution=n(station.cautionNocs);
+    const status=normalizeStatusCode(station.sttsCd);
+    const type=critical>0?'bad':caution>0?'warn':statusType(status);
+    const parts=[];
+    if(critical>0) parts.push(`장애 ${critical}`);
+    if(caution>0) parts.push(`주의 ${caution}`);
+    return {type, alert:parts.join(' · '), description:codeLabel(status)};
   }
+
+  /**
+   * Figma 노선도 위치에 클릭 가능한 역사·무인국사 1개를 표시한다.
+   * @param {Object} station 역사 상태 데이터 (DB 기반)
+   * @param {{stnCd:string,lane:string,x:number}} position 화면 전용 배치 정보
+   * @returns {string} 역사 버튼 HTML
+   */
+  function stationRouteNode(station, position) {
+    const unmanned=station.mnlsStnYn==='Y';
+    const state=stationRouteStatus(station);
+    const type=unmanned?'unmanned':state.type;
+    const selected=String(currentStation)===String(station.stnCd);
+    const coords=(position.x / 1674 * 100).toFixed(4);
+    const alert=state.alert ? `<em class="tnms-route-alert ${state.type}">${safe(state.alert,'')}</em>` : '';
+    const tooltip=`${station.stnNm} · ${state.description}${state.alert?' · '+state.alert:''}`;
+    // Figma에서 축약된 3개 정거장명만 UI 별칭 사용. 식별 및 API 조회는 DB 원본 코드 유지.
+    const labels={'AREX04':'DMC','AREX13':'T1','AREX14':'T2'};
+    const label=labels[station.stnCd] || station.stnNm;
+    return `<button type="button" class="tnms-route-stop ${position.lane} ${type}${selected?' selected':''}" 
+      style="left:${coords}%" title="${safe(tooltip,'')}" aria-label="${safe(tooltip,'')}" aria-pressed="${selected?'true':'false'}"
+      onclick='selectFacilityStation(${jsonArg(station.stnCd)})'>
+      ${alert}<span class="tnms-route-name">${safe(label)}</span><i class="tnms-route-dot" aria-hidden="true"></i>
+    </button>`;
+  }
+
+  /**
+   * 5개 설비관리 공통 역사 현황을 Figma의 연결된 2단 노선도로 표시한다.
+   * @returns {string} 현재 API 데이터로 구성한 노선도 HTML
+   * 상단 클릭 시 기존 selectFacilityStation(stnCd)를 그대로 호출한다.
+   */
   function stationRail() {
-    const stations = currentData.stations || [];
-    const main = stations.filter(x => x.mnlsStnYn !== 'Y');
-    const unmanned = stations.filter(x => x.mnlsStnYn === 'Y');
-    return `<section class="planner-card station-status-card">
+    const stations=currentData.stations||[];
+    const byCode=new Map(stations.map(station=>[String(station.stnCd),station]));
+    const visible=STATION_ROUTE_POSITIONS.filter(p=>byCode.has(p.stnCd));
+    const other=stations.filter(station=>!STATION_ROUTE_POSITIONS.some(p=>p.stnCd===String(station.stnCd)));
+    return `<section class="planner-card station-status-card tnms-route-card" aria-label="역사 현황">
       <div class="planner-card-head station-card-title"><h3>역사 현황</h3></div>
-      <div class="station-rail-row main"><button type="button" class="planner-station all ${!currentStation?'selected':''}" onclick="selectFacilityStation('')"><i></i><span>전체</span></button>${main.map(stationNode).join('')}</div>
-      ${unmanned.length ? `<div class="station-rail-caption">무인국사 / 지도 외 감시지점</div><div class="station-rail-row unmanned-row">${unmanned.map(stationNode).join('')}</div>` : ''}
-      <div class="planner-status-legend station-legend-bottom"><span class="normal">정상</span><span class="warn">주의</span><span class="bad">장애</span><span class="off">PING 실패 / 미확인</span><span class="unmanned">무인국사</span></div>
+      <div class="tnms-route-scroll" role="region" aria-label="공항철도 역사 현황 노선" tabindex="0">
+        <div class="tnms-route-figure">
+          <div class="tnms-route-line upper" aria-hidden="true"></div>
+          <div class="tnms-route-line lower" aria-hidden="true"></div>
+          <div class="tnms-route-turn" aria-hidden="true"></div>
+          <button type="button" class="tnms-route-all${!currentStation?' selected':''}" aria-pressed="${!currentStation?'true':'false'}" onclick="selectFacilityStation('')">전체</button>
+          ${visible.map(p=>stationRouteNode(byCode.get(p.stnCd),p)).join('')}
+        </div>
+      </div>
+      ${other.length?`<div class="tnms-route-other"><span>기타 감시지점</span>${other.map(s=>`<button type="button" class="tnms-route-other-stop" onclick='selectFacilityStation(${jsonArg(s.stnCd)})'>${safe(s.stnNm)}</button>`).join('')}</div>`:''}
+      <div class="tnms-route-legend" aria-label="장비 상태 범례"><span class="normal">정상</span><span class="warn">주의</span><span class="bad">장애</span></div>
     </section>`;
   }
   function selectedBar() {
@@ -192,6 +266,92 @@
       <h3>전송 장비 목록 (상위 5대)</h3><small>장비 간 실제 연결관계 미수신 · 논리 구성도 아님</small></div>
       ${topologyNodes(5)}</section></div>`;
   }
+  /**
+   * 전송설비 Figma 탭을 표시한다. 토폴로지는 기획 SVG 원본 정적 이미지를 사용하고,
+   * 상세목록·통계는 기존 /facility/data.ajax 결과를 사용한다.
+   * @returns {string} 탭별 메인 HTML
+   */
+  function transmissionWorkspace() {
+    const tabs=[['list','상세목록'],['control','통신통제실'],['mpls','IP MPLS망']];
+    const nav='<div class="tnms-tx-tabs" role="tablist" aria-label="전송설비 화면">'
+      +tabs.map(function(t){return `<button type="button" role="tab" aria-selected="${transmissionTab===t[0]}" class="${transmissionTab===t[0]?'active':''}" onclick="setTransmissionTab('${t[0]}')">${t[1]}</button>`;}).join('')+'</div>';
+    if (transmissionTab!=='list') {
+      const isControl=transmissionTab==='control', title=isControl?'통신통제실 네트워크 구성도':'IP MPLS망 네트워크 구성도';
+      const key=isControl?'control':'mpls';
+      const asset=global.CONTEXT_PATH+'/images/tnms/transmission/'+(isControl?'control-room.svg':'ip-mpls.svg');
+      return `<section class="planner-card tnms-tx-workspace">${nav}<div class="tnms-tx-diagram"><div class="tnms-tx-diagram-heading"><h3>${title}</h3><span>Figma 기획 원본 고정 구성도</span></div>
+        <button type="button" class="tnms-tx-diagram-preview" onclick="openTransmissionDiagram('${key}')" aria-label="${title} 새 창으로 열기"><img src="${asset}" alt="${title}" loading="lazy"><span>클릭하여 원본 크기로 보기 ↗</span></button></div></section>`;
+    }
+    return `<section class="planner-card tnms-tx-workspace">${nav}${transmissionKpi()}
+      <div class="tnms-tx-topology-row">${transmissionDevices()}${transmissionInterfaceNote()}</div>
+      ${equipmentTable()}</section>`;
+  }
+
+  /**
+   * 현재 조회 조건의 전송 장비와 게이트웨이 요약값으로 Figma 형식 KPI를 만든다.
+   * @returns {string} 실제 조회값 기반 3개 KPI 카드 HTML
+   */
+  function transmissionKpi() {
+    const summary=currentData.summary||{}, devices=currentData.equipments||[];
+    const total=n(summary.totalNocs), bad=n(summary.criticalNocs), caution=n(summary.cautionNocs), normal=n(summary.normalNocs);
+    const cpu=summary.cpuUsgrt==null?null:Number(summary.cpuUsgrt), memory=summary.mmryUsgrt==null?null:Number(summary.mmryUsgrt);
+    const countBadge=(cls,label,value)=>`<span class="tnms-tx-count-pill ${cls}">${label} ${value}대</span>`;
+    return `<div class="tnms-tx-kpi-grid">
+      <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol">▤</span><div><h3>전체 장비</h3><div class="tnms-tx-kpi-number">${total}<small>대</small></div><p>현재 선택된 역사/검색 조건 기준</p></div></div>
+      <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol alert">!</span><div><h3>장비 상태</h3><div class="tnms-tx-kpi-number alert">${bad+caution}<small>대</small></div><p class="tnms-tx-pills">${countBadge('bad','장애',bad)}${countBadge('warn','주의',caution)}${countBadge('normal','정상',normal)}</p></div></div>
+      <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol perf">⌁</span><div><h3>성능 현황</h3><div class="tnms-tx-performance"><span>CPU 평균 <strong>${Number.isFinite(cpu)?cpu.toFixed(1)+'%':'-'}</strong></span><span>Memory 평균 <strong>${Number.isFinite(memory)?memory.toFixed(1)+'%':'-'}</strong></span></div><p>최근 수집된 성능 데이터 기준</p></div></div>
+    </div>`;
+  }
+
+  /**
+   * 실제 장비 정보만으로 Figma 카드형 구성 화면을 만든다. 장비-포트 연결선은 생성하지 않는다.
+   * @returns {string} 조회된 장비 상태 카드 HTML
+   */
+  function transmissionDevices() {
+    const devices=currentData.equipments||[];
+    const rows=devices.slice(0,8).map(function(e){
+      const kind=statusType(e.sttsCd), label=statusLabel(e);
+      return `<button class="tnms-tx-device ${kind}" onclick="openEquipmentDetail('${safe(e.eqpmntSn,'')}')" type="button">
+        <span class="tnms-tx-device-icon">▤</span><span class="tnms-tx-device-content"><strong>${safe(e.eqpmntNm)}</strong><small>${safe(e.eqpmntIpAddr)}</small></span><em class="tnms-tx-count-pill ${kind}">${safe(label)}</em></button>`;
+    }).join('');
+    const title=currentStation?stationName():'전체 역사';
+    return `<section class="tnms-tx-device-card"><div class="tnms-tx-subhead"><h3>${safe(title)} 장비 현황</h3><small>게이트웨이 실제 수집정보 · 장비를 선택하면 상세정보 표시</small></div>
+      <div class="tnms-tx-device-grid">${rows||'<p class="tnms-tx-empty">조회된 장비가 없습니다.</p>'}</div><p class="tnms-tx-hint">※ 장비 간 포트·물리 연결관계는 현재 API에서 제공하지 않아 임의로 그리지 않습니다.</p></section>`;
+  }
+
+  /**
+   * 미제공된 연결 포트 데이터를 임의 생성하지 않도록 안내하는 구성 카드이다.
+   * @returns {string} 인터페이스 정보 현황 안내 HTML
+   */
+  function transmissionInterfaceNote() {
+    return `<section class="tnms-tx-device-card tnms-tx-interface"><div class="tnms-tx-subhead"><h3>장치 모니터링 인터페이스</h3><small>연결 포트 정보</small></div>
+      <div class="tnms-tx-interface-empty"><strong>연동 데이터 확인 필요</strong><p>실제 장비별 인터페이스·포트 매핑 데이터가 현재 조회 API에 없어, 임의 인터페이스와 연결 장비를 표시하지 않습니다.</p></div>
+      <p class="tnms-tx-hint">고정 구성도는 상단 '통신통제실' 또는 'IP MPLS망' 탭에서 확인할 수 있습니다.</p></section>`;
+  }
+
+  /**
+   * Figma가 제공한 고정 구성도 원본 이미지를 별도 창으로 연다.
+   * @param {'control'|'mpls'} key 구성도 종류
+   * @returns {void}
+   */
+  global.openTransmissionDiagram=function(key) {
+    if(key!=='control'&&key!=='mpls') return;
+    const filename=key==='control'?'control-room.svg':'ip-mpls.svg';
+    const url=global.CONTEXT_PATH+'/images/tnms/transmission/'+filename;
+    global.open(url,'_blank','noopener,noreferrer');
+  };
+
+  /**
+   * 전송설비 메인 탭을 변경한다. 별도 API 호출이나 DB 수정 없이 화면만 전환한다.
+   * @param {'list'|'control'|'mpls'} tab 이동할 탭
+   * @returns {void}
+   */
+  global.setTransmissionTab=function(tab) {
+    if(!['list','control','mpls'].includes(tab))return;
+    const input=document.getElementById('facilityKeyword');if(input)facilityKeyword=input.value.trim();
+    transmissionTab=tab;render();
+  };
+
   function pidsAreaOf(e) {
     const type=String((e&&e.eqpmntSeCd)||'').toUpperCase();
     if(type==='HSE' || type==='LSE') return 'CONTROL';
@@ -270,7 +430,7 @@
     return list;
   }
   function tableColumns() {
-    if (PAGE_KEY==='systems') return ['선택','NO.','상태','역사/위치','장비명','장비구분','IP','CPU','Memory','Disk','현재 알람','메모','관리'];
+    if (PAGE_KEY==='systems') return ['선택','NO.','상태','역사/위치','장비명','장비구분','등록방법','관리 IP','CPU','Memory','현재 알람','최근 수신일시','관리'];
     if (PAGE_KEY==='equipment') return ['선택','NO.','상태','위치구분','장비명','장비구분','IP/연동주소','발생시간','연동정보','현재 알림','처리상태','관리'];
     if (PAGE_KEY==='scada') return ['선택','NO.','상태','위치구분','장비ID','장비명','장비종류','IP','발생위치','현재 장애','CPU','Memory','발생시간','관리'];
     if (PAGE_KEY==='switch') return ['선택','NO.','상태','역사','장비 ID','장비명','장비종류','IP','감시방식','발생위치','현재 장애','CPU','Memory','관리'];
@@ -278,13 +438,14 @@
     return ['선택','NO.','상태','역사/위치','장비종류','장비ID','장비명','IP','현재 장애','CPU','Memory','마지막 확인','메모','관리'];
   }
   
+  /** 장비별 상세목록 행을 기존 데이터와 권한으로 생성한다. @param {Object} e 조회 장비 @param {number} idx 행번호 @returns {string} 테이블 행 HTML */
   function equipmentRow(e, idx) {
     const canEdit=global.hasPermission(PAGE_KEY,'mdfcnAuthrtYn');
     const status=`<span class="planner-status ${statusType(e.sttsCd)}"><i></i>${safe(statusLabel(e))}</span>`;
     const place=PAGE_KEY==='cctv' ? [e.stnNm,e.flrNm||e.instlPlcNm].filter(Boolean).join(' / ') : PAGE_KEY==='systems' ? [e.stnNm,e.instlPlcNm].filter(Boolean).join(' / ') : safe(e.instlPlcNm||e.stnNm);
     const commonManage=`<button class="btn sm" type="button" onclick="openEquipmentDetail('${safe(e.eqpmntSn)}')">상세</button>${canEdit?` <button class="btn sm" type="button" onclick="openEquipmentModal(${e.eqpmntSn})">수정</button>`:''}`;
     if (PAGE_KEY==='systems') {
-      return `<tr><td class="center"><input type="checkbox" class="facility-row-check" value="${e.eqpmntSn}" ></td><td>${idx}</td><td>${status}</td><td title="${safe(place)}">${safe(place)}</td><td class="equipment-name"><button type="button" onclick="openEquipmentDetail('${safe(e.eqpmntSn)}')">${safe(e.eqpmntNm)}</button><small>${safe(e.eqpmntMngNo)}</small></td><td>${safe(e.eqpmntClsfNm||e.eqpmntSeCd)}</td><td>${safe(e.eqpmntIpAddr)}</td><td>${e.cpuUsgrt==null?'-':safe(Number(e.cpuUsgrt).toFixed(1))}</td><td>${e.mmryUsgrt==null?'-':safe(Number(e.mmryUsgrt).toFixed(1))+'%'}</td><td>${e.diskUsgrt==null?'-':safe(Number(e.diskUsgrt).toFixed(1))+'%'}</td><td class="alarm-text ${normalizeStatusCode(e.sttsCd)!=='NORMAL'?'active':''}">${safe(e.sttsExpln||'-')}</td><td title="${safe(e.eqpmntExpln||'-','')}">${safe(e.eqpmntExpln||'-')}</td><td>${commonManage}</td></tr>`;
+      return `<tr><td class="center"><input type="checkbox" class="facility-row-check" value="${e.eqpmntSn}" ></td><td>${idx}</td><td>${status}</td><td>${safe(place)}</td><td class="equipment-name"><button type="button" onclick="openEquipmentDetail('${safe(e.eqpmntSn)}')">${safe(e.eqpmntNm)}</button></td><td>${safe(e.eqpmntClsfNm||e.eqpmntSeCd)}</td><td>${safe({2:'SNMPv2c',3:'SNMPv3',10:'PING'}[e.deviceCheck]||e.deviceCheck)}</td><td>${safe(e.eqpmntIpAddr)}</td><td>${e.cpuUsgrt==null?'-':safe(Number(e.cpuUsgrt).toFixed(1))+'%'}</td><td>${e.mmryUsgrt==null?'-':safe(Number(e.mmryUsgrt).toFixed(1))+'%'}</td><td class="alarm-text ${normalizeStatusCode(e.sttsCd)!=='NORMAL'?'active':''}">${safe(e.sttsExpln||'-')}</td><td>${safe(compactDate(e.lastRspnsDt||e.clctDt||e.pingDt))}</td><td>${commonManage}</td></tr>`;
     }
     if (PAGE_KEY==='equipment') {
       return `<tr><td class="center"><input type="checkbox" class="facility-row-check" value="${e.eqpmntSn}" ></td><td>${idx}</td><td>${status}</td><td>${safe(pidsAreaOf(e)==='PLATFORM'?'승강장':pidsAreaOf(e)==='LOBBY'?'대합실':pidsAreaOf(e)==='CONTROL'?String(e.eqpmntSeCd||'HSE/LSE'):'기타')}</td><td class="equipment-name"><button type="button" onclick="openEquipmentDetail('${safe(e.eqpmntSn)}')">${safe(e.eqpmntNm)}</button></td><td>${safe(e.eqpmntClsfNm||e.eqpmntSeCd)}</td><td>${safe(e.eqpmntIpAddr)}</td><td>${safe(compactDate(e.lastRspnsDt||e.clctDt))}</td><td title="${safe(e.lseEqpmntNms||'연동정보 미확인','')}">${safe(e.lseEqpmntNms||'연동정보 미확인')}</td><td class="alarm-text ${normalizeStatusCode(e.sttsCd)!=='NORMAL'?'active':''}">${safe(e.sttsExpln||'-')}</td><td>${normalizeStatusCode(e.sttsCd)==='NORMAL'?'정상':'확인중'}</td><td>${commonManage}</td></tr>`;
@@ -311,20 +472,40 @@
     buttons+=`<button ${currentPage===pages?'disabled':''} onclick="changeFacilityPage(${currentPage+1})">›</button>`;
     return `<div class="planner-pager">${buttons}</div>`;
   }
+  /** 조회 조건의 장비 목록, 검색·추가·삭제·다운로드 컨트롤을 만든다. @returns {string} 목록 HTML */
   function equipmentTable() {
     const list=filteredEquipment(), start=(currentPage-1)*PAGE_SIZE, rows=list.slice(start,start+PAGE_SIZE);
     const pidsTabs=PAGE_KEY==='equipment'?`<div class="facility-subtabs"><button class="${pidsArea==='ALL'?'active':''}" onclick="setPidsArea('ALL')">전체 장비</button><button class="${pidsArea==='PLATFORM'?'active':''}" onclick="setPidsArea('PLATFORM')">승강장 표시장치</button><button class="${pidsArea==='LOBBY'?'active':''}" onclick="setPidsArea('LOBBY')">대합실 표시장치</button><button class="${pidsArea==='CONTROL'?'active':''}" onclick="setPidsArea('CONTROL')">HSE / LSE</button><button class="${pidsArea==='ETC'?'active':''}" onclick="setPidsArea('ETC')">분류 미확정</button></div>`:'<div></div>';
     const addBtn=global.hasPermission(PAGE_KEY,'regAuthrtYn')?`<button class="btn primary" onclick="openEquipmentModal()">+ 장비 등록</button>`:'';
     const delBtn=global.hasPermission(PAGE_KEY,'delAuthrtYn')?`<button class="btn" onclick="deleteSelectedEquipment()">선택 삭제</button>`:'';
+    const stationFilter = PAGE_KEY==='systems' ? `<select class="input compact" aria-label="역사 선택" onchange="selectFacilityStation(this.value)"><option value="" ${!currentStation?'selected':''}>전체 역사/위치</option>${(currentData.stations||[]).map(x=>`<option value="${safe(x.stnCd,'')}" ${currentStation===x.stnCd?'selected':''}>${safe(x.stnNm,'')}</option>`).join('')}</select>` : '';
     const typeFilter = (PAGE_KEY==='scada'||PAGE_KEY==='switch'||PAGE_KEY==='cctv') ? '<select class="input compact"><option value="">장비별 전체</option></select>' : '';
     return `<section class="planner-card facility-list-card">
       <div class="planner-card-head list-title-row"><div><h3>상세목록</h3></div></div>
-      <div class="facility-list-toolbar">${pidsTabs}<div class="list-filter-inline">${typeFilter}<select id="facilityStatusFilter" class="input compact" onchange="applyFacilityFilters()"><option value="">상태 전체</option><option value="NORMAL" ${facilityStatus==='NORMAL'?'selected':''}>정상</option><option value="CAUTION" ${facilityStatus==='CAUTION'?'selected':''}>주의</option><option value="CRITICAL" ${facilityStatus==='CRITICAL'?'selected':''}>장애</option><option value="OFFLINE" ${facilityStatus==='OFFLINE'?'selected':''}>PING 실패</option><option value="UNKNOWN" ${facilityStatus==='UNKNOWN'?'selected':''}>미확인·수집지연</option></select><input id="facilityKeyword" class="input search-input" placeholder="검색어를 입력해 주세요" value="${safe(facilityKeyword,'')}"><button class="btn primary search-btn" onclick="loadFacility()">검색</button></div></div>
+      <div class="facility-list-toolbar">${pidsTabs}<div class="list-filter-inline">${stationFilter}${typeFilter}<select id="facilityStatusFilter" class="input compact" onchange="applyFacilityFilters()"><option value="">상태 전체</option><option value="NORMAL" ${facilityStatus==='NORMAL'?'selected':''}>정상</option><option value="CAUTION" ${facilityStatus==='CAUTION'?'selected':''}>주의</option><option value="CRITICAL" ${facilityStatus==='CRITICAL'?'selected':''}>장애</option><option value="OFFLINE" ${facilityStatus==='OFFLINE'?'selected':''}>PING 실패</option><option value="UNKNOWN" ${facilityStatus==='UNKNOWN'?'selected':''}>미확인·수집지연</option></select><input id="facilityKeyword" class="input search-input" placeholder="검색어를 입력해 주세요" value="${safe(facilityKeyword,'')}"><button class="btn primary search-btn" onclick="loadFacility()">검색</button>${PAGE_KEY==='systems'?'<button class="btn excel" onclick="exportTransmissionList()">Excel</button>':''}</div></div>
       <div class="planner-table-meta"><span>총 <b>${list.length}</b>건</span><span class="table-sort-hint">최신순⌄</span></div>
       <div class="table-scroll"><table class="planner-table facility-table ${PAGE_KEY==='cctv'?'cctv-data-table':''}"><thead><tr>${tableColumns().map((c,i)=>`<th class="${i===0?'center':''}">${i===0?'—':safe(c)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((item,idx)=>equipmentRow(item,start+idx+1)).join(''):`<tr><td colspan="${tableColumns().length}" class="empty-row">조회된 장비가 없습니다.</td></tr>`}</tbody></table></div>
       <div class="facility-bottom-bar"><div class="facility-list-actions">${addBtn}${delBtn}</div>${pagination(list.length)}</div>
     </section>`;
   }
+  /**
+   * 현재 전송설비 조회·상태 필터 결과를 엑셀에서 읽을 수 있는 UTF-8 CSV로 내보낸다.
+   * 저장값은 화면과 동일한 /facility/data.ajax 조회 결과를 재사용한다.
+   * @returns {void}
+   */
+  global.exportTransmissionList=function() {
+    if(PAGE_KEY!=='systems')return;
+    const rows=filteredEquipment();
+    const cols=['상태','역사/위치','장비명','장비구분','등록방법','관리 IP','CPU','Memory','현재 알람','최근 수신일시'];
+    const values=rows.map(function(e){return [statusLabel(e),[e.stnNm,e.instlPlcNm].filter(Boolean).join(' / '),e.eqpmntNm,e.eqpmntClsfNm||e.eqpmntSeCd,
+      {2:'SNMPv2c',3:'SNMPv3',10:'PING'}[e.deviceCheck]||e.deviceCheck,e.eqpmntIpAddr,e.cpuUsgrt,e.mmryUsgrt,e.sttsExpln,compactDate(e.lastRspnsDt||e.clctDt||e.pingDt)];});
+    const cell=function(v){let text=String(v==null?'':v);if(/^[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
+    const csv='\ufeff'+[cols].concat(values).map(row=>row.map(cell).join(',')).join('\r\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TNMS_전송설비_상세목록.csv';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+
   function svgLine(svg,x1,y1,x2,y2){
     const ns='http://www.w3.org/2000/svg';
     const line=document.createElementNS(ns,'line');
@@ -358,10 +539,11 @@
     if(global.__facilityTopologyResizeBound)return; global.__facilityTopologyResizeBound=true;
     global.addEventListener('resize',function(){clearTimeout(topologyResizeTimer);topologyResizeTimer=setTimeout(drawAllTopologies,80);});
   }
+  /** 5개 설비 공통 역사 현황을 유지하며 전송설비만 Figma 메인 탭을 적용한다. @returns {void} */
   function render() {
     const body=document.getElementById('pageBody');
     if (!body) return;
-    body.innerHTML=`<div class="facility-planner-page">${stationRail()}${selectedBar()}${overviewMarkup()}${equipmentTable()}</div>`;
+    body.innerHTML=`<div class="facility-planner-page ${PAGE_KEY==='systems'?'tnms-transmission-page':''}">${stationRail()}${selectedBar()}${PAGE_KEY==='systems'?transmissionWorkspace():overviewMarkup()+equipmentTable()}</div>`;
     global.enhanceTables(body);
     bindTopologyResize();
     requestAnimationFrame(function(){ requestAnimationFrame(drawAllTopologies); });
@@ -437,16 +619,81 @@
     }catch(e){global.showToast(e.message,true);}
   };
 
-  // Registry UI: (ems_id, device_id) is the only device identity. No legacy EQPMNT_SN writes.
+  /**
+   * 전송설비 등록방법/secure_level에 따라 연관 입력을 표시하고 비활성화한다.
+   * 숨긴 필드는 폼 전송 대상에서도 제외하여 사용하지 않는 프로토콜을 저장하지 않는다.
+   * @param {HTMLFormElement} form 장비 등록/수정 폼
+   * @param {Object} existing 기존 비밀값 등록 여부(비밀번호 내용은 수신하지 않음)
+   * @returns {void}
+   */
+  function updateTransmissionProtocolFields(form, existing) {
+    const method=String(form.elements.namedItem('deviceCheck').value);
+    const levelInput=form.elements.namedItem('v3SecureLevel');
+    const level=String(levelInput.value);
+    const oldMethod=String(existing.deviceCheck == null ? '' : existing.deviceCheck);
+    const oldLevel=String(existing.v3SecureLevel == null ? '' : existing.v3SecureLevel);
+    const sameV3User=String(form.elements.namedItem('v3SecureName').value)===String(existing.v3SecureName||'');
+    const active={
+      pingLevel:method==='10',
+      v2Community:method==='2',
+      v3SecureName:method==='3',
+      v3SecureLevel:method==='3',
+      v3AuthProtocol:method==='3' && (level==='1'||level==='2'),
+      v3AuthPw:method==='3' && (level==='1'||level==='2'),
+      v3PrivProtocol:method==='3' && level==='2',
+      v3PrivPw:method==='3' && level==='2'
+    };
+    Object.keys(active).forEach(function(name){
+      const input=form.elements.namedItem(name);
+      if(!input)return;
+      input.closest('.planner-form-field').style.display=active[name]?'':'none';
+      input.disabled=!active[name];
+      const mayKeep= name==='v2Community' ? oldMethod==='2' && Number(existing.hasV2Community)===1
+        : name==='v3AuthPw' ? oldMethod==='3' && sameV3User && (oldLevel==='1'||oldLevel==='2') && Number(existing.hasAuthPassword)===1
+        : name==='v3PrivPw' ? oldMethod==='3' && sameV3User && oldLevel==='2' && Number(existing.hasPrivPassword)===1
+        : false;
+      input.required=active[name] && !mayKeep;
+    });
+  }
+
+  /**
+   * SNMPv3 알고리즘 코드를 DB 컬럼의 실제 주석 정의에 맞춰 선택지로 만든다.
+   * @param {Array<Array>} choices [코드,표시명] 목록
+   * @param {?number} current 기 저장 코드
+   * @returns {string} select 하위 option HTML
+   */
+  function transmissionAlgorithmOptions(choices, current) {
+    return '<option value="">선택해 주세요</option>'+choices.map(function(item){
+      return `<option value="${item[0]}" ${current!=null && String(current)===String(item[0])?'selected':''}>${safe(item[1],'')}</option>`;
+    }).join('');
+  }
+
+  /**
+   * 장비 등록/수정 폼을 표시한다. 전송설비에서만 PING/SNMP 설정을 별도 조회한다.
+   * @param {?string|number} eqpmntSn 상세목록의 장비 식별값(미지정 시 신규 등록)
+   * @returns {Promise<void>} 모달 로딩 완료
+   */
   global.openEquipmentModal=async function(eqpmntSn){
     try {
       const e=eqpmntSn == null ? null :(currentData.equipments||[]).find(x=>String(x.eqpmntSn)===String(eqpmntSn));
       if(eqpmntSn!=null&&!e)throw new Error('장비를 찾을 수 없습니다.');
       const obj=e||{},edit=!!e;
+      const transmission=PAGE_KEY==='systems';
+      // 조회 API는 비밀번호와 community 원문을 응답에 포함하지 않는다.
+      const savedSettings=(transmission && edit)
+        ? await global.api('/facility/transmission-settings.ajax?emsId='+encodeURIComponent(obj.emsId)+'&deviceId='+encodeURIComponent(obj.gatewayDeviceId))
+        : {};
+
       const sysStations=currentData.stations||[];
       const stnOpts='<option value="Unknown">역사 미확인</option>'+sysStations.map(x=>`<option value="${safe(x.stnCd,'')}" ${String(x.stnCd)===String(obj.stnCd)?'selected':''}>${safe(x.stnNm,'')}</option>`).join('');
-      const selectedCheck=String(obj.deviceCheck==null?'0':obj.deviceCheck);
-      const checkOpts=[[0,'미대상'],[1,'SNMP v1'],[2,'SNMP v2'],[3,'SNMP v3'],[10,'PING'],[11,'Socket'],[12,'API']].map(x=>`<option value="${x[0]}" ${selectedCheck===String(x[0])?'selected':''}>${x[1]}</option>`).join('');
+      const selectedCheck=String(obj.deviceCheck==null?(transmission?'':'0'):obj.deviceCheck);
+      const methodChoices=transmission ? [[10,'PING'],[2,'SNMPv2c'],[3,'SNMPv3']]
+        : [[0,'미대상'],[1,'SNMP v1'],[2,'SNMP v2'],[3,'SNMP v3'],[10,'PING'],[11,'Socket'],[12,'API']];
+      const checkOpts=(transmission?'<option value="">등록방법 선택</option>':'')
+        +methodChoices.map(x=>`<option value="${x[0]}" ${selectedCheck===String(x[0])?'selected':''}>${x[1]}</option>`).join('')
+        +(transmission && selectedCheck && !methodChoices.some(x=>String(x[0])===selectedCheck)
+          ? `<option value="${safe(selectedCheck,'')}" selected>기존 점검방법(${safe(selectedCheck,'')}) - 변경 필요</option>`:'');
+
       const fields=[
         formField('장비 ID (게이트웨이 식별자)',inputControl('eqpmntMngNo',obj.gatewayDeviceId||obj.eqpmntMngNo,'장비 ID','required maxlength="50" '+(edit?'readonly':'')),true,'span-2'),
         formField('장비명',inputControl('eqpmntNm',obj.eqpmntNm,'장비명','required maxlength="200"'),true),
@@ -457,19 +704,65 @@
         formField('제조사',inputControl('deviceMaker',obj.deviceMaker,'제조사','maxlength="100"'),false),
         formField('서버 IP',inputControl('serverIp',obj.serverIp,'서버 IP','maxlength="20"'),false),
         formField('모델명',inputControl('eqpmntMdlNm',obj.eqpmntMdlNm,'모델명','maxlength="100"'),false),
-        formField('상태 점검방법',selectControl('deviceCheck',checkOpts),false),
+        formField('상태 점검방법',selectControl('deviceCheck',checkOpts,transmission?'required':''),transmission),
         formField('테스트 장비',selectControl('testYn',`<option value="N" ${obj.testYn!=='Y'?'selected':''}>아니오</option><option value="Y" ${obj.testYn==='Y'?'selected':''}>예</option>`),false),
         formField('사용여부',selectControl('useYn',`<option value="Y" ${obj.useYn!=='N'?'selected':''}>사용</option><option value="N" ${obj.useYn==='N'?'selected':''}>미사용</option>`),false),
         formField('장비 설명',`<textarea class="form-control planner-memo" rows="3" name="eqpmntExpln">${safe(obj.eqpmntExpln||'','')}</textarea>`,false,'span-2')
       ];
-      global.showModal(`<div class="modal-head planner-modal-head"><div><h2>${safe(config.name)} 장비 ${edit?'수정':'등록'}</h2><p>com_device_info 기본정보 저장 · PING/성능 수집값은 변경하지 않습니다.</p></div><button class="modal-close" onclick="closeModal()">×</button></div>
-       <form id="equipmentForm"><input type="hidden" name="linkSysCd" value="${safe(config.linkSysCd,'')}">
-       <input type="hidden" name="emsId" value="${safe(edit?obj.emsId:({EMS_TX:1,VMS:4,PBX:11,EMS_PIDS:13,SCADA_SEC:16}[config.linkSysCd]),'')}">
+      if(transmission){
+        // 전송설비 Figma 등록폼: 핵심 필드를 우선 배치하고 부가정보는 뒤쪽에 표시한다.
+        const byName=function(name){return fields.find(x=>x.includes('name=\"'+name+'\"'));};
+        const requiredFieldOrder=['stnCd','eqpmntSeCd','eqpmntMdlNm','eqpmntMngNo','deviceCheck','eqpmntIpAddr','eqpmntNm'];
+        const ordered=requiredFieldOrder.map(byName).filter(Boolean);
+        const extraFields=fields.filter(x=>!ordered.includes(x));
+        fields.length=0;
+        fields.push('<div class="tnms-tx-form-section"><h3>기본정보</h3></div>');
+        fields.push(formField('설비',`<input class="form-control" value="전송설비" readonly aria-label="설비">`,false));
+        fields.push(...ordered);
+        // SNMP 접속 설정은 아래에서 기본정보 바로 다음에 삽입한다.
+        fields.push('<div class="tnms-tx-protocol-caption"><h3>장비 등록방법별 접속정보</h3></div>');
+        fields.push(...extraFields);
+      }
+      if(transmission){
+        const level= savedSettings.v3SecureLevel==null ? '' : String(savedSettings.v3SecureLevel);
+        const severityOpts='<option value="">심각도 선택</option>'+[[4,'긴급'],[3,'높음'],[2,'낮음'],[1,'경고'],[0,'정보']]
+          .map(x=>`<option value="${x[0]}" ${savedSettings.pingLevel!=null && String(savedSettings.pingLevel)===String(x[0])?'selected':''}>${x[1]}</option>`).join('');
+        const levelOpts='<option value="">보안 레벨 선택</option>'+[[0,'noAuthNoPriv'],[1,'authNoPriv'],[2,'authPriv']]
+          .map(x=>`<option value="${x[0]}" ${level===String(x[0])?'selected':''}>${x[1]}</option>`).join('');
+        const authOpts=transmissionAlgorithmOptions([[0,'MD5'],[1,'SHA'],[2,'SHA-256'],[3,'SHA-512']],savedSettings.v3AuthProtocol);
+        const privOpts=transmissionAlgorithmOptions([[0,'DES (CBC-DES)'],[1,'AES'],[2,'AES-128 (CFB-AES-128)'],[3,'AES-256']],savedSettings.v3PrivProtocol);
+        const protocolFields=[
+          formField('PING 심각도',selectControl('pingLevel',severityOpts),true),
+          formField('SNMPv2c Community',inputControl('v2Community','','기존 값 유지 또는 새 값 입력','type="password" autocomplete="new-password" maxlength="50"'),true),
+          formField('SNMPv3 사용자명',inputControl('v3SecureName',savedSettings.v3SecureName||'','사용자명','maxlength="50"'),true),
+          formField('SNMPv3 secure_level',selectControl('v3SecureLevel',levelOpts),true),
+          formField('인증 알고리즘',selectControl('v3AuthProtocol',authOpts),true),
+          formField('인증 비밀번호',inputControl('v3AuthPw','','미입력 시 기존 값 유지','type="password" autocomplete="new-password" maxlength="50"'),true),
+          formField('암호화 알고리즘',selectControl('v3PrivProtocol',privOpts),true),
+          formField('암호화 비밀번호',inputControl('v3PrivPw','','미입력 시 기존 값 유지','type="password" autocomplete="new-password" maxlength="50"'),true)
+        ];
+        // Figma 등록방법 입력란 바로 뒤에 노출하여 맨 아래에서 찾을 필요가 없게 한다.
+        const marker=fields.findIndex(x=>x.includes('tnms-tx-protocol-caption'));
+        fields.splice(marker+1,0,...protocolFields);
+      }
+      global.showModal(`<div class="modal-head planner-modal-head"><div><h2>${safe(config.name)} 장비 ${edit?'수정':'등록'}</h2><p>${transmission?'기본정보 및 PING/SNMP 설정 저장 · 게이트웨이 수집상태는 변경하지 않습니다.':'com_device_info 기본정보 저장 · PING/성능 수집값은 변경하지 않습니다.'}</p></div><button class="modal-close" onclick="closeModal()">×</button></div>
+       <form id="equipmentForm" class="${transmission?'tnms-tx-equipment-form':''}"><input type="hidden" name="linkSysCd" value="${safe(config.linkSysCd,'')}">
+       <input type="hidden" name="emsId" value="${safe(edit?obj.emsId:(transmission?'':({EMS_TX:1,VMS:4,PBX:11,EMS_PIDS:13,SCADA_SEC:16}[config.linkSysCd])),'')}">
        ${edit?`<input type="hidden" name="gatewayDeviceId" value="${safe(obj.gatewayDeviceId,'')}">`:''}
        <div class="planner-form-grid">${fields.join('')}</div><div class="modal-actions planner-modal-actions"><button type="button" class="btn" onclick="closeModal()">취소</button><button type="submit" class="btn primary">${edit?'수정':'등록'}</button></div></form>`);
-      document.getElementById('equipmentForm').addEventListener('submit',saveEquipment);
+      const form=document.getElementById('equipmentForm');
+      if(transmission){const panel=form.closest('.modal-panel');if(panel)panel.classList.add('tnms-tx-modal-panel');}
+      form.addEventListener('submit',saveEquipment);
+      if(transmission){
+        const original=Object.assign({},savedSettings,{deviceCheck:obj.deviceCheck});
+        form.elements.namedItem('deviceCheck').addEventListener('change',function(){updateTransmissionProtocolFields(form,original);});
+        form.elements.namedItem('v3SecureLevel').addEventListener('change',function(){updateTransmissionProtocolFields(form,original);});
+        form.elements.namedItem('v3SecureName').addEventListener('input',function(){updateTransmissionProtocolFields(form,original);});
+        updateTransmissionProtocolFields(form,original);
+      }
     }catch(e){global.showToast(e.message,true);}
   };
+  /** 장비 폼을 기존 저장 API로 전송한다. @param {SubmitEvent} event 폼 이벤트 @returns {Promise<void>} 저장/재조회 완료 */
   async function saveEquipment(event){
     event.preventDefault();
     try{
@@ -478,12 +771,13 @@
       global.closeModal();global.showToast(body.has('gatewayDeviceId')?'장비를 수정했습니다.':'장비를 등록했습니다.');await global.loadFacility();
     }catch(e){global.showToast(e.message,true);}
   }
+  /** 선택 장비 및 연관 SNMP 설정을 기존 API로 삭제한다. @returns {Promise<void>} 삭제/재조회 완료 */
   global.deleteSelectedEquipment=async function(){
     const ids=[...document.querySelectorAll('.facility-row-check:checked')].map(x=>x.value);
     if(!ids.length){global.showToast('삭제할 장비를 선택해 주세요.',true);return;}
     const rows=ids.map(id=>(currentData.equipments||[]).find(x=>String(x.eqpmntSn)===String(id)));
     if(rows.some(x=>!x||!x.gatewayDeviceId)){global.showToast('삭제할 장비 ID를 확인해 주세요.',true);return;}
-    if(!confirm(`${rows.length}대의 장비를 com_device_info에서 삭제합니다. 원본 수집이력은 유지됩니다. 진행하시겠습니까?`))return;
+    if(!confirm(`${rows.length}대의 장비를 삭제합니다. SNMP 접속정보가 있으면 함께 삭제하며 원본 수집이력은 유지됩니다. 진행하시겠습니까?`))return;
     try{
       for(const e of rows) await global.api('/facility/gateway-delete.ajax',{method:'POST',body:new URLSearchParams({emsId:e.emsId,deviceId:e.gatewayDeviceId,linkSysCd:config.linkSysCd})});
       global.showToast(`${rows.length}대 삭제했습니다.`);await global.loadFacility();

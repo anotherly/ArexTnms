@@ -7,6 +7,14 @@ import egovframework.rte.psl.dataaccess.mapper.Mapper;
 public interface MonitoringMapper {
     int insertGatewayDevice(kr.co.TRSolution.tnms.monitoring.vo.EquipmentVO vo);
     int updateGatewayDevice(kr.co.TRSolution.tnms.monitoring.vo.EquipmentVO vo);
+    /** 장비의 SNMP 접속정보 조회(서버 내부에서만 비밀번호 사용). @param params emsId/deviceId @return 저장된 정보 또는 null */
+    Map<String,Object> selectSnmpForSave(Map<String,Object> params);
+    /** 전송설비 설정 조회(비밀번호 제외). @param params emsId/deviceId @return 화면용 설정 또는 null */
+    Map<String,Object> selectTransmissionSettings(Map<String,Object> params);
+    /** 기존 OID 컬럼을 보존하며 SNMP 접속정보 저장. @param params SNMP 설정/작성자 @return 처리 행수 */
+    int upsertSnmpConfig(Map<String,Object> params);
+    /** 장비의 SNMP 접속정보 삭제. @param params emsId/deviceId @return 삭제 행수 */
+    int deleteSnmpConfig(Map<String,Object> params);
     int deleteGatewayDevice(Map<String,Object> params);
     int countGatewayDevice(Map<String,Object> params);
     List<Map<String,Object>> selectEquipmentClassifications(String linkSysCd);
