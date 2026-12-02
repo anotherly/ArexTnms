@@ -22,6 +22,7 @@ public interface GatewayLiveMapper {
     List<Map<String, Object>> selectIndicatorStates(Map<String, Object> params);
     List<Map<String, Object>> selectGatewayEquipmentRawData(Map<String,Object> params);
     List<Map<String, Object>> selectRealtimeFaults(Map<String, Object> params);
+    List<Map<String, Object>> selectDashboardFaultAnalytics(Map<String,Object> params);
     List<Map<String, Object>> selectFaultHistory(Map<String, Object> params);
     Map<String, Object> selectRealtimeFaultSummary(Map<String, Object> params);
     List<Map<String, Object>> selectFaultGrades(Map<String,Object> args);

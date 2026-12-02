@@ -11,7 +11,7 @@
   };
   const config = CONFIGS[PAGE_KEY] || CONFIGS.systems;
   let PAGE_SIZE = 20;
-  let currentStation = '';
+  let currentStation = new URLSearchParams(location.search).get('stnCd') || '';
   let currentData = {stations:[], equipments:[], summary:{}, statusCodes:[], lseCandidates:[], equipmentLinks:[], scadaEvents:[], equipmentClassifications:[]};
   let currentPage = 1;
   let pidsArea = 'ALL'; // 분류 미확정 장비를 첫 화면에서 숨기지 않음

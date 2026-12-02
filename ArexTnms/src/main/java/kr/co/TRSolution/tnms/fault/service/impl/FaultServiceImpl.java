@@ -22,9 +22,15 @@ public class FaultServiceImpl implements FaultService {
   @Resource(name="gatewayLiveService") private GatewayLiveService gatewayLiveService;
 
   @Override public Map<String,Object> selectRealtime(Map<String,Object> p){
-    Map<String,Object> r=common();List<Map<String,Object>> rows=new ArrayList<Map<String,Object>>(gatewayLiveService.activeFaults(p));
-    rows.addAll(processMapper.selectWebThresholdFaults(gatewayLiveService.scope(p)));
+    Map<String,Object> query=p==null?new HashMap<String,Object>():new HashMap<String,Object>(p);query.put("workflowOnly",Boolean.TRUE);
+    Map<String,Object> r=common();List<Map<String,Object>> rows=new ArrayList<Map<String,Object>>(gatewayLiveService.activeFaults(query));
+    rows.addAll(processMapper.selectWebThresholdFaults(gatewayLiveService.scope(query)));
     rows=overlay(rows);
+    java.util.Iterator<Map<String,Object>> active=rows.iterator();while(active.hasNext()){
+      String status=value(active.next().get("prcsSttsCd"));
+      if("CONFIRMED".equals(status)||"COMPLETED".equals(status))active.remove();
+    }
+    sortByDate(rows,"dsbltyOcrnDt",false);
     r.put("faults",rows);
     Map<String,Object> summary=new HashMap<String,Object>();
     int em=0,hi=0,lo=0,wa=0,in=0;
@@ -44,6 +50,7 @@ public class FaultServiceImpl implements FaultService {
     if(!blank(p.get("prcsSttsCd"))){String desired=value(p.get("prcsSttsCd"));
       java.util.Iterator<Map<String,Object>> iter=rows.iterator();while(iter.hasNext())
         if(!desired.equals(value(iter.next().get("prcsSttsCd"))))iter.remove();}
+    sortByDate(rows,"dsbltyOcrnDt",false);
     r.put("faults",rows);Map<String,Object>s=new HashMap<String,Object>();
     int temp=0,complete=0;for(Map<String,Object>x:rows){
       if("Y".equals(value(x.get("tempActionYn"))))temp++;
@@ -57,11 +64,24 @@ public class FaultServiceImpl implements FaultService {
     Map<String,Object> row=getOriginal(no);
     if(row==null)throw new IllegalArgumentException("장애정보를 찾을 수 없거나 접근권한이 없습니다.");
     row.put("dsbltyNo",no);Map<String,Object> state=processMapper.selectState(no);
-    if(state!=null)row.putAll(state);
+    applyWorkflowState(row,state);
     Map<String,Object> r=new HashMap<String,Object>();r.put("fault",row);
     List<Map<String,Object>> actions=new ArrayList<Map<String,Object>>();
     if(no.startsWith("GW-"))actions.addAll(gatewayLiveService.faultActions(no));
-    actions.addAll(processMapper.selectActions(no));r.put("actions",actions);return r;
+    actions.addAll(processMapper.selectActions(no));
+    for(Map<String,Object> a:actions)a.put("actionSource","GATEWAY".equals(a.get("actnSeCd"))?"RAW":"WEB");
+    sortByDate(actions,"actnDt",true);r.put("actions",actions);return r;
+  }
+  private void sortByDate(List<Map<String,Object>> rows,final String key,final boolean ascending){
+    java.util.Collections.sort(rows,new java.util.Comparator<Map<String,Object>>(){
+      public int compare(Map<String,Object> a,Map<String,Object> b){
+        Object av=a.get(key),bv=b.get(key);
+        if(av==null)return bv==null?0:1;if(bv==null)return -1;
+        int cmp=(av instanceof java.util.Date && bv instanceof java.util.Date)
+          ? ((java.util.Date)av).compareTo((java.util.Date)bv):String.valueOf(av).compareTo(String.valueOf(bv));
+        return ascending?cmp:-cmp;
+      }
+    });
   }
   /** Gateway rows are filtered by SQL exception schedule BEFORE web workflow flags are layered. */
   private List<Map<String,Object>> overlay(List<Map<String,Object>> rows){
@@ -71,17 +91,16 @@ public class FaultServiceImpl implements FaultService {
     List<Map<String,Object>> states=processMapper.selectStates(args);
     Map<String,Map<String,Object>> by=new HashMap<String,Map<String,Object>>();
     for(Map<String,Object> st:states)by.put(value(st.get("faultKey")),st);
-    for(Map<String,Object> row:rows){Map<String,Object> state=by.get(value(row.get("dsbltyNo")));
-      if(state!=null)row.putAll(state);
-      else {row.put("prcsSttsCd","UNCONFIRMED");row.put("prcsSttsNm","미확인");row.put("tempActionYn","N");}
-      String status=value(row.get("prcsSttsCd"));
-      if("COMPLETED".equals(status))row.put("prcsSttsNm","완료");
-      else if("CONFIRMED".equals(status))row.put("prcsSttsNm","이관");
-      else if("TEMP_ACTN".equals(status))row.put("prcsSttsNm","임시조치");
-    }
+    for(Map<String,Object> row:rows)applyWorkflowState(row,by.get(value(row.get("dsbltyNo"))));
     return rows;
   }
 
+  private void applyWorkflowState(Map<String,Object> row,Map<String,Object> state){
+    if(state!=null)row.putAll(state);
+    else {row.put("prcsSttsCd","UNCONFIRMED");row.put("tempActionYn","N");}
+    String status=value(row.get("prcsSttsCd"));
+    row.put("prcsSttsNm","COMPLETED".equals(status)?"완료":"CONFIRMED".equals(status)?"이관":"TEMP_ACTN".equals(status)?"임시조치":"미확인");
+  }
   private Map<String,Object> getOriginal(String no){
     if(no.startsWith("WEB-P-")){
       Map<String,Object> p=new HashMap<String,Object>();
@@ -91,7 +110,7 @@ public class FaultServiceImpl implements FaultService {
     return gatewayLiveService.faultDetail(no);
   }
   private void ensureAccess(String no){
-    if(blank(no)||!no.matches("(GW-[AH]|WEB-P)-[0-9]{1,18}") || getOriginal(no)==null)
+    if(blank(no)||!no.matches("(GW-A|WEB-P)-[0-9]{1,18}") || getOriginal(no)==null)
       throw new IllegalArgumentException("장애정보가 없거나 조회권한이 없습니다.");
   }
   private void persistAction(String no,String type,String content,Map<String,Object> p,String actorId,String actorName){
@@ -109,30 +128,47 @@ public class FaultServiceImpl implements FaultService {
   @Override @Transactional(rollbackFor=Exception.class)
   public void saveFault(Map<String,Object> p,String actorId,String actorName){
     String no=value(p.get("dsbltyNo"));ensureAccess(no);
-    String j=value(p.get("dsbltyJgmtCd"));if(!blank(j)&&!Arrays.asList("SERVICE","STATUS","INFO").contains(j))
+    Map<String,Object> prior=processMapper.selectState(no);
+    String previousStatus=prior==null?"UNCONFIRMED":valueOr(prior.get("prcsSttsCd"),"UNCONFIRMED");
+    String previousJudgment=prior==null?null:value(prior.get("dsbltyJgmtCd"));
+    String judgment=value(p.get("dsbltyJgmtCd"));
+    if(!blank(judgment)&&!Arrays.asList("SERVICE","STATUS","INFO").contains(judgment))
       throw new IllegalArgumentException("장애판단값이 잘못되었습니다.");
-    Map<String,Object>m=new HashMap<String,Object>();
-    if(!blank(j))m.put("dsbltyJgmtCd",j);
-    for(String k:Arrays.asList("dsbltyTypeNm","dsbltyOcrnCn","dsbltyOcrnPlcNm"))
+    Map<String,Object> m=new HashMap<String,Object>();
+    if(!blank(judgment))m.put("dsbltyJgmtCd",judgment);
+    for(String k:Arrays.asList("dsbltyTypeNm","dsbltyOcrnCn","dsbltyOcrnPlcNm","mgmtMemoCn"))
       if(p.containsKey(k))m.put(k,p.get(k));
-    if(!blank(p.get("prcsSttsCd"))){
-      String status=value(p.get("prcsSttsCd"));
-      if(!Arrays.asList("UNCONFIRMED","TEMP_ACTN","CONFIRMED","COMPLETED").contains(status))
-        throw new IllegalArgumentException("잘못된 장애 조치 상태입니다.");
-      m.put("prcsSttsCd",status);
-    }
-    if(p.containsKey("mgmtMemoCn")) m.put("mgmtMemoCn",p.get("mgmtMemoCn"));
-    if(!blank(p.get("tempActionCn"))||!blank(p.get("actionCn"))) {
-      m.put("tempActionYn","Y");
-      if(blank(p.get("prcsSttsCd"))) m.put("prcsSttsCd","TEMP_ACTN");
-    }
+    String status=valueOr(p.get("prcsSttsCd"),previousStatus);
+    if(!Arrays.asList("UNCONFIRMED","TEMP_ACTN","CONFIRMED","COMPLETED").contains(status))
+      throw new IllegalArgumentException("잘못된 장애 조치 상태입니다.");
+    String temp=valueOr(p.get("tempActionCn"),value(p.get("actionCn")));
+    String finish=value(p.get("completeActionCn"));
+    List<Map<String,Object>> existing=processMapper.selectActions(no);
+    Map<String,Object> lastTemp=lastAction(existing,"TEMP"),lastComplete=lastAction(existing,"COMPLETE");
+    boolean tempInput=!blank(temp)||(!"COMPLETED".equals(status)&&blank(finish)
+      &&(!blank(p.get("symptom"))||!blank(p.get("actionReason"))));
+    if(tempInput&&blank(temp))temp=lastTemp==null?"임시조치":valueOr(lastTemp.get("actnCn"),"임시조치");
+    boolean tempChanged=tempInput && (lastTemp==null||!same(temp,lastTemp.get("actnCn"))
+      ||changed(p,"symptom",lastTemp,"symptom")||changed(p,"actionReason",lastTemp,"reason"));
+    if(tempChanged){m.put("tempActionYn","Y");if(blank(p.get("prcsSttsCd"))&&"UNCONFIRMED".equals(status))status="TEMP_ACTN";}
+    if(!blank(finish)&&!same(finish,lastComplete==null?null:lastComplete.get("actnCn")))status="COMPLETED";
+    m.put("prcsSttsCd",status);m.put("completeYn","COMPLETED".equals(status)?"Y":"N");
+    if(!same(status,previousStatus)&&("CONFIRMED".equals(status)||"COMPLETED".equals(status)))m.put("idntyUserId",actorId);
     update(no,m);
-    if(!blank(p.get("tempActionCn"))||!blank(p.get("actionCn"))||!blank(p.get("symptom"))||!blank(p.get("actionReason")))
-      persistAction(no,"TEMP",valueOr(p.get("tempActionCn"),valueOr(p.get("actionCn"),"임시조치")),p,actorId,actorName);
-    if("COMPLETED".equals(value(p.get("prcsSttsCd"))))complete(p,actorId,actorName);
-    else if(!blank(p.get("completeActionCn"))) {
-      p.put("prcsSttsCd","COMPLETED"); complete(p,actorId,actorName);
-    }
+    if(!blank(judgment)&&!same(judgment,previousJudgment))persistAction(no,"JUDGMENT","장애판단: "+judgment,new HashMap<String,Object>(),actorId,actorName);
+    if(tempChanged)persistAction(no,"TEMP",temp,p,actorId,actorName);
+    if("CONFIRMED".equals(status)&&!same(status,previousStatus))persistAction(no,"TRANSFER","장애 이관",new HashMap<String,Object>(),actorId,actorName);
+    if("COMPLETED".equals(status)&&(!same(status,previousStatus)||lastComplete==null
+        ||(!blank(finish)&&!same(finish,lastComplete.get("actnCn")))
+        ||changed(p,"plan",lastComplete,"plan")||changed(p,"result",lastComplete,"result")
+        ||changed(p,"symptom",lastComplete,"symptom")||changed(p,"actionReason",lastComplete,"reason")))
+      persistAction(no,"COMPLETE",valueOr(finish,lastComplete==null?"완료조치":valueOr(lastComplete.get("actnCn"),"완료조치")),p,actorId,actorName);
+  }
+  private boolean same(Object a,Object b){return java.util.Objects.equals(value(a),value(b));}
+  private boolean changed(Map<String,Object> p,String input,Map<String,Object> old,String field){return p.containsKey(input)&&(old==null||!same(p.get(input),old.get(field)));}
+  private Map<String,Object> lastAction(List<Map<String,Object>> actions,String type){
+    for(int i=actions.size()-1;i>=0;i--)if(type.equals(actions.get(i).get("actnSeCd")))return actions.get(i);
+    return null;
   }
   @Override @Transactional(rollbackFor=Exception.class)
   public void applyJudgment(String keys,String judgment,String actorId,String actorName){
@@ -142,7 +178,7 @@ public class FaultServiceImpl implements FaultService {
   }
   @Override @Transactional(rollbackFor=Exception.class)
   public void transfer(String keys,String actorId,String actorName){
-    for(String no:split(keys)){ensureAccess(no);Map<String,Object>m=new HashMap<String,Object>();m.put("prcsSttsCd","CONFIRMED");m.put("idntyUserId",actorId);
+    for(String no:split(keys)){ensureAccess(no);Map<String,Object>m=new HashMap<String,Object>();m.put("prcsSttsCd","CONFIRMED");m.put("completeYn","N");m.put("idntyUserId",actorId);
       update(no,m);persistAction(no,"TRANSFER","장애 이관",new HashMap<String,Object>(),actorId,actorName);}
   }
   @Override @Transactional(rollbackFor=Exception.class)

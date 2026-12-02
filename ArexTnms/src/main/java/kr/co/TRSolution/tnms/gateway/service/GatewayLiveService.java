@@ -87,11 +87,10 @@ public class GatewayLiveService {
     public List<Map<String,Object>> activeFaults(Map<String,Object> params) { return mapper.selectRealtimeFaults(scope(params)); }
     public Map<String,Object> activeFaultSummary(Map<String,Object> params) { return mapper.selectRealtimeFaultSummary(scope(params)); }
     public List<Map<String,Object>> history(Map<String,Object> params) { return history(params,true); }
+    public List<Map<String,Object>> dashboardFaultAnalytics() { return mapper.selectDashboardFaultAnalytics(scope(null)); }
     public List<Map<String,Object>> faultGradeCodes() { return mapper.selectFaultGrades(scope(null)); }
     public List<Map<String,Object>> history(Map<String,Object> params,boolean labelHistory) {
-        List<Map<String,Object>> rows=mapper.selectFaultHistory(scope(params));
-        for(Map<String,Object> row:rows)row.put("dsbltyNo","GW-H-"+String.valueOf(row.get("eventSeq")));
-        return rows;
+        return mapper.selectFaultHistory(scope(params));
     }
     public Map<String,Object> faultDetail(String dsbltyNo) {
         long seq=seq(dsbltyNo);Map<String,Object> args=new HashMap<String,Object>();args.put("eventSeq",Long.valueOf(seq));
@@ -100,7 +99,14 @@ public class GatewayLiveService {
     public List<Map<String,Object>> faultActions(String dsbltyNo) {
         if(dsbltyNo.startsWith("GW-H-"))return new ArrayList<Map<String,Object>>();
         long seq=seq(dsbltyNo);Map<String,Object> args=new HashMap<String,Object>();args.put("eventSeq",Long.valueOf(seq));
-        return mapper.selectFaultAction(scope(args));
+        List<Map<String,Object>> result=new ArrayList<Map<String,Object>>();
+        Set<List<Object>> seen=new java.util.HashSet<List<Object>>();
+        for(Map<String,Object> row:mapper.selectFaultAction(scope(args))){
+            List<Object> identity=java.util.Arrays.asList(row.get("actnDt"),row.get("symptom"),row.get("reason"),
+                row.get("actnCn"),row.get("plan"),row.get("actorName"));
+            if(seen.add(identity))result.add(row);
+        }
+        return result;
     }
     private long seq(String no) {
         if(no==null || !no.matches("GW-[AH]-[0-9]{1,18}"))throw new IllegalArgumentException("유효하지 않은 게이트웨이 장애번호입니다.");

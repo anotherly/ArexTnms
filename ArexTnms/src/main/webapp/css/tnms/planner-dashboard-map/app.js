@@ -37,12 +37,14 @@ function findDashboardStation(name) {
 function summaryFor(name) {
   const station = findDashboardStation(name);
   if (!station) return '전체 시스템 상태를 조회 중입니다.';
-  return `등록장비 ${station.totalNocs || 0} · ${dashboardPalette.NORMAL.label} ${station.normalNocs || 0} · ${dashboardPalette.CAUTION.label} ${station.cautionNocs || 0} · ${dashboardPalette.CRITICAL.label} ${station.criticalNocs || 0} · ${dashboardPalette.UNKNOWN.label} ${station.unknownNocs || 0}`;
+  return `등록장비 ${station.totalNocs || 0} · ${dashboardPalette.NORMAL.label} ${station.normalNocs || 0} · ${dashboardPalette.CAUTION.label} ${station.cautionNocs || 0} · ${dashboardPalette.CRITICAL.label} ${station.criticalNocs || 0} · ${dashboardPalette.UNKNOWN.label} ${Number(station.unknownNocs || 0)+Number(station.offlineNocs || 0)}`;
 }
 
 function setPanelContent(name) {
   detailTitle.textContent = titleFor(name);
   detailSummary.textContent = summaryFor(name);
+  const station=findDashboardStation(name), status=station?normalizeStatusCode(station.sttsCd):'UNKNOWN';
+  panel.querySelector('.big-status').style.background=(dashboardPalette[status]||dashboardPalette.UNKNOWN).color;
 }
 
 function clearSelectionVisuals() {
@@ -87,6 +89,7 @@ function openLocation(name, control) {
   selectedControl = control || null;
   clearSelectionVisuals();
   setPanelContent(name);
+  applyStationDetail([],true);
 
   if (watchPoints.has(name)) pulseWatchPoint(name);
   else pulseStation(name);
@@ -236,8 +239,8 @@ document.querySelectorAll('.nav-item').forEach(function(item){
 function dashboardStatusClass(code) {
   if (code === 'CRITICAL') return 'danger';
   if (code === 'CAUTION' || code === 'WARNING') return 'warn';
-  if (code === 'OFFLINE' || code === 'UNKNOWN' || code === 'NO_DATA') return 'off';
-  return 'success';
+  if (code === 'NORMAL') return 'success';
+  return 'off';
 }
 function normalizeStatusCode(code){
   if (code === 'WARNING') return 'CAUTION';
@@ -323,26 +326,26 @@ function applyDashboardData(data) {
     if (item.mnlsStnYn !== 'Y') applyRouteStatus(item.stnNm, item.sttsCd);
   });
 }
-function applyStationDetail(items) {
+function applyStationDetail(items,loading) {
   const rows=[...document.querySelectorAll('.system-list .system-row')];
   const order=['EMS_TX','EMS_PIDS','SCADA_SEC','PBX','VMS'];
   rows.forEach(function(row,index){
     const item=(items||[]).find(x=>x.linkSysCd===order[index]);
-    if(!item)return;
+    if(!item){row.classList.remove("danger","warn","success");row.classList.add("off");row.querySelector("small").textContent=loading?"조회 중":"수집 정보 없음";row.querySelector("em").textContent=loading?"조회 중":"-";return;}
     row.classList.remove('danger','warn','success','off');
     row.classList.add(dashboardStatusClass(item.sttsCd));
     const small=row.querySelector('small'), em=row.querySelector('em');
-    if(small)small.textContent='등록 '+(item.totalNocs||0)+' · '+dashboardPalette.NORMAL.label+' '+(item.normalNocs||0)+' · '+dashboardPalette.CAUTION.label+' '+(item.cautionNocs||0)+' · '+dashboardPalette.CRITICAL.label+' '+(item.criticalNocs||0)+' · '+dashboardPalette.UNKNOWN.label+' '+(item.unknownNocs||0);
+    if(small)small.textContent='등록 '+(item.totalNocs||0)+' · '+dashboardPalette.NORMAL.label+' '+(item.normalNocs||0)+' · '+dashboardPalette.CAUTION.label+' '+(item.cautionNocs||0)+' · '+dashboardPalette.CRITICAL.label+' '+(item.criticalNocs||0)+' · '+dashboardPalette.UNKNOWN.label+' '+(Number(item.unknownNocs||0)+Number(item.offlineNocs||0));
     if(em){const code=normalizeStatusCode(item.sttsCd);em.textContent=(dashboardPalette[code]||dashboardPalette.NORMAL).label}
   });
 }
 window.addEventListener('message',function(event){
-  if(event.origin!==location.origin||!event.data||event.data.source!=='tnms-shell')return;
+  if(event.source!==parent||event.origin!==location.origin||!event.data||event.data.source!=='tnms-shell')return;
   if(event.data.type==='dashboard-state'){
     document.body.classList.toggle('dashboard-expanded',event.data.mode==='expanded');
     document.body.classList.toggle('dashboard-basic',event.data.mode!=='expanded');
     document.body.classList.toggle('dashboard-dark',event.data.theme==='dark');
-    if(event.data.data)applyDashboardData(event.data.data);
+    if(event.data.data){applyDashboardData(event.data.data);if(panel.classList.contains("open")){setPanelContent(selectedLocation);const station=findDashboardStation(selectedLocation);if(station)parent.postMessage({source:"tnms-planner",type:"station-detail",stnCd:station.stnCd},location.origin);}}
   }
-  if(event.data.type==='station-detail')applyStationDetail(event.data.data);
+  if(event.data.type==='station-detail'){const station=findDashboardStation(selectedLocation);if(panel.classList.contains('open')&&station&&station.stnCd===event.data.stnCd)applyStationDetail(event.data.data);}
 });

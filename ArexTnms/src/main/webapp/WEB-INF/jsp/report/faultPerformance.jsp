@@ -26,6 +26,6 @@ request.setAttribute("pageDescription", "장애 조치 및 성능 통계를 기�
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
 <script src="<%=request.getContextPath()%>/js/tnms/pages/management-common.js?v=20261010.3"></script>
-<script src="<%=request.getContextPath()%>/js/tnms/pages/report/fault-performance.js?v=20261010.3"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/report/fault-performance.js?v=20261202.1"></script>
 </body>
 </html>

@@ -266,36 +266,69 @@
       <include refid="faultFilters"/>
   </select>
   <select id="selectRealtimeFaults" parameterType="map" resultType="map">
-    SELECT <include refid="faultSelect"/>
+    SELECT <include refid="faultSelect"/>,
+           CASE WHEN D.event_yn=0 AND D.action_dt &gt;= D.event_dt THEN D.action_dt END AS dsbltyEndDt
     FROM raw_event_action D <include refid="faultJoins"/>
     WHERE D.event_yn=1 AND D.event_grade IN ('1','2','3','4','5')
       <include refid="webExceptionNow"/>
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
       <include refid="faultFilters"/>
+      <if test="workflowOnly == true">AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F
+        WHERE F.FAULT_KEY=CONCAT('GW-A-',D.event_seq) AND F.PRCS_STTS_CD IN ('CONFIRMED','COMPLETED'))</if>
     ORDER BY D.event_dt DESC,D.event_seq DESC LIMIT 500
   </select>
   <select id="selectFaultHistory" parameterType="map" resultType="map">
     SELECT <include refid="faultSelect"/>,
-           D.event_edt AS dsbltyEndDt
-    FROM raw_event_log D <include refid="faultJoins"/>
-    WHERE 1=1 <include refid="webExceptionAtEvent"/> AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+           CASE WHEN D.event_yn=0 AND D.action_dt &gt;= D.event_dt THEN D.action_dt END AS dsbltyEndDt
+    FROM raw_event_action D <include refid="faultJoins"/>
+    WHERE D.event_grade IN ('1','2','3','4','5') <include refid="webExceptionAtEvent"/> AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
       <if test="startDt != null and startDt != ''">AND D.event_dt &gt;= CONCAT(#{startDt},' 00:00:00')</if>
       <if test="endDt != null and endDt != ''">AND D.event_dt &lt; DATE_ADD(CONCAT(#{endDt},' 00:00:00'),INTERVAL 1 DAY)</if>
       <include refid="faultFilters"/>
+      <if test="prcsSttsCd != null and prcsSttsCd != ''">
+        AND COALESCE((SELECT F.PRCS_STTS_CD FROM web_fault_process_info F
+          WHERE F.FAULT_KEY=CONCAT('GW-A-',D.event_seq)),'UNCONFIRMED')=#{prcsSttsCd}
+      </if>
     ORDER BY D.event_dt DESC,D.event_seq DESC LIMIT 1000
   </select>
   <select id="selectFaultDetail" parameterType="map" resultType="map">
-    SELECT <include refid="faultSelect"/>
+    SELECT <include refid="faultSelect"/>,
+           CASE WHEN D.event_yn=0 AND D.action_dt &gt;= D.event_dt THEN D.action_dt END AS dsbltyEndDt
     FROM raw_event_action D <include refid="faultJoins"/>
     WHERE D.event_seq=#{eventSeq}
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
   </select>
+  <!-- RAW 조치는 발생 단위의 유효한 조치일시와 4개 식별 컬럼으로만 귀속. 원천 조치에는 event_seq FK가 없음. -->
   <select id="selectFaultAction" parameterType="map" resultType="map">
-    SELECT D.event_seq AS actnSn,D.action_dt AS actnDt,
-     D.event_symptom AS symptom,D.event_cause AS reason,D.action_text AS actnCn,
-     D.action_plan AS plan,D.action_handler AS actorName,'GATEWAY' AS actnSeCd
-    FROM raw_event_action D WHERE D.event_seq=#{eventSeq} AND D.action_dt IS NOT NULL
+    SELECT A.action_seq AS actnSn,A.action_dt AS actnDt,
+      A.event_symptom AS symptom,A.event_cause AS reason,A.action_text AS actnCn,
+      A.action_plan AS plan,A.action_handler AS actorName,'GATEWAY' AS actnSeCd
+    FROM raw_event_action D
+    JOIN raw_action_log A ON A.ems_id=D.ems_id AND A.device_id=D.device_id
+      AND A.event_loc=D.event_loc AND A.event_type=D.event_type
+      AND A.action_dt &gt;= D.event_dt AND A.action_dt &lt;= D.action_dt
+    WHERE D.event_seq=#{eventSeq} AND D.event_yn=0 AND D.action_dt &gt;= D.event_dt
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+      AND NOT EXISTS (SELECT 1 FROM raw_event_action N
+        WHERE N.ems_id=D.ems_id AND N.device_id=D.device_id AND N.event_loc=D.event_loc AND N.event_type=D.event_type
+          AND N.event_dt &gt; D.event_dt AND N.event_dt &lt;= A.action_dt)
+    ORDER BY A.action_dt,A.action_seq
+  </select>
+  <!-- 보고서와 동일한 발생 단위/등급/예외 정책. 최근 30일(오늘 포함)만 그룹 집계. -->
+  <select id="selectDashboardFaultAnalytics" parameterType="map" resultType="map">
+    SELECT WEEKDAY(D.event_dt) AS weekday, FLOOR(HOUR(D.event_dt)/4) AS hourBucket,
+      COALESCE(NULLIF(TRIM(D.event_type),''),'미분류') AS eventType,
+      D.ems_id AS emsId,D.device_id AS deviceId,
+      COALESCE(NULLIF(E.device_nm,''),D.device_id) AS deviceName,
+      E.stn_cd AS stnCd,S.STN_NM AS stnNm,COUNT(*) AS faultCount
+    FROM <include refid="kr.co.TRSolution.tnms.report.mapper.ReportMapper.faultSource"/>
+      <include refid="kr.co.TRSolution.tnms.report.mapper.ReportMapper.baseJoins"/>
+    WHERE D.event_dt &gt;= DATE_SUB(CURDATE(),INTERVAL 29 DAY)
+      AND D.event_dt &lt; DATE_ADD(CURDATE(),INTERVAL 1 DAY)
+      AND D.event_grade IN ('1','2','3','4','5')
+      AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+      <include refid="kr.co.TRSolution.tnms.report.mapper.ReportMapper.excludeWebExceptionAtEvent"/>
+    GROUP BY WEEKDAY(D.event_dt),FLOOR(HOUR(D.event_dt)/4),D.event_type,D.ems_id,D.device_id,E.device_nm,E.stn_cd,S.STN_NM
   </select>
   <select id="selectFaultGrades" parameterType="map" resultType="map">
     SELECT CASE C.GW_CD WHEN '1' THEN 'EMERGENCY' WHEN '2' THEN 'HIGH'

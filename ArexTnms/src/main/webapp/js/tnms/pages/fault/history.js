@@ -3,13 +3,13 @@ let HIST_PAGE = 1;
 let HIST_PAGE_SIZE = 10;
 let HIST_DETAIL_ACTIONS = [];
 
-function historyCanModify(){return hasPermission('faultHistory','mdfcnAuthrtYn'); /* web-only actions; raw_event_log unchanged */}
+function historyCanModify(){return hasPermission('faultHistory','mdfcnAuthrtYn'); /* web-only actions; RAW tables unchanged */}
 function historyJudgmentName(v){return v==='SERVICE'?'서비스장애':v==='STATUS'?'상태장애':v==='INFO'?'정보':'미판단';}
 function historyProcessOptions(rows,selected){return '<option value="">전체 처리상태</option>'+mgmtOptions(rows,'code','name',selected);}
-function historyActionName(v){return ({TEMP:'임시조치',COMPLETE:'완료조치',TRANSFER:'장애 이관',JUDGMENT:'장애판단',RECOVERY:'장애 복구'}[v]||v||'-');}
+function historyActionName(v){return ({TEMP:'임시조치 (WEB)',COMPLETE:'완료조치 (WEB)',TRANSFER:'장애 이관 (WEB)',JUDGMENT:'장애판단 (WEB)',RECOVERY:'장애 복구',GATEWAY:'장비 조치 (RAW)'}[v]||v||'-');}
 function historyStatusBadge(r){const c=r.prcsSttsCd;return mgmtBadge(r.prcsSttsNm||c||'-',c==='COMPLETED'?'':c==='TEMP_ACTN'?'info':c==='CONFIRMED'?'warn':'off');}
 function historyFilters(){return {
-  startDt:document.getElementById('histStart')?.value||mgmtToday(-30),
+  startDt:document.getElementById('histStart')?.value||mgmtToday(-29),
   endDt:document.getElementById('histEnd')?.value||mgmtToday(),
   linkSysCd:document.getElementById('histSystem')?.value||'',
   prcsSttsCd:document.getElementById('histStatus')?.value||'',
@@ -24,7 +24,7 @@ function historyGoPage(p){HIST_PAGE=Math.max(1,p);renderPage('faultHistory',hist
 function historyScreen(){
  const d=HIST_DATA,s=d.summary||{},can=historyCanModify(),all=d.faults||[];
  const start=(HIST_PAGE-1)*HIST_PAGE_SIZE, rows=all.slice(start,start+HIST_PAGE_SIZE);
- const prev=HIST_DATA._filters||{startDt:mgmtToday(-30),endDt:mgmtToday(),linkSysCd:'',prcsSttsCd:'',keyword:''};
+ const prev=HIST_DATA._filters||{startDt:mgmtToday(-29),endDt:mgmtToday(),linkSysCd:'',prcsSttsCd:'',keyword:''};
  const body=rows.length?rows.map((r,i)=>`<tr>
   <td><input class="mgmt-checkbox histChk" type="checkbox" value="${mgmtE(r.dsbltyNo)}"></td>
   <td>${start+i+1}</td>
@@ -39,9 +39,9 @@ function historyScreen(){
  return `<div class="mgmt-page fault-history-page">
   <div class="mgmt-summary four">
    <div class="mgmt-stat"><div class="label">전체</div><strong>${mgmtNum(s.totalCount)}</strong><small>조회기간</small></div>
-   <div class="mgmt-stat warn"><div class="label">복구 미확인</div><strong>${mgmtNum(s.unconfirmedCount)}</strong><small>미확인</small></div>
+   <div class="mgmt-stat warn"><div class="label">처리 미완료</div><strong>${mgmtNum(s.unconfirmedCount)}</strong><small>미확인</small></div>
    <div class="mgmt-stat"><div class="label">임시조치</div><strong>${mgmtNum(s.tempCount)}</strong><small>임시조치 등록</small></div>
-   <div class="mgmt-stat good"><div class="label">복구 확인</div><strong>${mgmtNum(s.completedCount)}</strong><small>완료</small></div>
+   <div class="mgmt-stat good"><div class="label">처리 완료</div><strong>${mgmtNum(s.completedCount)}</strong><small>완료</small></div>
   </div>
   <section class="mgmt-card">
    <div class="mgmt-filter">
@@ -74,9 +74,12 @@ function historyBasicGrid(r){return `<div class="history-basic-grid">
  <div><span>복구일시</span><b>${mgmtDt(r.dsbltyEndDt)}</b></div><div class="wide"><span>장애내용</span><b>${mgmtE(r.dsbltyOcrnCn||'-')}</b></div>
  </div>`;}
 function latestAction(actions,type){for(let i=actions.length-1;i>=0;i--)if(actions[i].actnSeCd===type)return actions[i];return null;}
-function historyActionTimeline(r,actions){let items=[`<div class="history-timeline-item"><i></i><b>장애 발생</b><span>${mgmtDt(r.dsbltyOcrnDt)}</span><p>${mgmtE(r.dsbltyOcrnCn||'')}</p></div>`];
- actions.forEach((a,i)=>items.push(`<button class="history-timeline-item action" onclick="showHistoryAction(${i})"><i></i><b>${mgmtE(historyActionName(a.actnSeCd))}</b><span>${mgmtDt(a.actnDt)}</span><p>${mgmtE(a.actnCn||'')}</p></button>`));
- if(r.dsbltyEndDt)items.push(`<div class="history-timeline-item"><i></i><b>장애 복구</b><span>${mgmtDt(r.dsbltyEndDt)}</span></div>`);return items.join('');}
+function historyActionTimeline(r,actions){
+ const items=[{dt:r.dsbltyOcrnDt,html:`<div class="history-timeline-item"><i></i><b>장애 발생</b><span>${mgmtDt(r.dsbltyOcrnDt)}</span><p>${mgmtE(r.dsbltyOcrnCn||'')}</p></div>`}];
+ actions.forEach((a,i)=>items.push({dt:a.actnDt,html:`<button class="history-timeline-item action" onclick="showHistoryAction(${i})"><i></i><b>${mgmtE(historyActionName(a.actnSeCd))}</b><span>${mgmtDt(a.actnDt)}</span><p>${mgmtE(a.actnCn||'')}</p></button>`}));
+ if(r.dsbltyEndDt)items.push({dt:r.dsbltyEndDt,html:`<div class="history-timeline-item"><i></i><b>장애 복구</b><span>${mgmtDt(r.dsbltyEndDt)}</span></div>`});
+ function order(v){if(v==null)return Infinity;const text=String(v).trim();const t=/^\d{10,13}$/.test(text)?Number(text)*(text.length===10?1000:1):Date.parse(text.replace(' ','T'));return Number.isFinite(t)?t:Infinity;}
+ return items.sort((a,b)=>order(a.dt)-order(b.dt)).map(x=>x.html).join('');}
 function historyActionRows(actions){return actions.length?actions.map((a,i)=>`<tr onclick="showHistoryAction(${i})" style="cursor:pointer"><td>${i+1}</td><td>${mgmtE(historyActionName(a.actnSeCd))}</td><td>${mgmtDt(a.actnDt)}</td><td>${mgmtE(a.actorName||a.actorId||'-')}</td><td class="left">${mgmtE(a.actnCn||'-')}</td></tr>`).join(''):'<tr><td colspan="5" class="center">등록된 처리·조치 이력이 없습니다.</td></tr>';}
 function historyActionDetailHtml(a){if(!a)return '<div class="mgmt-empty">처리·조치 이력을 선택해 주세요.</div>';return `<div class="history-action-detail-grid">
  <div><span>구분 / 조치일시</span><b>${mgmtE(historyActionName(a.actnSeCd))} / ${mgmtDt(a.actnDt)}</b></div><div><span>조치자</span><b>${mgmtE(a.actorName||a.actorId||'-')}</b></div>
@@ -101,7 +104,7 @@ async function openHistoryDetail(no){
 
 async function openHistoryEdit(no){
  try{const d=await mgmtGet('/fault/detail.ajax',{dsbltyNo:no}),r=d.fault,a=d.actions||[],temp=latestAction(a,'TEMP'),done=latestAction(a,'COMPLETE');
- const proc=(HIST_DATA.processCodes||[]).filter(x=>x.code!=='CONFIRMED');
+ const proc=(HIST_DATA.processCodes||[]);
  showModal(`<div class="history-edit-modal">
   <div class="mgmt-modal-title"><h2>장애 조치 수정</h2><p>장애 판단과 조치 정보를 수정합니다. 장애 ID·발생/복구 정보는 변경할 수 없습니다.</p></div>
   <form id="historyEditForm"><input type="hidden" name="dsbltyNo" value="${mgmtE(no)}">
@@ -129,6 +132,6 @@ async function openHistoryEdit(no){
  </div>`);
  }catch(e){showToast(e.message,true);}
 }
-async function saveHistoryEdit(){const f=document.getElementById('historyEditForm');if(!f)return;try{await mgmtPost('/fault/save.ajax',Object.fromEntries(new FormData(f).entries()));closeModal();showToast('장애 조치 정보를 저장했습니다.');loadHistory();}catch(e){showToast(e.message,true);}}
+async function saveHistoryEdit(){const f=document.getElementById('historyEditForm');if(!f)return;try{await mgmtPost('/fault/history-save.ajax',Object.fromEntries(new FormData(f).entries()));closeModal();showToast('장애 조치 정보를 저장했습니다.');loadHistory();}catch(e){showToast(e.message,true);}}
 async function downloadHistoryExcel(){try{const p=HIST_DATA._filters||historyFilters(),q=new URLSearchParams();Object.keys(p).forEach(k=>{if(p[k])q.append(k,p[k]);});const res=await fetch(CONTEXT_PATH+'/fault/history-excel.do?'+q.toString(),{credentials:'same-origin'});if(!res.ok)throw new Error('Excel 다운로드에 실패했습니다.');const blob=await res.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TNMS_장애이력조치.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),500);showToast('Excel 다운로드가 완료되었습니다.');}catch(e){showToast(e.message,true);}}
 window.TNMS_PAGE_INIT=loadHistory;

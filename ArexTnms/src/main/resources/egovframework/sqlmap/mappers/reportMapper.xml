@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="kr.co.TRSolution.tnms.report.mapper.ReportMapper">
-  <!-- 2026-11-04: 수집 원천 장애 raw_event_log 조회. 웹 시연용 web_dsblty_info 집계 금지. -->
-  <!-- raw_event_log.event_dt=실제 장애발생시각, reg_dt=게이트웨이 등록시각. 발생일 기준 보고서. -->
-  <!-- 장애 발생 event_yn=1만 집계; 해제 메시지를 새 장애로 중복 계산하지 않음. -->
+  <!-- 장애 발생 단위: raw_event_action.event_seq. 해제된 장애도 집계. 게이트웨이는 최초 발생시각 및 발생등급을 보존해야 함. -->
   <sql id="gradeCase">
     CASE D.event_grade
       WHEN '1' THEN 'EMERGENCY' WHEN '2' THEN 'HIGH' WHEN '3' THEN 'LOW'
@@ -11,15 +9,18 @@
   </sql>
   <!-- Both gateway failures and web-only CPU/MEMORY threshold events. Original raw_* unchanged. -->
   <sql id="faultSource">
-     (SELECT 'GW-H' AS source_kind,event_seq,event_grade,event_yn,event_dt,event_edt,event_msg,ems_id,device_id
-        FROM raw_event_log
+     (SELECT 'GW-A' AS source_kind,event_seq,event_grade,event_yn,event_dt,
+             CASE WHEN event_yn=0 AND action_dt &gt;= event_dt THEN action_dt END AS event_edt,
+             event_msg,ems_id,device_id,event_type
+        FROM raw_event_action
       UNION ALL
       SELECT 'WEB-P' AS source_kind,PERF_EVENT_SN AS event_seq,
              CAST(EVENT_GRADE AS CHAR) AS event_grade,1 AS event_yn,
              EVENT_DT AS event_dt,EVENT_EDT AS event_edt,
              CONCAT(CASE WHEN PERF_IDCT_CD='CPU_USGRT' THEN 'CPU' ELSE 'MEMORY' END,
                     ' 사용률 ',LAST_VALUE,'% 임계치 초과') AS event_msg,
-             EMS_ID AS ems_id,DEVICE_ID AS device_id
+             EMS_ID AS ems_id,DEVICE_ID AS device_id,
+             CONCAT('WEB ',CASE PERF_IDCT_CD WHEN 'CPU_USGRT' THEN 'CPU' WHEN 'MMRY_USGRT' THEN 'MEMORY' ELSE PERF_IDCT_CD END,' 임계치') AS event_type
         FROM web_perf_thrshld_event) D
   </sql>
   <sql id="baseJoins">
@@ -54,7 +55,7 @@
     )
   </sql>
   <sql id="sourceScope">
-    AND D.event_yn=1 AND D.event_grade IN ('1','2','3','4','5')
+    AND D.event_grade IN ('1','2','3','4','5')
     <include refid="excludeWebExceptionAtEvent"/>
     AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     <if test="linkSysCd != null and linkSysCd != ''">
@@ -80,7 +81,7 @@
     </choose>
   </sql>
   <sql id="selectedJoinCondition">
-    AND D.event_yn=1 AND D.event_grade IN ('1','2','3','4','5')
+    AND D.event_grade IN ('1','2','3','4','5')
     <include refid="excludeWebExceptionAtEvent"/>
     AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     <choose>

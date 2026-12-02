@@ -2,7 +2,7 @@
 <%
 request.setAttribute("pageKey", "faultHistory");
 request.setAttribute("pageTitle", "장애이력·조치");
-request.setAttribute("pageDescription", "종료된 장애의 발생부터 완료조치까지 전체 이력을 조회합니다.");
+request.setAttribute("pageDescription", "발생·해제된 장애와 장비 및 사용자 조치이력을 조회합니다.");
 %>
 <!doctype html>
 <html lang="ko">
@@ -17,7 +17,7 @@ request.setAttribute("pageDescription", "종료된 장애의 발생부터 완료
     <jsp:include page="/WEB-INF/jsp/common/header.jsp" />
     <section class="content">
       <div class="heading">
-        <div><h1>장애이력·조치</h1><p>종료된 장애의 발생부터 완료조치까지 전체 이력을 조회합니다.</p></div>
+        <div><h1>장애이력·조치</h1><p>발생·해제된 장애와 장비 및 사용자 조치이력을 조회합니다.</p></div>
         <div class="actions page-actions" id="pageActions"></div>
       </div>
       <div id="pageBody"></div>
@@ -26,6 +26,6 @@ request.setAttribute("pageDescription", "종료된 장애의 발생부터 완료
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
 <script src="<%=request.getContextPath()%>/js/tnms/pages/management-common.js?v=20261106.4"></script>
-<script src="<%=request.getContextPath()%>/js/tnms/pages/fault/history.js?v=20261106.4"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/fault/history.js?v=20261202.1"></script>
 </body>
 </html>

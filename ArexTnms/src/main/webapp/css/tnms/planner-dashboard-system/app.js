@@ -1,27 +1,27 @@
 (() => {
   const defaultStationName = "김포공항";
   const stations = [
-    {name:"서울", col:0, row:0, status:"normal"},
-    {name:"공덕역", col:1, row:1, status:"normal"},
-    {name:"홍대입구", col:2, row:0, status:"normal"},
-    {name:"DMC", col:3, row:1, status:"normal"},
-    {name:"마곡나루", col:4, row:0, status:"normal"},
-    {name:"김포공항", col:5, row:1, status:"danger", red:1, orange:1},
-    {name:"계양", col:6, row:0, status:"warning", orange:1},
-    {name:"검암", col:7, row:1, status:"normal"},
-    {name:"청라", col:8, row:0, status:"normal"},
-    {name:"영종", col:9, row:1, status:"normal"},
-    {name:"운서", col:10, row:2, status:"normal"},
-    {name:"공항화물청사", col:0, row:4, status:"normal"},
-    {name:"T1", col:1, row:3, status:"normal"},
-    {name:"T2", col:2, row:4, status:"normal"},
-    {name:"차량기지", col:3, row:3, status:"normal", isMnls:true},
-    {name:"기지SS", col:4, row:4, status:"normal", isMnls:true},
-    {name:"운서SSP", col:5, row:3, status:"normal", isMnls:true},
-    {name:"SIG2", col:6, row:4, status:"normal", isMnls:true},
-    {name:"청라SSP", col:7, row:3, status:"normal", isMnls:true},
-    {name:"통신통제실", col:8, row:4, status:"normal", isMnls:true},
-    {name:"계양SS", col:9, row:3, status:"normal", isMnls:true}
+    {name:"서울", col:0, row:0, status:"unknown"},
+    {name:"공덕역", col:1, row:1, status:"unknown"},
+    {name:"홍대입구", col:2, row:0, status:"unknown"},
+    {name:"DMC", col:3, row:1, status:"unknown"},
+    {name:"마곡나루", col:4, row:0, status:"unknown"},
+    {name:"김포공항", col:5, row:1, status:"unknown"},
+    {name:"계양", col:6, row:0, status:"unknown"},
+    {name:"검암", col:7, row:1, status:"unknown"},
+    {name:"청라", col:8, row:0, status:"unknown"},
+    {name:"영종", col:9, row:1, status:"unknown"},
+    {name:"운서", col:10, row:2, status:"unknown"},
+    {name:"공항화물청사", col:0, row:4, status:"unknown"},
+    {name:"T1", col:1, row:3, status:"unknown"},
+    {name:"T2", col:2, row:4, status:"unknown"},
+    {name:"차량기지", col:3, row:3, status:"unknown", isMnls:true},
+    {name:"기지SS", col:4, row:4, status:"unknown", isMnls:true},
+    {name:"운서SSP", col:5, row:3, status:"unknown", isMnls:true},
+    {name:"SIG2", col:6, row:4, status:"unknown", isMnls:true},
+    {name:"청라SSP", col:7, row:3, status:"unknown", isMnls:true},
+    {name:"통신통제실", col:8, row:4, status:"unknown", isMnls:true},
+    {name:"계양SS", col:9, row:3, status:"unknown", isMnls:true}
   ];
 
 
@@ -30,8 +30,8 @@
   const nodes = document.querySelector("#stationNodes");
   const network = document.querySelector("#stationNetwork");
   const tabs = [...document.querySelectorAll(".system-tabs button")];
-  let currentSystem = "영상감시설비";
-  let currentSystemCode = "VMS";
+  let currentSystem = "전송설비";
+  let currentSystemCode = "EMS_TX";
   let selectedStation = defaultStationName;
 
   const svgNamespace = "http://www.w3.org/2000/svg";
@@ -122,7 +122,7 @@
     button.style.setProperty("--y", `${rowPositions[station.row]}%`);
     button.setAttribute("aria-label", `${station.name} 선택`);
     button.setAttribute("aria-pressed", "false");
-    button.innerHTML = `<span class="station-node-content"><span class="station-name">${station.name}</span><span class="station-counts">${countsMarkup(station)}</span></span>`;
+    button.innerHTML = `<span class="station-node-content"><span class="station-name">${station.name==='통신통제실'?'본사':station.name}</span><span class="station-counts">${countsMarkup(station)}</span></span>`;
     button.addEventListener("click", () => selectStation(station, button));
     return button;
   }
@@ -170,7 +170,8 @@
 
     stations.forEach(station => {
       const points = hexPoints(station);
-      const style = station.name === selectedStation ? selectedStyle : (station.isMnls ? shapeStyles.mnls : (shapeStyles[station.status] || shapeStyles.normal));
+      const baseStyle = station.isMnls ? shapeStyles.mnls : (shapeStyles[station.status] || shapeStyles.unknown);
+      const style = station.name === selectedStation ? selectedStyle : baseStyle;
       const polygon = document.createElementNS(svgNamespace, "polygon");
       polygon.setAttribute("class", "network-hex-fill");
       polygon.setAttribute("points", points.map(point => point.join(",")).join(" "));
@@ -207,7 +208,7 @@
     const availableHeight = Math.max(0, network.clientHeight - 20);
     if(!availableWidth || !availableHeight) return;
 
-    const fittedWidth = Math.min(1175, availableWidth, availableHeight * networkAspectRatio);
+    const fittedWidth = Math.min(availableWidth * .92, availableHeight * .88 * networkAspectRatio);
     nodes.style.width = `${Math.floor(fittedWidth)}px`;
   }
 
@@ -234,52 +235,55 @@
     return statusPalette.NORMAL.label;
   }
 
+  let detailRequestId=0, detailKey='', detailBusy=false;
+  let currentDetail=null;
+  const panelConfig={
+    EMS_TX:{deviceTitle:'장비 상태',monitorTitle:'회선·Ping 상태',page:'systems'},
+    EMS_PIDS:{deviceTitle:'장비·정보 상태',monitorTitle:'연동 구성',page:'equipment'},
+    VMS:{deviceTitle:'장비·정보 상태',monitorTitle:'EMS 연동 상태',page:'cctv'},
+    SCADA_SEC:{deviceTitle:'장비·정보 상태',monitorTitle:'EMS 연동 상태',page:'scada'},
+    PBX:{deviceTitle:'장비·정보 상태',monitorTitle:'감시·수집 상태',page:'switch'}
+  };
+  const $=id=>document.getElementById(id);
+  function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n;}
+  function replace(id,children){const target=$(id);target.textContent='';children.forEach(x=>target.appendChild(x));}
+  function empty(text){return el('div',text,'figma-empty');}
+  function statusTone(code){return code==='CRITICAL'?'danger':code==='CAUTION'||code==='WARNING'?'warning':code==='NORMAL'?'normal':'unknown';}
+  function gradeTone(code){return code==='EMERGENCY'?'danger':code==='HIGH'||code==='LOW'||code==='WARNING'?'warning':code==='INFO'?'info':'unknown';}
+  function gradeLabel(f){return f.dsbltyGrdNm||({EMERGENCY:'긴급',HIGH:'높음',LOW:'낮음',WARNING:'경고',INFO:'정보'}[f.dsbltyGrdCd])||'미분류';}
+  function summaryCard(title,value,unit,tone){const c=el('div',null,'figma-summary-item '+(tone||''));c.append(el('small',title));const v=el('div',null,'figma-summary-value');v.append(el('strong',value),el('small',unit));c.append(v);return c;}
+  function deviceCard(title,sub,label,tone){const c=el('div',null,'figma-device '+tone),line=el('div',null,'figma-device-line'),dot=el('i',null,'figma-dot');line.append(dot,el('strong',title),el('em',label));c.append(line,el('small',sub));c.title=title+' · '+sub;return c;}
+  function monitorCard(title,value){const c=el('div');c.append(el('small',title),el('strong',value));return c;}
+  function stationLabel(station){if(station.name==='통신통제실')return '본사';if(station.isMnls)return station.name;return normalizedStationName(station.name).endsWith('역')?normalizedStationName(station.name):normalizedStationName(station.name)+'역';}
+  function renderDetail(station,data,error){
+    const conf=panelConfig[currentSystemCode], label=stationLabel(station);
+    $('detailStation').textContent=label;$('detailMeta').textContent='선택 시스템 · '+currentSystem;
+    $('configTitle').textContent=currentSystem+' 구성 요약';$('deviceTitle').textContent=conf.deviceTitle;$('monitorTitle').textContent=conf.monitorTitle;
+    $('detailCollectedAt').textContent='마지막 수집 · '+(station.lastClctDt||'수집 정보 없음');
+    const chip=$('detailStatusChip');chip.textContent=station.loaded?statusLabel(station):'조회 중';chip.className='status-chip '+statusTone(station.status==='danger'?'CRITICAL':station.status==='warning'?'CAUTION':station.status==='normal'?'NORMAL':'UNKNOWN');
+    $('detailButton').textContent=label+' '+currentSystem+' 상세 보기';$('detailButton').disabled=!station.stnCd;
+    if(!data){const msg=error?'조회 실패':station.loaded&&!station.stnCd?'역사 정보 없음':'조회 중';['detailSummaryCards','detailDevices','detailMonitor','detailFaults'].forEach(id=>replace(id,[empty(msg)]));$('detailFaultCount').textContent='';return;}
+    const devices=Array.isArray(data.devices)?data.devices:[], faults=Array.isArray(data.faults)?data.faults:[];
+    const normal=devices.filter(d=>d.sttsCd==='NORMAL').length, bad=devices.filter(d=>['CRITICAL','CAUTION','WARNING'].includes(d.sttsCd)).length, unknown=devices.length-normal-bad;
+    const groups=new Map();devices.forEach(d=>{const type=d.eqpmntClsfNm||d.eqpmntSeCd||'미분류';if(!groups.has(type))groups.set(type,[]);groups.get(type).push(d);});
+    if(currentSystemCode==='EMS_TX')replace('detailSummaryCards',[summaryCard('전체 장비',devices.length,'대'),summaryCard('정상',normal,'대','normal'),summaryCard('장애',bad,'대',bad?'danger':''),summaryCard('수집 없음',unknown,'대','unknown')]);
+    else if(currentSystemCode==='EMS_PIDS'){const countType=pattern=>devices.filter(d=>pattern.test(d.eqpmntSeCd||d.eqpmntClsfNm||'')).length;replace('detailSummaryCards',[summaryCard('EMS ID',data.emsId==null?'-':data.emsId,''),summaryCard('전체 표시기',countType(/^TDI$/i),'대'),summaryCard('역사 LSE',countType(/^LSE/i),'대'),summaryCard('HSE 등록',countType(/^HSE/i),'대')]);}
+    else replace('detailSummaryCards',[summaryCard('EMS ID',data.emsId==null?'-':data.emsId,''),summaryCard('구성 유형',groups.size,'종'),summaryCard('현재 장애',faults.length,'건',faults.length?'warning':'normal'),summaryCard('수집 없음',unknown,'대','unknown')]);
+    const cards=currentSystemCode==='EMS_TX'?devices.map(d=>deviceCard(d.eqpmntNm||d.gatewayDeviceId||'미등록 장비',d.eqpmntIpAddr||'IP 정보 없음',statusPalette[normalizeStatusCode(d.sttsCd)]?.label||statusPalette.UNKNOWN.label,statusTone(d.sttsCd))):Array.from(groups,([type,rows])=>{const state=rows.some(d=>d.sttsCd==='CRITICAL')?'CRITICAL':rows.some(d=>['CAUTION','WARNING'].includes(d.sttsCd))?'CAUTION':rows.some(d=>d.sttsCd!=='NORMAL')?'UNKNOWN':'NORMAL';return deviceCard(type,'등록 '+rows.length+'대 · 정상 '+rows.filter(d=>d.sttsCd==='NORMAL').length+'대',statusPalette[state].label,statusTone(state));});
+    replace('detailDevices',cards.length?cards:[empty('등록된 장비 없음')]);
+    const ping=devices.filter(d=>Number(d.pingAlive)===1).length, checked=devices.filter(d=>d.pingAlive!=null&&[1,-1].includes(Number(d.pingAlive))).length, fresh=devices.filter(d=>d.usageFreshYn==='Y').length;
+    const monitoring=currentSystemCode==='EMS_TX'?[monitorCard('회선 상태','미연동'),monitorCard('장비 Ping',checked?ping+'/'+checked+' 응답':'수집 없음'),monitorCard('성능 수집',fresh+'/'+devices.length+'대')]:[monitorCard('구성 정보',devices.length?devices.length+'대 등록':'등록 없음'),monitorCard('성능 수집',fresh+'/'+devices.length+'대'),monitorCard(currentSystemCode==='PBX'?'PING 감시':'장애 연동',currentSystemCode==='PBX'?(checked?ping+'/'+checked+' 응답':'수집 없음'):(faults.length?faults.length+'건 수신':'현재 장애 없음'))];
+    replace('detailMonitor',monitoring);
+    $('detailFaultCount').textContent='발생 '+faults.length+'건'+(faults.length>=500?' 이상':'');
+    replace('detailFaults',faults.length?faults.map(f=>{const c=el('div',null,'figma-fault '+gradeTone(f.dsbltyGrdCd));c.append(el('em',gradeLabel(f)),el('div',f.dsbltyOcrnCn||f.dsbltyTypeNm||'장애 정보'));c.title=[f.dsbltyOcrnDt,f.eqpmntNm,f.dsbltyOcrnCn].filter(Boolean).join(' · ');return c;}):[empty(devices.length&&unknown<devices.length?'현재 수신된 장애가 없습니다.':'수신된 장애 없음 · 장비 상태 확인 필요')]);
+  }
   function updateDetails(station){
-    const stationLabel = station.name.endsWith("역") || /^(T1|T2|DMC|SIG2)$/.test(station.name) ? station.name : `${station.name}역`;
-    document.querySelector("#detailStation").textContent = stationLabel;
-    document.querySelector("#detailMeta").textContent = `선택 시스템　${currentSystem}　·　EMS ID : 16`;
-    document.querySelector("#configTitle").textContent = `${currentSystem} 구성정보`;
-    document.querySelector("#deviceName").textContent = currentSystem === "영상감시설비" ? "영상감시 장비" : `${currentSystem.replace("설비","")} 장비`;
-    document.querySelector("#stationName").textContent = station.name;
-    document.querySelector("#deviceType").textContent = currentSystem === "영상감시설비" ? "카메라 · NVR · VMS" : "연동 수신값 표시";
-    document.querySelector("#eventDot1").className = `dot ${statusClass(station)}`;
-    document.querySelector("#eventDot2").className = `dot ${statusClass(station)}`;
-    document.querySelector("#detailCollectedAt").textContent = `최근 수집시간 ${station.lastClctDt || '-'}`;
-    const statusChip = document.querySelector("#detailStatusChip");
-    statusChip.textContent = statusLabel(station);
-    statusChip.className = `status-chip ${station.status === 'danger' ? 'danger' : station.status === 'warning' ? 'warning' : station.status === 'offline' ? 'offline' : station.status === 'unknown' ? 'unknown' : 'normal'}`;
-
-    if(station.status === "danger"){
-      document.querySelector("#eventPrimary").textContent = `${station.name} 컨트롤러 통신 장애`;
-      document.querySelector("#eventSecondary").textContent = "장애 이벤트 수신 중";
-      document.querySelector("#history1").textContent = `${currentSystem} 장애 이력`;
-      document.querySelector("#history2").textContent = "EVENT-HISTORY 장애 수신값";
-      document.querySelector("#history3").textContent = "EVENT-ACTION 조치 대기";
-    }else if(station.status === "warning"){
-      document.querySelector("#eventPrimary").textContent = `${station.name} 주의 이벤트`;
-      document.querySelector("#eventSecondary").textContent = "임계치 확인 필요";
-      document.querySelector("#history1").textContent = `${currentSystem} 주의 이력`;
-      document.querySelector("#history2").textContent = "EVENT-HISTORY 주의 수신값";
-      document.querySelector("#history3").textContent = "상태 확인 중";
-    }else if(station.status === "offline"){
-      document.querySelector("#eventPrimary").textContent = `${station.name} ${statusPalette.UNKNOWN.label}`;
-      document.querySelector("#eventSecondary").textContent = "최근 5분 이내 수집 데이터 없음";
-      document.querySelector("#history1").textContent = `${currentSystem} ${statusPalette.UNKNOWN.label} 상태 확인 필요`;
-      document.querySelector("#history2").textContent = "최종 수집시간 기준 통신 단절";
-      document.querySelector("#history3").textContent = "연계 상태 확인 대기";
-    }else if(station.status === "unknown"){
-      document.querySelector("#eventPrimary").textContent = `${station.name} ${statusPalette.UNKNOWN.label}`;
-      document.querySelector("#eventSecondary").textContent = "최근 수집 데이터가 없거나 연결 상태를 확인할 수 없음";
-      document.querySelector("#history1").textContent = `${currentSystem} ${statusPalette.UNKNOWN.label} 상태 확인 필요`;
-      document.querySelector("#history2").textContent = "최근 수집시간 기준 통신 단절";
-      document.querySelector("#history3").textContent = "연계 상태 확인 대기";
-    }else{
-      document.querySelector("#eventPrimary").textContent = `${station.name} 주요 장애 없음`;
-      document.querySelector("#eventSecondary").textContent = "최근 수집 상태 정상";
-      document.querySelector("#history1").textContent = `${currentSystem} 최근 장애 없음`;
-      document.querySelector("#history2").textContent = "EVENT-HISTORY 정상";
-      document.querySelector("#history3").textContent = "EVENT-ACTION 정상";
-    }
+    const key=currentSystemCode+'|'+(station.stnCd||'');
+    if(detailKey!==key){detailKey=key;currentDetail=null;detailBusy=false;detailRequestId++;}
+    renderDetail(station,currentDetail,false);
+    if(!station.stnCd||detailBusy)return;
+    detailBusy=true;const requestId=++detailRequestId;
+    parent.postMessage({source:'tnms-planner',type:'system-detail',stnCd:station.stnCd,linkSysCd:currentSystemCode,requestId},location.origin);
   }
 
   function selectStation(station, button){
@@ -301,6 +305,8 @@
     });
     currentSystem = tab.dataset.system;
     currentSystemCode = tab.dataset.systemCode;
+    stations.forEach(station=>{station.status="unknown";station.red=station.orange=station.gray=station.unknown=0;station.loaded=false;station.stnCd=null;station.lastClctDt="";const button=nodes.querySelector('[data-station="'+station.name+'"]');if(button)button.querySelector(".station-counts").textContent="";});
+    renderNetworkShapes();
     parent.postMessage({source:'tnms-planner',type:'system-stations',linkSysCd:currentSystemCode},location.origin);
     const station = stations.find(item => item.name === selectedStation) || stations[5];
     updateDetails(station);
@@ -314,36 +320,30 @@
 
   document.querySelector("#clearStation").addEventListener("click", selectDefaultStation);
 
-  const modal = document.querySelector("#detailModal");
-  document.querySelector("#detailButton").addEventListener("click", () => {
-    document.querySelector("#modalTitle").textContent = `${selectedStation} · ${currentSystem} 상세`;
-    document.querySelector("#modalBody").textContent = "선택한 역사와 시스템의 상세 화면으로 연결되는 영역입니다.";
-    if(typeof modal.showModal === "function") modal.showModal();
-  });
-  document.querySelector("#modalClose").addEventListener("click", () => modal.close());
-  document.querySelector("#modalOk").addEventListener("click", () => modal.close());
+  document.querySelector('#detailButton').addEventListener('click',()=>{const station=stations.find(x=>x.name===selectedStation);if(station&&station.stnCd)parent.postMessage({source:'tnms-planner',type:'navigate',key:panelConfig[currentSystemCode].page,stnCd:station.stnCd},location.origin);});
 
   function normalizedStationName(name){
-    return {서울:'서울역','공덕역':'공덕',DMC:'디지털미디어시티',T1:'인천공항1터미널',T2:'인천공항2터미널'}[name]||name;
+    return {서울:'서울역','공덕역':'공덕','청라':'청라국제도시',DMC:'디지털미디어시티',T1:'인천공항1터미널',T2:'인천공항2터미널'}[name]||name;
   }
   function dashboardStatus(code){
     if(code==='CRITICAL')return 'danger';
     if(code==='CAUTION'||code==='WARNING')return 'warning';
     if(code==='OFFLINE')return 'unknown';
     if(code==='UNKNOWN'||code==='NO_DATA'||code==='OFFLINE')return 'unknown';
-    return 'normal';
+    return code==='NORMAL'?'normal':'unknown';
   }
   function applySystemStations(items){
     stations.forEach(function(station){
       const item=(items||[]).find(x=>x.stnNm===normalizedStationName(station.name));
-      if(!item)return;
-      station.status=dashboardStatus(item.sttsCd);
-      station.red=Number(item.criticalNocs||0);
-      station.orange=Number(item.cautionNocs||0);
-      station.gray=Number(item.offlineNocs||0);
-      station.unknown=Number(item.unknownNocs||0);
-      station.lastClctDt=item.lastClctDt||'';
-      station.isMnls = station.isMnls || item.mnlsStnYn === 'Y';
+      station.loaded=true;station.stnCd=item?item.stnCd:null;
+      station.status=item?dashboardStatus(item.sttsCd):"unknown";
+      const value=item||{};
+      station.red=Number(value.criticalNocs||0);
+      station.orange=Number(value.cautionNocs||0);
+      station.gray=Number(value.offlineNocs||0);
+      station.unknown=Number(value.unknownNocs||0);
+      station.lastClctDt=value.lastClctDt||'';
+      station.isMnls = station.isMnls || value.mnlsStnYn === 'Y';
       const button=document.querySelector('.station-node[data-station="'+station.name+'"]');
       if(button){button.className='station-node '+(station.isMnls ? 'status-mnls' : 'status-'+station.status)+(station.name===selectedStation?' is-selected':'');button.querySelector('.station-counts').innerHTML=countsMarkup(station)}
     });
@@ -356,9 +356,10 @@
     renderNetworkShapes();
   }
   window.addEventListener('message',function(event){
-    if(event.origin!==location.origin||!event.data||event.data.source!=='tnms-shell')return;
+    if(event.source!==parent||event.origin!==location.origin||!event.data||event.data.source!=='tnms-shell')return;
     if(event.data.type==='dashboard-state'){document.body.classList.toggle('dashboard-expanded',event.data.mode==='expanded');document.body.classList.toggle('dashboard-basic',event.data.mode!=='expanded');document.body.classList.toggle('dashboard-dark',event.data.theme==='dark');applyNetworkTheme();if(event.data.data)applyDashboardData(event.data.data);parent.postMessage({source:'tnms-planner',type:'system-stations',linkSysCd:currentSystemCode},location.origin)}
-    if(event.data.type==='system-stations'&&event.data.linkSysCd===currentSystemCode)applySystemStations(event.data.data);
+    if(event.data.type==='system-detail'&&event.data.requestId===detailRequestId&&event.data.linkSysCd===currentSystemCode){detailBusy=false;currentDetail=event.data.data||null;const station=stations.find(x=>x.name===selectedStation);if(station&&event.data.stnCd===station.stnCd)renderDetail(station,currentDetail,event.data.error);}
+    if(event.data.type==='system-stations'&&event.data.linkSysCd===currentSystemCode){if(event.data.error){applySystemStations([]);const station=stations.find(x=>x.name===selectedStation);if(station)renderDetail(station,null,true);}else applySystemStations(event.data.data);}
   });
 
   selectDefaultStation();

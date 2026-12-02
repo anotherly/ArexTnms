@@ -1269,3 +1269,13 @@ body.embedded-dashboard .route-svg .tnms-hq-route-link,
 body.embedded-dashboard .route-svg .tnms-sig2-route-link {
   stroke-dasharray:4 4!important;
 }
+
+/* Figma slide 1: flat station panel; existing map routes and selected node animation retained. */
+body.embedded-dashboard .station-panel{border:0!important;box-shadow:none!important;border-radius:0!important;background:#f5f8fc!important}
+body.embedded-dashboard .station-panel-head{flex:0 0 clamp(55px,7vh,86px)!important;height:auto!important;padding:0 19px!important}
+body.embedded-dashboard .station-panel .system-list{padding:12px 15px!important;gap:9px!important;grid-template-rows:repeat(5,minmax(48px,1fr));align-content:start}
+body.embedded-dashboard .station-panel .system-row{min-height:48px!important;border-radius:11px!important;padding:9px 11px!important}
+body.embedded-dashboard.dashboard-dark .station-panel{background:#152232!important}
+
+@media(min-width:981px){body.embedded-dashboard .map-wrap.panel-open{grid-template-columns:minmax(0,1fr) clamp(310px,30%,520px)!important;column-gap:0!important}}
+body.embedded-dashboard .station-panel .big-status{width:clamp(14px,1.3vw,20px);height:clamp(14px,1.3vw,20px);flex:none}

@@ -16,7 +16,7 @@ function faultJudgmentName(code) {
 }
 
 function faultRecoveryName(row) {
-  if (row && (row.ocrnRcvrSeCd === '0' || row.dsbltyEndDt)) return '복구';
+  if (row && (String(row.eventYn) === '0' || row.ocrnRcvrSeCd === '0' || row.dsbltyEndDt)) return '복구';
   return '발생 중';
 }
 
@@ -208,6 +208,10 @@ async function downloadRealtimeExcel() {
   } catch(e) { showToast(e.message, true); }
 }
 
+function realtimeActionHistoryHtml(actions) {
+  const labels={GATEWAY:'장비 조치 (RAW)',TEMP:'임시조치 (WEB)',COMPLETE:'완료조치 (WEB)',TRANSFER:'장애 이관 (WEB)',JUDGMENT:'장애판단 (WEB)'};
+  return '<h3 class="fault-section-title">통합 조치이력</h3>'+(actions.length?'<div class="fault-selected-list">'+actions.map(a=>'<div class="fault-selected-row"><b>'+mgmtE(labels[a.actnSeCd]||a.actnSeCd||'-')+' · '+mgmtE(mgmtDt(a.actnDt))+'</b><span>'+mgmtE(a.actorName||a.actorId||'-')+' · '+mgmtE(a.actnCn||a.symptom||'-')+'</span></div>').join('')+'</div>':'<div class="mgmt-empty">등록된 조치이력이 없습니다.</div>');
+}
 async function openFaultDetail(no) {
   try {
     const d = await mgmtGet('/fault/detail.ajax', {dsbltyNo: no});
@@ -223,6 +227,7 @@ async function openFaultDetail(no) {
         fieldReadonly('발생·복구 상태', faultRecoveryName(r)) +
       '</div>' +
       faultActionDetailHtml(r, temp) +
+      realtimeActionHistoryHtml(d.actions || []) +
       '<div class="mgmt-modal-actions">' +
         '<button class="btn" onclick="closeModal()">닫기</button>' +
         (realtimeCanModify() ? '<button class="btn" onclick="closeModal();openFaultEdit(\'' + mgmtE(no) + '\')">수정</button>' : '') +

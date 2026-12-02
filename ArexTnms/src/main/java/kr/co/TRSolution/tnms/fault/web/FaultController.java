@@ -110,6 +110,8 @@ public class FaultController extends BaseController {
     public ModelAndView detail(@RequestParam("dsbltyNo") String no){try{return success(faultService.selectFaultDetail(no));}catch(Exception e){return fail(msg(e));}}
     @RequestMapping(value="/fault/save.ajax", method=RequestMethod.POST)
     public ModelAndView save(@RequestParam Map<String,String> p,HttpServletRequest r){UserVO a=loginUser(r);try{faultService.saveFault(copy(p),id(a),name(a));audit(a,r,"실시간 장애","MDFCN",p.get("dsbltyNo"),"장애 정보 수정");return success("장애 정보를 저장했습니다.",null);}catch(Exception e){return fail(msg(e));}}
+    @RequestMapping(value="/fault/history-save.ajax", method=RequestMethod.POST)
+    public ModelAndView historySave(@RequestParam Map<String,String> p,HttpServletRequest r){UserVO a=loginUser(r);try{faultService.saveFault(copy(p),id(a),name(a));audit(a,r,"장애이력·조치","MDFCN",p.get("dsbltyNo"),"장애 조치 수정");return success("장애 조치 정보를 저장했습니다.",null);}catch(Exception e){return fail(msg(e));}}
     @RequestMapping(value="/fault/judgment.ajax", method=RequestMethod.POST)
     public ModelAndView judgment(@RequestParam("dsbltyNos") String nos,@RequestParam("judgment") String j,HttpServletRequest r){UserVO a=loginUser(r);try{faultService.applyJudgment(nos,j,id(a),name(a));audit(a,r,"실시간 장애","MDFCN",nos,"장애 판단 적용");return success("장애 판단을 적용했습니다.",null);}catch(Exception e){return fail(msg(e));}}
     @RequestMapping(value="/fault/transfer.ajax", method=RequestMethod.POST)

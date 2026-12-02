@@ -92,6 +92,12 @@
     AND P.EMS_ID=((SELECT SM.ems_id FROM vw_tnms_system_map SM WHERE SM.link_sys_cd=#{linkSysCd}))
     </if>
     <if test="stnCd != null and stnCd != ''">AND E.stn_cd=#{stnCd}</if>
+    <if test="grade != null and grade != ''">
+      AND (CAST(P.EVENT_GRADE AS CHAR)=#{grade} OR CASE P.EVENT_GRADE WHEN 1 THEN 'EMERGENCY' WHEN 2 THEN 'HIGH'
+        WHEN 3 THEN 'LOW' WHEN 4 THEN 'WARNING' WHEN 5 THEN 'INFO' ELSE 'CLEAR' END=#{grade}
+        OR EXISTS (SELECT 1 FROM com_cd_info C WHERE C.COM_CD_GROUP_ID='CD_FALT' AND C.GW_SRC_COL='event_grade'
+          AND C.GW_CD=CAST(P.EVENT_GRADE AS CHAR) AND C.COM_CD=#{grade}))
+    </if>
     <if test="startDt != null and startDt != ''">AND P.EVENT_DT &gt;= CONCAT(#{startDt},' 00:00:00')</if>
     <if test="endDt != null and endDt != ''">AND P.EVENT_DT &lt; DATE_ADD(#{endDt},INTERVAL 1 DAY)</if>
     <if test="keyword != null and keyword != ''">
@@ -102,12 +108,18 @@
     SELECT <include refid="thresholdSelect"/>
     FROM web_perf_thrshld_event P <include refid="thresholdJoin"/>
     WHERE P.EVENT_YN=1 <include refid="webThresholdExceptionNow"/> <include refid="thresholdFilter"/>
+    <if test="physicalOnly != true">AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F
+      WHERE F.FAULT_KEY=CONCAT('WEB-P-',P.PERF_EVENT_SN) AND F.PRCS_STTS_CD IN ('CONFIRMED','COMPLETED'))</if>
     ORDER BY P.EVENT_DT DESC LIMIT 500
  </select>
  <select id="selectWebThresholdHistory" parameterType="map" resultType="map">
     SELECT <include refid="thresholdSelect"/>
     FROM web_perf_thrshld_event P <include refid="thresholdJoin"/>
-    WHERE 1=1 <include refid="webThresholdExceptionAtEvent"/> <include refid="thresholdFilter"/>
+    WHERE P.EVENT_GRADE IN (1,2,3,4,5) <include refid="webThresholdExceptionAtEvent"/> <include refid="thresholdFilter"/>
+    <if test="prcsSttsCd != null and prcsSttsCd != ''">
+      AND COALESCE((SELECT F.PRCS_STTS_CD FROM web_fault_process_info F
+        WHERE F.FAULT_KEY=CONCAT('WEB-P-',P.PERF_EVENT_SN)),'UNCONFIRMED')=#{prcsSttsCd}
+    </if>
     ORDER BY P.EVENT_DT DESC LIMIT 500
  </select>
  <select id="selectWebThresholdDetail" parameterType="map" resultType="map">

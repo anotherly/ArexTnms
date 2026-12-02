@@ -30,6 +30,12 @@ public class MonitoringController extends BaseController {
         catch (Exception e) { return fail(message(e)); }
     }
 
+    @RequestMapping(value = "/main/dashboard-fault-analytics.ajax", method = RequestMethod.GET)
+    public ModelAndView dashboardFaultAnalytics() {
+        try { return success(gatewayLiveService.dashboardFaultAnalytics()); }
+        catch (Exception e) { return fail(message(e)); }
+    }
+
     @RequestMapping(value = "/main/dashboard-station.ajax", method = RequestMethod.GET)
     public ModelAndView dashboardStation(@RequestParam("stnCd") String stnCd) {
         try { return success(monitoringService.selectStationSystemSummary(stnCd)); }
@@ -42,6 +48,31 @@ public class MonitoringController extends BaseController {
             EquipmentVO searchVO = new EquipmentVO();
             searchVO.setLinkSysCd(linkSysCd);
             return success(monitoringService.selectStationSummary(searchVO));
+        } catch (Exception e) { return fail(message(e)); }
+    }
+
+    @Resource(name = "systemCodeRegistry") private kr.co.TRSolution.tnms.gateway.service.SystemCodeRegistry systemCodes;
+    @Resource(name = "webFaultProcessMapper") private kr.co.TRSolution.tnms.fault.mapper.WebFaultProcessMapper processMapper;
+
+    /** Dashboard station panel: physical state, not operator workflow state. */
+    @RequestMapping(value = "/main/dashboard-system-detail.ajax", method = RequestMethod.GET)
+    public ModelAndView dashboardSystemDetail(@RequestParam("linkSysCd") String linkSysCd,
+                                               @RequestParam("stnCd") String stnCd) {
+        try {
+            if (stnCd == null || stnCd.trim().isEmpty() || linkSysCd == null || linkSysCd.trim().isEmpty())
+                throw new IllegalArgumentException("시스템 및 역사코드가 필요합니다.");
+            kr.co.TRSolution.tnms.common.security.SystemDataScope.requireSystem(linkSysCd);
+            EquipmentVO query = new EquipmentVO(); query.setLinkSysCd(linkSysCd); query.setStnCd(stnCd);
+            java.util.Map<String,Object> args = new java.util.HashMap<String,Object>();
+            args.put("linkSysCd",linkSysCd); args.put("stnCd",stnCd); args.put("physicalOnly",Boolean.TRUE);
+            java.util.Map<String,Object> scoped = gatewayLiveService.scope(args);
+            java.util.List<java.util.Map<String,Object>> faults = new java.util.ArrayList<java.util.Map<String,Object>>(gatewayLiveService.activeFaults(args));
+            faults.addAll(processMapper.selectWebThresholdFaults(scoped));
+            java.util.Map<String,Object> result = new java.util.HashMap<String,Object>();
+            result.put("emsId",systemCodes.emsForCode(linkSysCd));
+            result.put("devices",gatewayLiveService.devices(query));
+            result.put("faults",faults);
+            return success(result);
         } catch (Exception e) { return fail(message(e)); }
     }
 

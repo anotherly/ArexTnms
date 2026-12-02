@@ -155,6 +155,8 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
         map.put("/fault/realtime-data.ajax", new Requirement("faults", "LIST"));
         map.put("/fault/realtime-excel.do", new Requirement("faults", "LIST"));
         map.put("/fault/history-data.ajax", new Requirement("faultHistory", "LIST"));
+        map.put("/fault/history-excel.do", new Requirement("faultHistory", "LIST"));
+        map.put("/fault/history-save.ajax", new Requirement("faultHistory", "MDFCN"));
         map.put("/fault/save.ajax", new Requirement("faults", "MDFCN"));
         map.put("/fault/judgment.ajax", new Requirement("faults", "MDFCN"));
         map.put("/fault/transfer.ajax", new Requirement("faults", "MDFCN"));
