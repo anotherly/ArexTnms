@@ -18,8 +18,10 @@ public interface GatewayLiveMapper {
     int selectPerformanceEquipmentCount(Map<String, Object> params);
     List<Map<String, Object>> selectPerformanceEquipmentList(Map<String, Object> params);
     List<Map<String, Object>> selectPerformanceTrend(Map<String, Object> params);
+    Map<String,Object> selectPerformancePeriodSummary(Map<String,Object> params);
     List<Map<String, Object>> selectPerformanceTop5(Map<String, Object> params);
     List<Map<String, Object>> selectIndicatorStates(Map<String, Object> params);
+    long selectGatewayEquipmentRawCount(Map<String,Object> params);
     List<Map<String, Object>> selectGatewayEquipmentRawData(Map<String,Object> params);
     List<Map<String, Object>> selectRealtimeFaults(Map<String, Object> params);
     List<Map<String, Object>> selectDashboardFaultAnalytics(Map<String,Object> params);

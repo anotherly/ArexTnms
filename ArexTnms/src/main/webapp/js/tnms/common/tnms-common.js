@@ -111,8 +111,9 @@
     backdrop.className = 'modal-backdrop';
     backdrop.id = 'modalBackdrop';
     backdrop.innerHTML = '<div class="modal-panel">' + html + '</div>';
+    // Keep unsaved form data when the backdrop is clicked. Close explicitly.
     backdrop.addEventListener('click', function (event) {
-      if (event.target === backdrop) global.closeModal();
+      if (event.target === backdrop) event.stopPropagation();
     });
     document.body.appendChild(backdrop);
   };

@@ -11,7 +11,7 @@
   <sql id="faultSource">
      (SELECT 'GW-A' AS source_kind,event_seq,event_grade,event_yn,event_dt,
              CASE WHEN event_yn=0 AND action_dt &gt;= event_dt THEN action_dt END AS event_edt,
-             event_msg,ems_id,device_id,event_type
+             event_msg,ems_id,device_id,event_type,NULL AS end_reason_cd
         FROM raw_event_action
       UNION ALL
       SELECT 'WEB-P' AS source_kind,PERF_EVENT_SN AS event_seq,
@@ -20,7 +20,7 @@
              CONCAT(CASE WHEN PERF_IDCT_CD='CPU_USGRT' THEN 'CPU' ELSE 'MEMORY' END,
                     ' 사용률 ',LAST_VALUE,'% 임계치 초과') AS event_msg,
              EMS_ID AS ems_id,DEVICE_ID AS device_id,
-             CONCAT('WEB ',CASE PERF_IDCT_CD WHEN 'CPU_USGRT' THEN 'CPU' WHEN 'MMRY_USGRT' THEN 'MEMORY' ELSE PERF_IDCT_CD END,' 임계치') AS event_type
+             CONCAT('WEB ',CASE PERF_IDCT_CD WHEN 'CPU_USGRT' THEN 'CPU' WHEN 'MMRY_USGRT' THEN 'MEMORY' ELSE PERF_IDCT_CD END,' 임계치') AS event_type,END_REASON_CD AS end_reason_cd
         FROM web_perf_thrshld_event) D
   </sql>
   <sql id="baseJoins">
@@ -99,10 +99,10 @@
     SELECT COUNT(*) AS TOTAL_NOCS,
            COALESCE(SUM(D.event_grade IN ('1','2')),0) AS CRITICAL_NOCS,
            0 AS SERVICE_NOCS,
-           COALESCE(SUM(D.event_edt IS NOT NULL),0) AS COMPLETE_NOCS,
-           COALESCE(ROUND(AVG(CASE WHEN D.event_edt IS NOT NULL
+           COALESCE(SUM(D.event_edt IS NOT NULL AND D.end_reason_cd IS NULL),0) AS COMPLETE_NOCS,
+           COALESCE(ROUND(AVG(CASE WHEN D.event_edt IS NOT NULL AND D.end_reason_cd IS NULL
              THEN TIMESTAMPDIFF(SECOND,D.event_dt,D.event_edt) END)),0) AS AVG_RECOVERY_SEC,
-           CASE WHEN COUNT(*)=0 THEN 0 ELSE ROUND(100*SUM(D.event_edt IS NOT NULL)/COUNT(*),1) END AS COMPLETE_RATE
+           CASE WHEN COUNT(*)=0 THEN 0 ELSE ROUND(100*SUM(D.event_edt IS NOT NULL AND D.end_reason_cd IS NULL)/COUNT(*),1) END AS COMPLETE_RATE
     FROM <include refid="faultSource"/> <include refid="baseJoins"/>
     <include refid="rangeWhere"/>
   </select>
@@ -150,6 +150,7 @@
     GROUP BY S.STN_CD,S.STN_NM,S.STN_SEQ
     ORDER BY CASE WHEN S.STN_SEQ IS NULL THEN 999 ELSE S.STN_SEQ END
   </select>
+  <select id="countFaultDetails" parameterType="reportVO" resultType="long">SELECT COUNT(*) FROM <include refid="faultSource"/> <include refid="baseJoins"/> <include refid="selectedWhere"/></select>
   <select id="selectFaultDetailList" parameterType="reportVO" resultType="map">
     SELECT CONCAT(D.source_kind,'-',D.event_seq) AS dsbltyNo,
            COALESCE(S.STN_NM,'역사 미매핑') AS stnNm,
@@ -157,14 +158,15 @@
            COALESCE(E.device_nm,D.device_id) AS eqpmntNm,
            E.device_ip AS ipAddr,
            DATE_FORMAT(D.event_dt,'%Y-%m-%d %H:%i:%s') AS ocrnDt,
-           DATE_FORMAT(D.event_edt,'%Y-%m-%d %H:%i:%s') AS transferEndDt,
-           CASE WHEN D.event_edt IS NOT NULL AND D.event_edt &gt;= D.event_dt
+           DATE_FORMAT(D.event_edt,'%Y-%m-%d %H:%i:%s') AS transferEndDt,D.end_reason_cd AS endReasonCd,
+           CASE WHEN D.event_edt IS NOT NULL AND D.event_edt &gt;= D.event_dt AND D.end_reason_cd IS NULL
                 THEN TIMESTAMPDIFF(SECOND,D.event_dt,D.event_edt)
                 ELSE NULL END AS durationSec,
            <include refid="gradeCase"/> AS gradeCd,
            D.event_msg AS faultCn
     FROM <include refid="faultSource"/> <include refid="baseJoins"/>
     <include refid="selectedWhere"/>
-    ORDER BY D.event_dt DESC,D.event_seq DESC LIMIT 500
+    ORDER BY D.event_dt DESC,D.source_kind,D.event_seq DESC
+    <if test="offset != null">LIMIT #{pageSize} OFFSET #{offset}</if>
   </select>
 </mapper>

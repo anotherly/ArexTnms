@@ -8,8 +8,9 @@ request.setAttribute("pageDescription", "역할별 화면 조회·등록·수정
 <html lang="ko">
 <head>
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/figma-management-20261203.css?v=20261203.2" />
 </head>
-<body>
+<body class="figma-management">
 <div class="app">
   <jsp:include page="/WEB-INF/jsp/common/menu.jsp" />
   <main class="main">
@@ -24,6 +25,6 @@ request.setAttribute("pageDescription", "역할별 화면 조회·등록·수정
   </main>
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
-<script src="<%=request.getContextPath()%>/js/tnms/pages/auth/auth.js?v=20261016.1"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/auth/auth.js?v=20261203.2"></script>
 </body>
 </html>

@@ -45,6 +45,9 @@
     <select id="countAuthUsers" parameterType="string" resultType="int">
         SELECT COUNT(*) FROM web_user_info WHERE AUTHRT_CD = #{_parameter} AND USE_YN = 'Y'
     </select>
+    <update id="reassignUsersToViewer" parameterType="map">
+        UPDATE web_user_info SET AUTHRT_CD='VIEWER', MDFCN_DT=NOW(), MDFR_ID=#{actorId} WHERE AUTHRT_CD=#{authrtCd}
+    </update>
     <insert id="insertAuth" parameterType="authVO">
         INSERT INTO web_authrt_info (AUTHRT_CD, AUTHRT_NM, AUTHRT_EXPLN, USE_YN, RGTR_ID)
         VALUES (#{authrtCd}, #{authrtNm}, #{authrtExpln}, #{useYn}, #{rgtrId})

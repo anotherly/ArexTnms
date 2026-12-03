@@ -9,8 +9,10 @@ request.setAttribute("pageDescription", "정기점검 등 계획된 시간에는
 <head>
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/management-screen.css?v=20261106.4" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/figma-management-20261203.css?v=20261203.2" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/fault-stage3.css?v=20261203.1" />
 </head>
-<body>
+<body class="figma-management fault-stage3 fault-stage3-exceptions">
 <div class="app">
   <jsp:include page="/WEB-INF/jsp/common/menu.jsp" />
   <main class="main">
@@ -26,6 +28,6 @@ request.setAttribute("pageDescription", "정기점검 등 계획된 시간에는
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
 <script src="<%=request.getContextPath()%>/js/tnms/pages/management-common.js?v=20261106.4"></script>
-<script src="<%=request.getContextPath()%>/js/tnms/pages/fault/exceptions.js?v=20261106.4"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/fault/exceptions.js?v=20261203.8"></script>
 </body>
 </html>

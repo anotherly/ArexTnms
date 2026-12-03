@@ -61,3 +61,6 @@ button,input{font:inherit}
   .form-row{grid-template-columns:1fr;gap:8px}.form-row>label,.form-row>.row-label{padding:0}.form-row>.row-label{margin-bottom:0}
   .submit-button,.back-button{width:50%;font-size:14px}.form-actions{gap:8px}.password-guide{gap:12px}.section-heading h2{font-size:21px}
 }
+
+/* 매뉴얼 v1.1 p.5: 신청 취소 확인 / 처리 결과 토스트 */
+.application-cancel-overlay{position:fixed;inset:0;z-index:1000;background:rgba(21,39,61,.48);display:grid;place-items:center;padding:16px}.application-cancel-dialog{width:min(420px,100%);border-radius:10px;background:#fff;padding:25px;text-align:center;color:#20344e;box-shadow:0 12px 40px #0003}.application-cancel-dialog h2{font-size:17px}.application-cancel-dialog p{font-size:13px;color:#718096}.application-cancel-dialog>div{display:flex;justify-content:center;gap:10px;margin-top:20px}.application-cancel-dialog button{padding:9px 28px;border:1px solid #d7e1eb;border-radius:5px;background:#fff;cursor:pointer}.application-cancel-dialog button[data-confirm]{color:white;background:#1868df;border-color:#1868df}.application-result-toast{position:fixed;z-index:1100;bottom:28px;right:28px;border-radius:30px;background:#182e40;color:#fff;padding:15px 24px;font-size:14px;box-shadow:0 6px 20px #0002}

@@ -19,6 +19,9 @@ public class AuditVO extends BaseVO {
     private String lgnDt;
     private String startDate;
     private String endDate;
+    private long offset;
+    public long getOffset(){return offset;}
+    public void setOffset(long offset){this.offset=offset;}
 
     public Long getJobLogSn() { return jobLogSn; }
     public void setJobLogSn(Long jobLogSn) { this.jobLogSn = jobLogSn; }

@@ -5,6 +5,7 @@ import java.util.Map;
 public interface FaultService {
     Map<String, Object> selectRealtime(Map<String, Object> params);
     Map<String, Object> selectHistory(Map<String, Object> params);
+    java.util.List<Map<String,Object>> selectFacilityActive(Map<String,Object> params);
     Map<String, Object> selectFaultDetail(String dsbltyNo);
     void saveFault(Map<String, Object> params, String actorId, String actorName);
     void applyJudgment(String dsbltyNos, String judgment, String actorId, String actorName);

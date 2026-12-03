@@ -24,6 +24,7 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
 
     @Resource(name = "authService")
     private AuthService authService;
+    @Resource(name="userService") private kr.co.TRSolution.tnms.user.service.UserService userService;
 
     @Resource(name = "monitoringService")
     private MonitoringService monitoringService;
@@ -34,6 +35,15 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
         HttpSession session = request.getSession(false);
         UserVO loginUser = session == null ? null : (UserVO) session.getAttribute("loginUser");
         if (loginUser == null) return reject(request, response, HttpServletResponse.SC_UNAUTHORIZED, "로그인이 필요합니다.");
+        UserVO currentUser;
+        try { currentUser=userService.selectUser(loginUser.getUserId()); }
+        catch(IllegalArgumentException ex){ currentUser=null; }
+        if(currentUser==null || !"Y".equals(currentUser.getUseYn()) || !"NORMAL".equals(currentUser.getUserSttsCd()) || currentUser.getAuthrtNm()==null) {
+            session.invalidate();
+            return reject(request,response,HttpServletResponse.SC_UNAUTHORIZED,"계정 상태가 변경되었습니다. 다시 로그인해 주세요.");
+        }
+        loginUser.setAuthrtCd(currentUser.getAuthrtCd());
+        loginUser.setAuthrtNm(currentUser.getAuthrtNm());
 
         if (!"GET".equalsIgnoreCase(request.getMethod())) {
             String sessionToken = (String) session.getAttribute("csrfToken");
@@ -192,6 +202,7 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
         map.put("/setting/common-ui/ui.ajax", new Requirement("settings", "MDFCN"));
         map.put("/audit/job-log.do", new Requirement("logs", "LIST"));
         map.put("/audit/job-log/list.ajax", new Requirement("logs", "LIST"));
+        map.put("/audit/job-log/excel.do", new Requirement("logs", "LIST"));
         map.put("/audit/job-log/detail.ajax", new Requirement("logs", "DTL"));
         map.put("/user/list.ajax", new Requirement("users", "LIST"));
         map.put("/user/detail.ajax", new Requirement("users", "DTL"));

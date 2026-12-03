@@ -118,7 +118,7 @@
     loginForm.addEventListener('submit', async function (event) {
       event.preventDefault();
       if (!loginForm.userId.value.trim() || !loginForm.password.value) {
-        showLoginError('아이디와 비밀번호를 입력해 주세요');
+        showLoginError('로그인 정보를 입력해 주세요');
         return;
       }
       loginButton.disabled = true;

@@ -82,7 +82,11 @@ public class AuthServiceImpl implements AuthService {
         String code = normalizeCode(authrtCd);
         if (SYSTEM_ADMIN_AUTHRT_CD.equals(code)) throw new IllegalArgumentException("시스템 관리자 권한은 삭제할 수 없습니다.");
         if (authMapper.selectAuth(code) == null) throw new IllegalArgumentException("삭제할 권한이 없습니다.");
-        if (authMapper.countAuthUsers(code) > 0) throw new IllegalStateException("해당 권한을 사용 중인 사용자가 있습니다.");
+        if ("VIEWER".equals(code)) throw new IllegalArgumentException("기본 조회사용자 권한은 삭제할 수 없습니다.");
+        if (authMapper.selectAuth("VIEWER") == null) throw new IllegalStateException("조회사용자 권한이 등록되어 있지 않습니다.");
+        Map<String,Object> transfer = new HashMap<String,Object>();
+        transfer.put("authrtCd",code); transfer.put("actorId",actorId);
+        authMapper.reassignUsersToViewer(transfer);
         authMapper.deleteAuthMenus(code);
         authMapper.deleteSystemAuths(code);
         AuthVO auth = new AuthVO();

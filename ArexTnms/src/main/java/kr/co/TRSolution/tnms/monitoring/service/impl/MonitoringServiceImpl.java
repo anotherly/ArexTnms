@@ -31,6 +31,7 @@ public class MonitoringServiceImpl implements MonitoringService {
     @Resource(name = "gatewayLiveService") private GatewayLiveService gatewayLiveService;
     @Resource(name = "systemCodeRegistry") private kr.co.TRSolution.tnms.gateway.service.SystemCodeRegistry systemCodes;
     @Resource(name = "settingMapper") private SettingMapper settingMapper;
+    @Resource(name = "faultService") private kr.co.TRSolution.tnms.fault.service.FaultService faultService;
 
     @Override
     public Map<String, Object> selectDashboard() {
@@ -54,20 +55,30 @@ public class MonitoringServiceImpl implements MonitoringService {
         List<StationStatusVO> stations = gatewayLiveService.stations(searchVO);
         applyStationPriority(stations, loadStatusPriority());
         List<EquipmentVO> equipments = gatewayLiveService.devices(searchVO);
+        if(hasFacilityMeta(searchVO.getLinkSysCd())) attachFacilityMetadata(equipments,emsId(searchVO.getLinkSysCd()));
         result.put("stations", stations);
         result.put("equipments", equipments);
         result.put("summary", gatewayLiveService.summary(searchVO));
         result.put("statusCodes", dashboardStatusCodes());
         result.put("equipmentClassifications", monitoringMapper.selectEquipmentClassifications(searchVO.getLinkSysCd()));
         if ("EMS_PIDS".equals(searchVO.getLinkSysCd())) {
-            result.put("lseCandidates", java.util.Collections.<EquipmentVO>emptyList());
-            // 장애 메시지는 raw_event_action에서 수신된 장애만 사용한다.
-            Map<String,Object> faultArgs = new HashMap<String,Object>();
-            faultArgs.put("linkSysCd", "EMS_PIDS");
-            if (searchVO.getStnCd()!=null && !searchVO.getStnCd().trim().isEmpty())
-                faultArgs.put("stnCd", searchVO.getStnCd());
-            result.put("gatewayFaults", gatewayLiveService.activeFaults(faultArgs));
+            attachPidsMetadata(equipments, emsId("EMS_PIDS"));
+            EquipmentVO allPids = new EquipmentVO(); allPids.setLinkSysCd("EMS_PIDS");
+            List<EquipmentVO> controllers = new ArrayList<EquipmentVO>();
+            List<EquipmentVO> lseCandidates = new ArrayList<EquipmentVO>();
+            for (EquipmentVO device : gatewayLiveService.devices(allPids)) {
+                String type = device.getEqpmntSeCd();
+                if (isPidsLse(type)) lseCandidates.add(device);
+                if ("HSE".equalsIgnoreCase(type) || "HSE서버".equals(type)) controllers.add(device);
+            }
+            result.put("lseCandidates", lseCandidates);
+            result.put("hseControllers", controllers);
         }
+        // One latest physically active alarm per device, including WEB thresholds and operator state.
+        Map<String,Object> faultArgs = new HashMap<String,Object>();
+        faultArgs.put("linkSysCd",searchVO.getLinkSysCd());
+        if(searchVO.getStnCd()!=null && !searchVO.getStnCd().trim().isEmpty()) faultArgs.put("stnCd",searchVO.getStnCd());
+        result.put("gatewayFaults",faultService.selectFacilityActive(faultArgs));
         if ("EMS_TX".equals(searchVO.getLinkSysCd())) {
             result.put("equipmentLinks", java.util.Collections.<kr.co.TRSolution.tnms.monitoring.vo.EquipmentLinkVO>emptyList());
         }
@@ -90,6 +101,49 @@ public class MonitoringServiceImpl implements MonitoringService {
         List<EquipmentVO> systems = gatewayLiveService.stationSystems(stnCd);
         applyEquipmentPriority(systems, loadStatusPriority());
         return systems;
+    }
+
+    private boolean hasFacilityMeta(String sys) {return Arrays.asList("EMS_PIDS","SCADA_SEC","PBX").contains(sys);}
+    private void attachFacilityMetadata(List<EquipmentVO> devices,int ems){
+        Map<String,Object> q=new HashMap<String,Object>();q.put("emsId",ems);
+        Map<String,Map<String,Object>> byId=new HashMap<String,Map<String,Object>>();
+        for(Map<String,Object> r:monitoringMapper.selectFacilityMetadata(q))byId.put((String)r.get("deviceId"),r);
+        for(EquipmentVO e:devices){Map<String,Object> r=byId.get(e.getGatewayDeviceId());if(r==null)continue;
+            e.setLocationKind((String)r.get("locationKind"));e.setTrackSection((String)r.get("trackSection"));e.setAccessZone((String)r.get("accessZone"));e.setPbxKind((String)r.get("pbxKind"));
+            e.setPidsCctvLink((String)r.get("pidsCctvLink"));e.setPidsClockLink((String)r.get("pidsClockLink"));e.setPidsFireLink((String)r.get("pidsFireLink"));e.setPidsTrainLink((String)r.get("pidsTrainLink"));
+        }
+    }
+    private boolean isPidsLse(String type) {
+        return "LSE".equalsIgnoreCase(type) || "LSE서버".equals(type);
+    }
+
+    // Only facility reads use these tables; dashboard and raw gateway projections remain untouched.
+    private void attachPidsMetadata(List<EquipmentVO> devices, int ems) {
+        Map<String,Object> query=new HashMap<String,Object>(); query.put("emsId",ems);
+        Map<String,Map<String,Object>> meta=new HashMap<String,Map<String,Object>>();
+        for(Map<String,Object> row:monitoringMapper.selectPidsMetadata(query)) meta.put(String.valueOf(row.get("deviceId")),row);
+        Map<String,List<Map<String,Object>>> links=new HashMap<String,List<Map<String,Object>>>();
+        for(Map<String,Object> row:monitoringMapper.selectPidsLinks(query)) {
+            String key=String.valueOf(row.get("deviceId"));
+            if(!links.containsKey(key))links.put(key,new ArrayList<Map<String,Object>>());
+            links.get(key).add(row);
+        }
+        for(EquipmentVO device:devices) {
+            Map<String,Object> row=meta.get(device.getGatewayDeviceId());
+            if(row!=null){device.setPidsArea((String)row.get("pidsArea"));device.setPidsDeviceNo((String)row.get("pidsDeviceNo"));}
+            List<Map<String,Object>> related=links.get(device.getGatewayDeviceId());
+            List<String> ids=new ArrayList<String>(), names=new ArrayList<String>();
+            if(related!=null)for(Map<String,Object> link:related){ids.add(String.valueOf(link.get("lseId")));names.add(String.valueOf(link.get("lseName")));}
+            device.setPidsLseIds(ids.toArray(new String[ids.size()]));device.setLseEqpmntNms(String.join(", ",names));
+        }
+    }
+
+    @Override
+    public EquipmentVO selectFacilityEquipment(int ems, String key) {
+        EquipmentVO device=gatewayLiveService.device(ems,key);
+        if("EMS_PIDS".equals(device.getLinkSysCd()))attachPidsMetadata(java.util.Collections.singletonList(device),ems);
+        if(hasFacilityMeta(device.getLinkSysCd()))attachFacilityMetadata(java.util.Collections.singletonList(device),ems);
+        return device;
     }
 
     @Override
@@ -136,6 +190,40 @@ public class MonitoringServiceImpl implements MonitoringService {
         } else {
             monitoringMapper.insertGatewayDevice(vo);
         }
+        if ("EMS_PIDS".equals(vo.getLinkSysCd()) && vo.getPidsArea()!=null) {
+            String area=vo.getPidsArea();
+            if(!Arrays.asList("", "PLATFORM", "LOBBY").contains(area))throw new IllegalArgumentException("표시장치 구분이 올바르지 않습니다.");
+            String no=vo.getPidsDeviceNo();
+            if(no!=null && no.length()>50)throw new IllegalArgumentException("장비번호는 50자 이하입니다.");
+            if(("PLATFORM".equals(area)||"LOBBY".equals(area)) && (isPidsLse(vo.getEqpmntSeCd())||"HSE서버".equals(vo.getEqpmntSeCd())||"HSE".equalsIgnoreCase(vo.getEqpmntSeCd())))
+                throw new IllegalArgumentException("HSE/LSE 서버는 표시장치로 분류할 수 없습니다.");
+            Map<String,Object> ref=snmpKey(ems,key);
+            monitoringMapper.savePidsMetadata(vo);
+            monitoringMapper.deletePidsLinks(ref);
+            Set<String> distinct=new HashSet<String>();
+            if(vo.getPidsLseIds()!=null)for(String lse:vo.getPidsLseIds()){
+                if(blank(lse)||!distinct.add(lse))continue;
+                if(lse.equals(key))throw new IllegalArgumentException("자기 자신을 연결 LSE로 지정할 수 없습니다.");
+                ref.put("lseId",lse);
+                if(monitoringMapper.countPidsLse(ref)!=1)throw new IllegalArgumentException("등록된 LSE 서버만 연결할 수 있습니다.");
+                monitoringMapper.insertPidsLink(ref);
+            }
+        }
+        String sys=vo.getLinkSysCd();
+        // Old clients do not submit the manual fields: preserve previously saved metadata.
+        boolean saveMeta=("SCADA_SEC".equals(sys)&&vo.getLocationKind()!=null)||("PBX".equals(sys)&&vo.getPbxKind()!=null)||("EMS_PIDS".equals(sys)&&vo.getPidsCctvLink()!=null);
+        if(saveMeta){
+            if("SCADA_SEC".equals(sys)){
+                if(!Arrays.asList("","STATION","TRACK").contains(vo.getLocationKind()))throw new IllegalArgumentException("위치 유형을 확인해 주세요.");
+                if("TRACK".equals(vo.getLocationKind())&&blank(vo.getTrackSection()))throw new IllegalArgumentException("선로구간을 입력해 주세요.");
+                if(!"TRACK".equals(vo.getLocationKind()))vo.setTrackSection(null);
+            }else{vo.setLocationKind(null);vo.setTrackSection(null);vo.setAccessZone(null);}
+            if("PBX".equals(sys)){if(!Arrays.asList("","EXCHANGE","CONTROL").contains(vo.getPbxKind()))throw new IllegalArgumentException("설비 구분을 확인해 주세요.");}
+            else vo.setPbxKind(null);
+            if(!"EMS_PIDS".equals(sys)){vo.setPidsCctvLink(null);vo.setPidsClockLink(null);vo.setPidsFireLink(null);vo.setPidsTrainLink(null);}
+            for(String v:new String[]{vo.getTrackSection(),vo.getAccessZone(),vo.getPidsCctvLink(),vo.getPidsClockLink(),vo.getPidsFireLink(),vo.getPidsTrainLink()})if(v!=null&&v.length()>200)throw new IllegalArgumentException("부가정보는 200자 이하로 입력해 주세요.");
+            monitoringMapper.saveFacilityMetadata(vo);
+        }
         if (transmission) {
             Map<String,Object> ref=snmpKey(ems,key);
             if (vo.getDeviceCheck()==10) monitoringMapper.deleteSnmpConfig(ref);
@@ -162,6 +250,12 @@ public class MonitoringServiceImpl implements MonitoringService {
         Map<String,Object> q=new HashMap<String,Object>();q.put("emsId",ems);q.put("deviceId",key);
         // SNMP 설정 먼저 삭제; 장비 기본정보 삭제 실패 시 함께 ROLLBACK된다.
         monitoringMapper.deleteSnmpConfig(q);
+        if(hasFacilityMeta(sys))monitoringMapper.deleteFacilityMetadata(q);
+        if("EMS_PIDS".equals(sys)){
+            monitoringMapper.deletePidsLinks(q);
+            monitoringMapper.deletePidsTargetLinks(q);
+            monitoringMapper.deletePidsMetadata(q);
+        }
         if (monitoringMapper.deleteGatewayDevice(q)!=1) throw new IllegalArgumentException("장비가 없거나 이미 삭제되었습니다.");
     }
 

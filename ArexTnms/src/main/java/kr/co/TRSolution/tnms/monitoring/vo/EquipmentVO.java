@@ -77,6 +77,27 @@ public class EquipmentVO extends MonitoringBaseVO {
     private String lseEqpmntSnsCsv;
     private String lseEqpmntNms;
 
+    // WEB-only PIDS metadata (never inferred from gateway device identifiers).
+    private String pidsArea;
+    private String pidsDeviceNo;
+    private String[] pidsLseIds;
+    public String getPidsArea() { return pidsArea; }
+    public void setPidsArea(String v) { pidsArea=v; }
+    public String getPidsDeviceNo() { return pidsDeviceNo; }
+    public void setPidsDeviceNo(String v) { pidsDeviceNo=v; }
+    public String[] getPidsLseIds() { return pidsLseIds; }
+    public void setPidsLseIds(String[] v) { pidsLseIds=v; }
+    private String locationKind, trackSection, accessZone, pbxKind, pidsCctvLink, pidsClockLink, pidsFireLink, pidsTrainLink;
+    public String getLocationKind(){return locationKind;} public void setLocationKind(String v){locationKind=v;}
+    public String getTrackSection(){return trackSection;} public void setTrackSection(String v){trackSection=v;}
+    public String getAccessZone(){return accessZone;} public void setAccessZone(String v){accessZone=v;}
+    public String getPbxKind(){return pbxKind;} public void setPbxKind(String v){pbxKind=v;}
+    public String getPidsCctvLink(){return pidsCctvLink;} public void setPidsCctvLink(String v){pidsCctvLink=v;}
+    public String getPidsClockLink(){return pidsClockLink;} public void setPidsClockLink(String v){pidsClockLink=v;}
+    public String getPidsFireLink(){return pidsFireLink;} public void setPidsFireLink(String v){pidsFireLink=v;}
+    public String getPidsTrainLink(){return pidsTrainLink;} public void setPidsTrainLink(String v){pidsTrainLink=v;}
+
+
     public Long getEqpmntSn() { return eqpmntSn; }
     public void setEqpmntSn(Long eqpmntSn) { this.eqpmntSn = eqpmntSn; }
     public String getEqpmntMngNo() { return eqpmntMngNo; }

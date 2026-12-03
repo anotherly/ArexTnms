@@ -1,0 +1,151 @@
+/* Figma 3_1, 3_2, 3_3. Loaded ONLY by realtime/history/exceptions JSP.
+   Never override .detail-pair, .modal-panel or shared form styles outside this page scope. */
+body.fault-stage3 .content{padding:14px 18px 24px}
+body.fault-stage3:is(.fault-stage3-realtime,.fault-stage3-history) .heading{min-height:0;margin:0 0 6px;justify-content:flex-end}
+body.fault-stage3:is(.fault-stage3-realtime,.fault-stage3-history) .heading>div:first-child{display:none}
+body.fault-stage3-history .heading:has(.page-actions:empty){display:none}
+body.fault-stage3 .mgmt-page{gap:10px}
+body.fault-stage3 :is(.fault-realtime-page,.fault-history-page) .mgmt-summary{gap:8px}
+body.fault-stage3 :is(.fault-realtime-page,.fault-history-page) .mgmt-stat{min-width:0;min-height:88px;padding:12px 16px;overflow:hidden;border-radius:6px}
+body.fault-stage3 :is(.fault-realtime-page,.fault-history-page) .mgmt-stat:before{left:auto;top:50%;right:10px;bottom:auto;width:58px;height:58px;transform:translateY(-50%);border-radius:50%;background:#f0f5fb;box-shadow:inset 0 0 0 10px #f7f9fc;pointer-events:none}
+body.fault-stage3 :is(.fault-realtime-page,.fault-history-page) .mgmt-stat:first-child{border-color:#80aaff}
+body.fault-stage3 :is(.fault-realtime-page,.fault-history-page) .mgmt-stat :is(.label,strong,small){position:relative;z-index:1}
+body.fault-stage3 :is(.fault-realtime-page,.fault-history-page) .mgmt-stat .label{font-size:12px;font-weight:700;color:#1769df}
+body.fault-stage3 .mgmt-stat.bad :is(.label,strong){color:#e53a46}
+body.fault-stage3 .mgmt-stat.fault-grade-high :is(.label,strong){color:#ec6c38}
+body.fault-stage3 .mgmt-stat.warn :is(.label,strong){color:#ce9017}
+body.fault-stage3 .mgmt-stat.fault-grade-warning :is(.label,strong){color:#7661d7}
+body.fault-stage3 .mgmt-stat.fault-grade-info :is(.label,strong){color:#397db9}
+body.fault-stage3 .mgmt-stat.good :is(.label,strong){color:#16865e}
+body.fault-stage3 .fault-stage3-list-head{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-bottom:4px}
+body.fault-stage3 .fault-stage3-list-head h3{font-size:14px;margin:0;flex:0 0 auto;color:#203954}
+body.fault-stage3 .fault-stage3-list-head .mgmt-filter{display:flex;justify-content:flex-end;align-items:center;flex:1 1 700px;min-width:0;margin:0;padding:0;border:0;background:transparent;gap:8px}
+body.fault-stage3 .fault-stage3-list-head .mgmt-filter .input{flex:0 1 auto;min-width:96px;max-width:100%;height:35px}
+body.fault-stage3 .fault-stage3-list-head .mgmt-filter .input.wide{flex:1 1 155px;min-width:120px}
+body.fault-stage3 .fault-stage3-list-meta{display:flex;justify-content:space-between;color:#647990;font-size:11px;margin:5px 0 8px}
+body.fault-stage3 :is(.fault-realtime-page,.fault-history-page) .mgmt-table-wrap{max-width:100%;overflow:auto}
+body.fault-stage3 :is(.fault-realtime-page,.fault-history-page) .mgmt-card{min-width:0}
+body.fault-stage3 :is(.fault-bottom-toolbar,.fault-stage3-list-footer){display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+body.fault-stage3 :is(.fault-bottom-toolbar,.fault-stage3-list-footer) .mgmt-pager{margin:0 0 0 auto;flex-wrap:wrap}
+body.fault-stage3 .fault-row-actions{display:flex;gap:5px;justify-content:center;flex-wrap:nowrap}
+body.fault-stage3 .fault-row-actions .btn{min-width:36px}
+/* Independent modal rules, explicit stretching to prevent the previous shrink regression. */
+body.fault-stage3 .modal-panel:has(:is(.fault-stage3-dialog,.history-detail-modal,.history-edit-modal,.history-complete-modal,.fault-action-modal,.exception-group-modal,.exception-schedule-modal,.exception-detail-modal,.exception-delete-modal,.exception-schedule-delete)){box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;border-radius:9px}
+body.fault-stage3 .modal-panel:has(.history-detail-modal){width:min(1200px,95vw)}
+body.fault-stage3 .modal-panel:has(.history-edit-modal){width:min(1180px,95vw)}
+body.fault-stage3 .modal-panel:has(.history-complete-modal){width:min(920px,95vw)}
+body.fault-stage3 .modal-panel:has(.fault-stage3-dialog){width:min(1020px,95vw)}
+body.fault-stage3 .modal-panel:has(.fault-action-modal){width:min(720px,94vw)}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-detail-modal,.history-edit-modal,.history-complete-modal,.fault-action-modal) .mgmt-modal-title{position:relative;padding:0 32px 13px 0;margin-bottom:12px;border-bottom:1px solid #e2e9f1;text-align:left}
+body.fault-stage3 .fault-stage3-close{position:absolute;right:0;top:0;border:0;background:transparent;color:#657b96;cursor:pointer;font-size:23px;line-height:1;width:28px;height:28px}
+body.fault-stage3 .fault-section-title{font-size:13px;margin:15px 0 9px;text-align:left}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-edit-modal,.history-complete-modal) .mgmt-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:9px 16px}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-edit-modal,.history-complete-modal) .mgmt-field{display:flex;flex-direction:column;align-items:stretch;min-width:0;width:100%;text-align:left}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-edit-modal,.history-complete-modal) .mgmt-field.full{grid-column:1/-1}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-edit-modal,.history-complete-modal) .mgmt-field label{font-size:11px;font-weight:650;color:#425c77;margin-bottom:5px}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-edit-modal,.history-complete-modal) .mgmt-field :is(.mgmt-readonly,.input,textarea){width:100%;min-width:0;box-sizing:border-box;text-align:left;min-height:35px;overflow-wrap:anywhere;align-self:stretch}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-edit-modal,.history-complete-modal) .mgmt-readonly{display:block;background:#f3f6fa;white-space:pre-wrap}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-edit-modal,.history-complete-modal) .mgmt-field textarea{min-height:62px;height:62px;resize:vertical}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-detail-modal,.history-edit-modal,.history-complete-modal,.fault-action-modal) .mgmt-modal-actions{position:static;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:16px 0 0;padding:12px 0 0;border-top:1px solid #e2e9f1;background:#fff}
+body.fault-stage3 :is(.fault-stage3-dialog,.history-detail-modal,.history-edit-modal,.history-complete-modal,.fault-action-modal) .mgmt-modal-actions .btn{min-width:85px;min-height:34px}
+body.fault-stage3 .fault-operating-card{min-width:0;overflow-wrap:anywhere}
+body.fault-stage3 .fault-selected-list{max-height:200px;overflow:auto}
+body.fault-stage3 .fault-selected-row{overflow-wrap:anywhere}
+/* 3_2_2 five-column basic information, two-column action form. */
+body.fault-stage3 .history-edit-basic{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 14px;border:0}
+body.fault-stage3 .history-edit-basic>div{padding:0;min-height:0;background:transparent;border:0;min-width:0}
+body.fault-stage3 .history-edit-basic>div.wide{grid-column:auto}
+body.fault-stage3 .history-edit-basic>div>label{font-size:11px;margin-bottom:5px;color:#425c77}
+body.fault-stage3 .history-edit-basic>div>span{display:block;box-sizing:border-box;width:100%;min-height:36px;padding:8px;border:1px solid #e0e6ee;border-radius:5px;background:#f3f6fa;overflow-wrap:anywhere;font-size:11px}
+body.fault-stage3 .history-edit-basic>div>select{min-height:36px}
+body.fault-stage3 .history-edit-modal .history-action-form{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.fault-stage3 .history-edit-modal .history-action-form>.mgmt-field{grid-column:span 2}
+body.fault-stage3 .history-edit-modal .history-action-form>.history-compact{grid-column:span 1;order:1}
+/* 3_2_3 flat read-only summary and timeline/selected action split. */
+body.fault-stage3 .history-basic-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 14px;gap:4px 22px;background:#f3f6fa;border:1px solid #dce5ee;border-radius:6px}
+body.fault-stage3 .history-basic-grid>div{display:grid;grid-template-columns:minmax(72px,26%) minmax(0,1fr);align-items:start;gap:8px;min-width:0;min-height:21px;background:transparent;border:0;padding:3px 0}
+body.fault-stage3 .history-basic-grid>div>span{margin:0;font-size:11px;color:#72869b}
+body.fault-stage3 .history-basic-grid>div>b{min-width:0;font-size:11px;overflow-wrap:anywhere;white-space:normal}
+body.fault-stage3 .history-detail-split{grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:24px;align-items:stretch}
+body.fault-stage3 .history-detail-split>div{min-width:0;display:flex;flex-direction:column}
+body.fault-stage3 .history-detail-split .mgmt-table-wrap{overflow:auto;max-width:100%;min-height:116px}
+body.fault-stage3 .history-timeline{align-content:start;min-height:110px}
+body.fault-stage3 .history-timeline-item{border:0;background:transparent;border-radius:4px;padding:9px 8px;text-align:left;overflow-wrap:anywhere}
+body.fault-stage3 .history-timeline-item.action:hover{background:#edf4ff}
+body.fault-stage3 .history-timeline-item b,body.fault-stage3 .history-timeline-item p{font-size:11px}
+body.fault-stage3 .history-timeline-item span{font-size:10px;float:none;display:block;margin-top:3px}
+body.fault-stage3 .history-memo-section{margin-top:auto;padding-top:24px}
+body.fault-stage3 .history-action-empty{display:grid;align-content:center;text-align:center;gap:6px;min-height:145px;background:#f3f6fa;border:1px solid #dce5ee;border-radius:6px;color:#74879d;font-size:11px;padding:14px}
+body.fault-stage3 .history-action-detail-grid{background:#f3f6fa}
+body.fault-stage3 .history-action-detail-grid>div{min-width:0;overflow-wrap:anywhere}
+/* 3_3 exception layout and modals. No shared layout edits. */
+body.fault-stage3-exceptions .exception-layout{grid-template-columns:minmax(205px,23%) minmax(0,1fr);align-items:stretch;gap:12px}
+body.fault-stage3-exceptions :is(.exception-group-card,.exception-schedule-card){min-width:0;min-height:540px}
+body.fault-stage3-exceptions .exception-group-card{display:flex;flex-direction:column}
+body.fault-stage3-exceptions .exception-group-list{flex:1;min-width:0;max-height:440px;overflow:auto;align-content:start;gap:4px}
+body.fault-stage3-exceptions .exception-group-row{height:auto;min-height:40px;border-color:transparent;border-radius:4px;text-align:left;gap:8px;padding:8px 12px}
+body.fault-stage3-exceptions .exception-group-row b{overflow-wrap:anywhere;min-width:0}
+body.fault-stage3-exceptions .exception-group-row span{white-space:nowrap}
+body.fault-stage3-exceptions .exception-group-actions{position:static;display:flex;flex-wrap:wrap;margin-top:16px;gap:6px}
+body.fault-stage3-exceptions .exception-group-foot{position:static;margin-top:9px}
+body.fault-stage3-exceptions .exception-schedule-filter{flex-wrap:wrap;border:0;background:transparent;padding:0}
+body.fault-stage3-exceptions .exception-schedule-filter .input{min-width:0;max-width:100%}
+body.fault-stage3-exceptions .exception-schedule-card .mgmt-table-wrap{max-width:100%;overflow:auto}
+body.fault-stage3-exceptions .modal-panel:has(.exception-schedule-modal){width:min(900px,94vw)}
+body.fault-stage3-exceptions .exception-date-grid{grid-template-columns:1fr;gap:11px}
+body.fault-stage3-exceptions .exception-repeat-grid{grid-template-columns:minmax(110px,180px) minmax(0,1fr)}
+body.fault-stage3-exceptions .exception-datetime-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+body.fault-stage3-exceptions .exception-datetime-row .input{min-width:0;max-width:100%;width:auto}
+body.fault-stage3-exceptions .exception-group-select{max-width:100%;width:min(340px,100%);box-sizing:border-box}
+body.fault-stage3-exceptions .exception-basic-grid>label,body.fault-stage3-exceptions .exception-repeat-grid>label,body.fault-stage3-exceptions .exception-picker-grid>div{min-width:0}
+body.fault-stage3-exceptions .exception-basic-grid .input{width:100%;box-sizing:border-box}
+body.fault-stage3-exceptions .exception-equip-filter{grid-template-columns:minmax(100px,1fr) minmax(100px,1fr) minmax(120px,1.5fr) auto}
+body.fault-stage3-exceptions .exception-equip-filter .input{min-width:0;width:100%}
+body.fault-stage3-exceptions .exception-picker-grid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+body.fault-stage3-exceptions .exception-picked-box{display:flex;flex-direction:column;min-width:0}
+body.fault-stage3-exceptions #pickedList{flex:1;min-height:0;overflow:auto}
+body.fault-stage3-exceptions .exception-picked-row b{overflow-wrap:anywhere}
+body.fault-stage3-exceptions :is(.exception-picker-head,.exception-step-title,.exception-modal-footer,.weekday-list){flex-wrap:wrap;height:auto;min-height:36px}
+body.fault-stage3-exceptions .exception-detail-grid{grid-template-columns:minmax(80px,20%) minmax(0,1fr) minmax(80px,20%) minmax(0,1fr)}
+body.fault-stage3-exceptions .exception-detail-grid>b{min-width:0;overflow-wrap:anywhere}
+body.fault-stage3-exceptions :is(.exception-modal-actions,.exception-delete-actions){flex-wrap:wrap}
+body.fault-stage3-exceptions .exception-modal-footer{position:static;gap:12px}
+@media(max-width:1050px){body.fault-stage3 .history-edit-basic{grid-template-columns:repeat(3,minmax(0,1fr))}body.fault-stage3 .history-detail-split{grid-template-columns:1fr;gap:10px}body.fault-stage3-exceptions .exception-layout{grid-template-columns:1fr}body.fault-stage3-exceptions .exception-group-card{min-height:0}body.fault-stage3-exceptions .exception-group-list{max-height:250px}body.fault-stage3-exceptions .exception-picker-grid{grid-template-columns:1fr}}
+@media(max-width:680px){body.fault-stage3 .history-basic-grid,body.fault-stage3 .history-edit-basic,body.fault-stage3 :is(.fault-stage3-dialog,.history-edit-modal,.history-complete-modal) .mgmt-form{grid-template-columns:1fr}body.fault-stage3 .history-edit-modal .history-action-form>.mgmt-field{grid-column:1/-1}body.fault-stage3 .fault-operating-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.fault-stage3-exceptions :is(.exception-basic-grid,.exception-repeat-grid,.exception-equip-filter){grid-template-columns:1fr}body.fault-stage3-exceptions .exception-detail-grid{grid-template-columns:minmax(70px,30%) minmax(0,1fr)}body.fault-stage3-exceptions :is(.exception-group-modal,.exception-schedule-modal,.exception-detail-modal,.exception-delete-modal,.exception-schedule-delete){padding-left:16px;padding-right:16px}body.fault-stage3-exceptions .exception-modal-title{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}}
+
+/* Keep management buttons and checkboxes at their content widths; allocate remaining
+   width to names, content and dates. At narrow viewports the table scrolls, not the page. */
+body.fault-stage3 .fault-realtime-table{min-width:1530px;table-layout:fixed}
+body.fault-stage3 .history-table{min-width:1400px;table-layout:fixed}
+body.fault-stage3 :is(.fault-realtime-table,.history-table) th:first-child{width:40px}
+body.fault-stage3 :is(.fault-realtime-table,.history-table) th:nth-child(2){width:44px}
+body.fault-stage3 :is(.fault-realtime-table,.history-table) th:nth-child(3){width:66px}
+body.fault-stage3 .fault-realtime-table th:nth-child(4){width:115px}
+body.fault-stage3 .fault-realtime-table th:nth-child(5){width:84px}
+body.fault-stage3 .fault-realtime-table th:nth-child(6){width:125px}
+body.fault-stage3 .fault-realtime-table th:nth-child(7){width:100px}
+body.fault-stage3 .fault-realtime-table th:nth-child(8){width:80px}
+body.fault-stage3 .fault-realtime-table th:nth-child(9){width:100px}
+body.fault-stage3 .fault-realtime-table th:nth-child(10){width:85px}
+body.fault-stage3 .fault-realtime-table th:nth-child(12){width:126px}
+body.fault-stage3 .fault-realtime-table th:nth-child(13){width:85px}
+body.fault-stage3 .fault-realtime-table th:nth-child(14){width:80px}
+body.fault-stage3 .fault-realtime-table th:last-child{width:132px}
+body.fault-stage3 .history-table th:nth-child(4){width:90px}
+body.fault-stage3 .history-table th:nth-child(5){width:125px}
+body.fault-stage3 .history-table th:nth-child(6){width:95px}
+body.fault-stage3 .history-table th:nth-child(7){width:150px}
+body.fault-stage3 .history-table th:nth-child(8){width:110px}
+body.fault-stage3 .history-table th:nth-child(10),body.fault-stage3 .history-table th:nth-child(11){width:135px}
+body.fault-stage3 .history-table th:nth-child(12){width:94px}
+body.fault-stage3 .history-table th:last-child{width:100px}
+body.fault-stage3 .history-basic-grid>div>b .mgmt-badge{display:inline-flex;margin:0;width:auto;max-width:100%;align-items:center}
+body.fault-stage3-exceptions .exception-delete-actions .btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Realtime action history is text, not the 10px-dot selection list. */
+body.fault-stage3-realtime .fault-action-history{display:block;max-height:230px;overflow:auto;border:1px solid #dce5ef;border-radius:6px;background:#f4f8fc}
+body.fault-stage3-realtime .fault-action-history-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:start;gap:10px 16px;padding:12px 14px;border-bottom:1px solid #e1e8f0;text-align:left}
+body.fault-stage3-realtime .fault-action-history-row:last-child{border-bottom:0}
+body.fault-stage3-realtime .fault-action-history-row>b,body.fault-stage3-realtime .fault-action-history-row>span{display:block;width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.5;font-size:12px;color:#31475f}
+body.fault-stage3-realtime .fault-action-history-row>span{color:#50677f}
+@media(max-width:760px){body.fault-stage3-realtime .fault-action-history-row{grid-template-columns:1fr;gap:5px}}

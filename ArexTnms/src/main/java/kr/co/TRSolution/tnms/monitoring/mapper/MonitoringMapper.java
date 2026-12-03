@@ -16,6 +16,17 @@ public interface MonitoringMapper {
     /** 장비의 SNMP 접속정보 삭제. @param params emsId/deviceId @return 삭제 행수 */
     int deleteSnmpConfig(Map<String,Object> params);
     int deleteGatewayDevice(Map<String,Object> params);
+    List<Map<String,Object>> selectPidsMetadata(Map<String,Object> params);
+    List<Map<String,Object>> selectPidsLinks(Map<String,Object> params);
+    int savePidsMetadata(kr.co.TRSolution.tnms.monitoring.vo.EquipmentVO vo);
+    int deletePidsLinks(Map<String,Object> params);
+    int insertPidsLink(Map<String,Object> params);
+    int deletePidsMetadata(Map<String,Object> params);
+    int deletePidsTargetLinks(Map<String,Object> params);
+    int countPidsLse(Map<String,Object> params);
+    List<Map<String,Object>> selectFacilityMetadata(Map<String,Object> params);
+    int saveFacilityMetadata(kr.co.TRSolution.tnms.monitoring.vo.EquipmentVO vo);
+    int deleteFacilityMetadata(Map<String,Object> params);
     int countGatewayDevice(Map<String,Object> params);
     List<Map<String,Object>> selectEquipmentClassifications(String linkSysCd);
 }

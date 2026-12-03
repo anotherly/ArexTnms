@@ -1,0 +1,44 @@
+/* PIDS-only dialog, Figma layout. Existing facility and dashboard styles untouched. */
+.modal-panel.pids-display-modal{box-sizing:border-box;width:min(760px,94vw);max-width:94vw;max-height:94vh;overflow-y:auto;padding:25px 32px 28px;border-radius:16px;background:#fff;color:#173351}
+.pids-display-modal .pids-display-head{display:flex;justify-content:space-between;align-items:flex-start;position:relative;margin:0 0 17px;padding:0;border:0}
+.pids-display-modal .pids-display-head h2{font-size:23px;line-height:1.3;margin:0 0 5px;font-weight:750;color:#173351}
+.pids-display-modal .pids-display-head p{font-size:12px;margin:0;color:#8090a3;line-height:1.5}
+.pids-display-modal .modal-close{position:static;font-size:23px;color:#456079;line-height:1;padding:0 2px;background:none;border:0}
+.pids-display-modal .pids-display-tabs{display:flex;align-items:center;gap:6px;margin:0 0 15px;flex-wrap:wrap}
+.pids-display-modal .pids-display-tabs button{width:168px;height:39px;border:1px solid #d9e3ef;border-radius:5px;background:#fff;color:#284867;font-size:13px;font-weight:700;cursor:pointer}
+.pids-display-modal .pids-display-tabs button.active{background:#1466e5;border-color:#1466e5;color:#fff}
+.pids-display-modal .pids-display-tabs small{margin-left:10px;color:#8190a4;font-size:11px}
+.pids-display-modal .pids-display-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 24px;align-items:start}
+.pids-display-modal .planner-form-field{min-width:0;margin:0;display:flex;flex-direction:column;gap:7px}
+.pids-display-modal .planner-form-field.span-2{grid-column:1/-1}
+.pids-display-modal .planner-form-field>label{font-size:13px;font-weight:650;color:#36536e;margin:0;display:flex;align-items:center;gap:4px;line-height:1.3}
+.pids-display-modal .planner-form-field>label em{color:#e64e55;font-style:normal}
+.pids-display-modal .planner-form-field>label small{margin-left:auto;font-size:11px;font-weight:400;color:#8190a4}
+.pids-display-modal .form-control{box-sizing:border-box;width:100%;min-height:40px;height:40px;padding:9px 12px;border:1px solid #dfe6ef;border-radius:6px;background:#fff;color:#193653;font-size:13px;line-height:1.4}
+.pids-display-modal .form-control[readonly]{background:#f0f5fa;color:#28415b}
+.pids-display-modal .form-control::placeholder{color:#95a2b1}
+.pids-display-modal textarea.form-control{height:76px;resize:vertical}
+.pids-display-modal .pids-lse-picker{position:relative;min-width:0}
+.pids-display-modal .pids-lse-trigger{display:flex;width:100%;min-height:40px;align-items:center;justify-content:space-between;gap:5px;padding:5px 8px;border:1px solid #dfe6ef;border-radius:6px;background:white;color:#284867;cursor:pointer;font-size:13px}
+.pids-display-modal .pids-lse-trigger[aria-expanded=true]{border-color:#4285eb;box-shadow:0 0 0 1px #4285eb}
+.pids-display-modal .pids-lse-chips{display:flex;gap:4px;flex-wrap:wrap;min-width:0;text-align:left}
+.pids-display-modal .pids-lse-chip{display:inline-block;max-width:100%;overflow-wrap:anywhere;border-radius:14px;background:#edf4ff;border:1px solid #dae7fa;padding:3px 7px;color:#2462b5;font-size:11px}
+.pids-display-modal .pids-lse-placeholder{color:#95a2b1;padding:2px 4px}
+.pids-display-modal .pids-lse-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:166px;overflow:auto;z-index:20;background:white;border:1px solid #d8e4f0;border-radius:6px;padding:6px;box-shadow:0 8px 20px #203b6220}
+.pids-display-modal .pids-lse-dropdown[hidden]{display:none!important}
+.pids-display-modal .pids-lse-option{display:flex;align-items:flex-start;gap:8px;padding:7px 6px;cursor:pointer;color:#26415e;font-size:12px}
+.pids-display-modal .pids-lse-option:hover{background:#f2f6fd}
+.pids-display-modal .pids-lse-option input{flex:none;width:15px;height:15px;margin:1px 0;accent-color:#1767e8}
+.pids-display-modal .pids-lse-option small{display:block;color:#8797aa;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.pids-display-modal .pids-lse-warning{color:#ad5a16;font-size:11px}
+.pids-display-modal .pids-display-extra{margin-top:13px;color:#506b88;border:1px solid #e4ebf3;border-radius:6px;padding:8px 12px;font-size:12px}
+.pids-display-modal .pids-display-extra summary{cursor:pointer;font-weight:650}
+.pids-display-modal .pids-display-extra .pids-display-grid{margin:13px 0}
+.pids-display-modal .pids-display-notice{margin-top:18px;padding:12px 16px;background:#f3f7fd;border:1px solid #dbe6f7;border-radius:6px}
+.pids-display-modal .pids-display-notice strong{color:#1767d9;font-size:13px}
+.pids-display-modal .pids-display-notice p{margin:5px 0 0;font-size:11px;color:#7890a8;line-height:1.65}
+.pids-display-modal .pids-display-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #e7edf4;padding-top:13px;margin-top:17px}
+.pids-display-modal .pids-display-actions>div{display:flex;gap:10px;margin-left:auto}
+.pids-display-modal .pids-display-actions .btn{min-width:75px;min-height:38px;font-size:13px;border-radius:5px}
+.pids-display-modal .pids-display-actions .pids-delete{color:#d64545;border:1px solid #e88b8b;background:#fff}
+@media(max-width:600px){.modal-panel.pids-display-modal{padding:18px}.pids-display-modal .pids-display-grid{grid-template-columns:minmax(0,1fr);gap:12px}.pids-display-modal .pids-display-tabs button{width:auto;flex:1;min-width:100px}.pids-display-modal .pids-display-tabs small{width:100%;margin:0}}

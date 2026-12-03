@@ -120,8 +120,8 @@
     <if test="offset != null and pageSize != null">LIMIT #{pageSize} OFFSET #{offset}</if>
   </select>
   <select id="selectPerformanceTrend" parameterType="map" resultType="map">
-    SELECT DATE_FORMAT(R.reg_dt,'%Y-%m-%d %H:00') AS timeLabel,
-           ROUND(AVG(R.cpu_usage),2) AS cpuVl,ROUND(AVG(R.memory_usage),2) AS mmryVl,ROUND(AVG(R.disk_usage),2) AS diskVl
+    SELECT <choose><when test="timeUnit == 'DAY'">DATE_FORMAT(R.reg_dt,'%Y-%m-%d')</when><otherwise>DATE_FORMAT(R.reg_dt,'%Y-%m-%d %H:00')</otherwise></choose> AS timeLabel,
+           <choose><when test="aggregate == 'MAX'">MAX(R.cpu_usage) AS cpuVl,MAX(R.memory_usage) AS mmryVl,MAX(R.disk_usage) AS diskVl</when><otherwise>ROUND(AVG(R.cpu_usage),2) AS cpuVl,ROUND(AVG(R.memory_usage),2) AS mmryVl,ROUND(AVG(R.disk_usage),2) AS diskVl</otherwise></choose>
     FROM raw_usage_log R
     JOIN com_device_info D ON D.ems_id=R.ems_id AND D.device_id=R.device_id AND D.use_yn='Y'
     WHERE 1=1 <include refid="scope"/>
@@ -133,23 +133,44 @@
        <if test="deviceId != null and deviceId != ''">AND D.device_id=#{deviceId}</if>
        <if test="eqpmntSn != null and eqpmntSn != ''">AND SHA2(CONCAT(D.ems_id,':',D.device_id),256)=#{eqpmntSn}</if>
        <if test="emsId != null">AND D.ems_id=#{emsId}</if>
-    GROUP BY DATE_FORMAT(R.reg_dt,'%Y-%m-%d %H:00') ORDER BY MIN(R.reg_dt) LIMIT 240
+       <if test="keyword != null and keyword != ''">AND (D.device_nm LIKE CONCAT('%',#{keyword},'%') OR D.device_id LIKE CONCAT('%',#{keyword},'%') OR D.device_ip LIKE CONCAT('%',#{keyword},'%'))</if>
+    GROUP BY timeLabel ORDER BY MIN(R.reg_dt)
+  </select>
+  <select id="selectPerformancePeriodSummary" parameterType="map" resultType="map">
+    SELECT COUNT(*) AS sampleCount,COUNT(R.cpu_usage) AS cpuCount,COUNT(R.memory_usage) AS memoryCount,
+           ROUND(AVG(R.cpu_usage),2) AS cpuAvg,MAX(R.cpu_usage) AS cpuMax,
+           ROUND(AVG(R.memory_usage),2) AS memoryAvg,MAX(R.memory_usage) AS memoryMax
+    FROM raw_usage_log R
+    JOIN com_device_info D ON D.ems_id=R.ems_id AND D.device_id=R.device_id AND D.use_yn='Y'
+    WHERE 1=1 <include refid="scope"/>
+       <if test="linkSysCd != null and linkSysCd != ''">AND D.ems_id=((SELECT SM.ems_id FROM vw_tnms_system_map SM WHERE SM.link_sys_cd=#{linkSysCd}))</if>
+       <if test="stnCd != null and stnCd != ''">AND D.stn_cd=#{stnCd}</if>
+       <if test="startDt != null and startDt != ''">AND R.reg_dt &gt;= #{startDt}</if>
+       <if test="endDt != null and endDt != ''">AND R.reg_dt &lt;= #{endDt}</if>
+       <if test="startDt == null or startDt == ''">AND R.reg_dt &gt;= DATE_SUB(NOW(),INTERVAL 24 HOUR)</if>
+       <if test="deviceId != null and deviceId != ''">AND D.device_id=#{deviceId}</if>
+       <if test="eqpmntSn != null and eqpmntSn != ''">AND SHA2(CONCAT(D.ems_id,':',D.device_id),256)=#{eqpmntSn}</if>
+       <if test="emsId != null">AND D.ems_id=#{emsId}</if>
   </select>
   <select id="selectPerformanceTop5" parameterType="map" resultType="map">
     SELECT D.ems_id AS emsId,D.device_id AS gatewayDeviceId,
-           D.device_nm AS eqpmntNm,D.device_id AS eqpmntMngNo,
+           D.device_nm AS eqpmntNm,D.device_id AS eqpmntMngNo, S.STN_NM AS stnNm,
            CASE WHEN #{topIndicator}='MMRY_USGRT' THEN D.memory_usage WHEN #{topIndicator}='DISK_USGRT' THEN D.disk_usage ELSE D.cpu_usage END AS value,
            '%' AS unitNm,
            CASE WHEN D.usage_fresh_yn='Y' THEN 'NORMAL' ELSE 'UNKNOWN' END AS sttsCd,
            D.usage_dt AS clctDt,D.usage_fresh_yn AS usageFreshYn
-    FROM vw_tnms_device_performance D WHERE D.usage_fresh_yn='Y'
+    FROM vw_tnms_device_performance D LEFT JOIN com_stn_info S ON S.STN_CD=D.stn_cd WHERE D.usage_fresh_yn='Y'
        <include refid="scope"/><include refid="deviceFilters"/>
-    ORDER BY value DESC LIMIT 5
+    AND (CASE WHEN #{topIndicator}='MMRY_USGRT' THEN D.memory_usage WHEN #{topIndicator}='DISK_USGRT' THEN D.disk_usage ELSE D.cpu_usage END) IS NOT NULL
+    ORDER BY value DESC,D.ems_id,D.device_id LIMIT 5
   </select>
   <select id="selectIndicatorStates" parameterType="map" resultType="map">
     SELECT K.perfIdctCd,K.perfIdctNm,'%' AS unitNm,
-      MAX(CASE WHEN D.usage_fresh_yn='Y' THEN D.usage_dt END) AS lastClctDt,
-      CASE WHEN COALESCE(SUM(D.usage_fresh_yn='Y'),0) &gt; 0 THEN 'NORMAL'
+      COUNT(D.device_id) AS deviceCount,
+      COALESCE(SUM(D.usage_fresh_yn='Y'),0) AS freshCount,
+      COALESCE(SUM(D.usage_fresh_yn='Y' AND (CASE K.perfIdctCd WHEN 'CPU_USGRT' THEN D.cpu_usage WHEN 'MMRY_USGRT' THEN D.memory_usage ELSE D.disk_usage END) IS NOT NULL),0) AS metricCount,
+      MAX(CASE WHEN D.usage_fresh_yn='Y' AND (CASE K.perfIdctCd WHEN 'CPU_USGRT' THEN D.cpu_usage WHEN 'MMRY_USGRT' THEN D.memory_usage ELSE D.disk_usage END) IS NOT NULL THEN D.usage_dt END) AS lastClctDt,
+      CASE WHEN COALESCE(SUM(D.usage_fresh_yn='Y' AND (CASE K.perfIdctCd WHEN 'CPU_USGRT' THEN D.cpu_usage WHEN 'MMRY_USGRT' THEN D.memory_usage ELSE D.disk_usage END) IS NOT NULL),0) &gt; 0 THEN 'NORMAL'
            ELSE 'UNKNOWN' END AS sttsCd
     FROM (SELECT 'CPU_USGRT' AS perfIdctCd,'CPU' AS perfIdctNm
           UNION ALL SELECT 'MMRY_USGRT','MEMORY' UNION ALL SELECT 'DISK_USGRT','DISK') K
@@ -157,6 +178,7 @@
        <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
        <if test="linkSysCd != null and linkSysCd != ''">AND D.link_sys_cd=#{linkSysCd}</if>
        <if test="stnCd != null and stnCd != ''">AND D.stn_cd=#{stnCd}</if>
+       <if test="keyword != null and keyword != ''">AND (D.device_nm LIKE CONCAT('%',#{keyword},'%') OR D.device_id LIKE CONCAT('%',#{keyword},'%') OR D.device_ip LIKE CONCAT('%',#{keyword},'%'))</if>
     GROUP BY K.perfIdctCd,K.perfIdctNm
   </select>
   <sql id="faultFilters">
@@ -167,7 +189,7 @@
         WHEN '3' THEN 'LOW' WHEN '4' THEN 'WARNING' WHEN '5' THEN 'INFO' ELSE 'CLEAR' END=#{grade})</if>
     <if test="keyword != null and keyword != ''">
       AND (E.device_nm LIKE CONCAT('%',#{keyword},'%') OR D.device_id LIKE CONCAT('%',#{keyword},'%')
-           OR D.event_msg LIKE CONCAT('%',#{keyword},'%'))</if>
+           OR D.event_msg LIKE CONCAT('%',#{keyword},'%') OR CONCAT('GW-A-',D.event_seq) LIKE CONCAT('%',#{keyword},'%'))</if>
   </sql>
   <sql id="faultSelect">
     CONCAT('GW-A-',D.event_seq) AS dsbltyNo,D.event_seq AS eventSeq,
@@ -289,7 +311,8 @@
         AND COALESCE((SELECT F.PRCS_STTS_CD FROM web_fault_process_info F
           WHERE F.FAULT_KEY=CONCAT('GW-A-',D.event_seq)),'UNCONFIRMED')=#{prcsSttsCd}
       </if>
-    ORDER BY D.event_dt DESC,D.event_seq DESC LIMIT 1000
+    <if test="eventYn != null and eventYn != ''">AND D.event_yn=#{eventYn}</if>
+    ORDER BY D.event_dt DESC,D.event_seq DESC <choose><when test="facilityRecent == true">LIMIT 4</when><otherwise>LIMIT 1000</otherwise></choose>
   </select>
   <select id="selectFaultDetail" parameterType="map" resultType="map">
     SELECT <include refid="faultSelect"/>,
@@ -346,18 +369,19 @@
     WHERE D.event_seq=#{eventSeq}
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
   </select>
-  <select id="selectGatewayEquipmentRawData" parameterType="map" resultType="map">
+  <sql id="gatewayEquipmentRawQuery">
     SELECT
       <choose>
         <when test="dataType == 'HOUR'">DATE_FORMAT(R.reg_dt,'%Y-%m-%d %H:00:00') AS clctDt, '1시간 통계' AS dataTypeNm,</when>
         <when test="dataType == 'DAY'">DATE(R.reg_dt) AS clctDt, '1일 통계' AS dataTypeNm,</when>
         <otherwise>R.reg_dt AS clctDt, 'Raw Data' AS dataTypeNm,</otherwise>
       </choose>
-      D.ems_id AS emsId, D.device_id AS gatewayDeviceId,
+      <choose><when test="dataType == 'HOUR' or dataType == 'DAY'">MIN(R.usage_seq)</when><otherwise>R.usage_seq</otherwise></choose> AS rowSeq, D.ems_id AS emsId, D.device_id AS gatewayDeviceId,
       (SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=D.ems_id) AS linkSysCd,
       L.LINK_SYS_NM AS linkSysNm, S.STN_NM AS stnNm,D.device_nm AS eqpmntNm,D.device_id AS eqpmntMngNo,
-      ROUND(AVG(R.cpu_usage),2) AS cpuUsgrt, ROUND(AVG(R.memory_usage),2) AS mmryUsgrt,
-      ROUND(AVG(R.disk_usage),2) AS diskUsgrt
+      <choose><when test="dataType == 'HOUR' or dataType == 'DAY'">
+        ROUND(AVG(R.cpu_usage),2) AS cpuUsgrt, ROUND(AVG(R.memory_usage),2) AS mmryUsgrt, ROUND(AVG(R.disk_usage),2) AS diskUsgrt
+      </when><otherwise>R.cpu_usage AS cpuUsgrt,R.memory_usage AS mmryUsgrt,R.disk_usage AS diskUsgrt</otherwise></choose>
       FROM raw_usage_log R
       JOIN com_device_info D ON D.ems_id=R.ems_id AND D.device_id=R.device_id AND D.use_yn='Y'
       LEFT JOIN com_stn_info S ON S.STN_CD=D.stn_cd
@@ -368,13 +392,20 @@
       <if test="startDt != null and startDt != ''">AND R.reg_dt &gt;= #{startDt}</if>
       <if test="endDt != null and endDt != ''">AND R.reg_dt &lt;= #{endDt}</if>
       <if test="keyword != null and keyword != ''">AND (D.device_nm LIKE CONCAT('%',#{keyword},'%') OR D.device_id LIKE CONCAT('%',#{keyword},'%') OR D.device_ip LIKE CONCAT('%',#{keyword},'%'))</if>
-      GROUP BY
+      <if test="dataType == 'HOUR' or dataType == 'DAY'">GROUP BY
         <choose>
           <when test="dataType == 'HOUR'">DATE_FORMAT(R.reg_dt,'%Y-%m-%d %H:00:00'),</when>
           <when test="dataType == 'DAY'">DATE(R.reg_dt),</when>
           <otherwise>R.usage_seq, R.reg_dt,</otherwise>
         </choose>
-        D.ems_id,D.device_id,D.device_nm,L.LINK_SYS_NM,S.STN_NM
-      ORDER BY clctDt DESC LIMIT 500
+        D.ems_id,D.device_id,D.device_nm,L.LINK_SYS_NM,S.STN_NM</if>
+  </sql>
+  <select id="selectGatewayEquipmentRawCount" parameterType="map" resultType="long">
+    SELECT COUNT(*) FROM (<include refid="gatewayEquipmentRawQuery"/>) Q
+  </select>
+  <select id="selectGatewayEquipmentRawData" parameterType="map" resultType="map">
+    <include refid="gatewayEquipmentRawQuery"/>
+    ORDER BY clctDt DESC, emsId, gatewayDeviceId, rowSeq DESC
+    LIMIT #{pageSize} OFFSET #{offset}
   </select>
 </mapper>

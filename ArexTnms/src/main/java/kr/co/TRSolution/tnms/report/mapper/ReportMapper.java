@@ -12,5 +12,6 @@ public interface ReportMapper {
     List<Map<String, Object>> selectDailyFaultSummary(ReportVO searchVO);
     List<Map<String, Object>> selectFaultSystemSummary(ReportVO searchVO);
     List<Map<String, Object>> selectFaultStationSummary(ReportVO searchVO);
+    long countFaultDetails(ReportVO searchVO);
     List<Map<String, Object>> selectFaultDetailList(ReportVO searchVO);
 }

@@ -21,43 +21,27 @@ public class FaultServiceImpl implements FaultService {
   @Resource(name="webFaultProcessMapper") private WebFaultProcessMapper processMapper;
   @Resource(name="gatewayLiveService") private GatewayLiveService gatewayLiveService;
 
-  @Override public Map<String,Object> selectRealtime(Map<String,Object> p){
-    Map<String,Object> query=p==null?new HashMap<String,Object>():new HashMap<String,Object>(p);query.put("workflowOnly",Boolean.TRUE);
-    Map<String,Object> r=common();List<Map<String,Object>> rows=new ArrayList<Map<String,Object>>(gatewayLiveService.activeFaults(query));
-    rows.addAll(processMapper.selectWebThresholdFaults(gatewayLiveService.scope(query)));
-    rows=overlay(rows);
-    java.util.Iterator<Map<String,Object>> active=rows.iterator();while(active.hasNext()){
-      String status=value(active.next().get("prcsSttsCd"));
-      if("CONFIRMED".equals(status)||"COMPLETED".equals(status))active.remove();
-    }
-    sortByDate(rows,"dsbltyOcrnDt",false);
-    r.put("faults",rows);
-    Map<String,Object> summary=new HashMap<String,Object>();
-    int em=0,hi=0,lo=0,wa=0,in=0;
-    for(Map<String,Object>x:rows){String g=value(x.get("dsbltyGrdCd"));
-      if("EMERGENCY".equals(g))em++;else if("HIGH".equals(g))hi++;
-      else if("LOW".equals(g))lo++;else if("WARNING".equals(g))wa++;
-      else if("INFO".equals(g))in++; }
-    summary.put("totalCount",rows.size());summary.put("emergencyCount",em);
-    summary.put("highCount",hi);summary.put("lowCount",lo);
-    summary.put("warningCount",wa);summary.put("infoCount",in);
-    r.put("summary",summary);return r;
+  @Override @Transactional(readOnly=true) public Map<String,Object> selectRealtime(Map<String,Object> p){return workflow(p,true);}
+  @Override @Transactional(readOnly=true) public Map<String,Object> selectHistory(Map<String,Object> p){return workflow(p,false);}
+  /** Facility display includes physically active faults even if an operator transferred/completed them. */
+  @Override @Transactional(readOnly=true) public List<Map<String,Object>> selectFacilityActive(Map<String,Object> p){
+    Map<String,Object> query=gatewayLiveService.scope(p);query.put("live",true);
+    return overlay(processMapper.selectFacilityActive(query));
   }
-  @Override public Map<String,Object> selectHistory(Map<String,Object> p){
-    Map<String,Object> r=common();List<Map<String,Object>> rows=new ArrayList<Map<String,Object>>(gatewayLiveService.history(p));
-    rows.addAll(processMapper.selectWebThresholdHistory(gatewayLiveService.scope(p)));
-    rows=overlay(rows);
-    if(!blank(p.get("prcsSttsCd"))){String desired=value(p.get("prcsSttsCd"));
-      java.util.Iterator<Map<String,Object>> iter=rows.iterator();while(iter.hasNext())
-        if(!desired.equals(value(iter.next().get("prcsSttsCd"))))iter.remove();}
-    sortByDate(rows,"dsbltyOcrnDt",false);
-    r.put("faults",rows);Map<String,Object>s=new HashMap<String,Object>();
-    int temp=0,complete=0;for(Map<String,Object>x:rows){
-      if("Y".equals(value(x.get("tempActionYn"))))temp++;
-      if("COMPLETED".equals(value(x.get("prcsSttsCd"))))complete++;}
-    s.put("totalCount",rows.size());s.put("tempCount",temp);
-    s.put("completedCount",complete);s.put("unconfirmedCount",rows.size()-complete);
-    r.put("summary",s);return r;
+  private Map<String,Object> workflow(Map<String,Object> p,boolean live){
+    Map<String,Object> query=gatewayLiveService.scope(p);query.put("live",live);
+    query.remove("offset");query.remove("pageSize");
+    Map<String,Object> r=common();Map<String,Object> summary=processMapper.selectWorkflowSummary(query);
+    long total=((Number)summary.get("totalCount")).longValue();
+    int size=20;long page=1;
+    if(Boolean.TRUE.equals(query.get("facilityRecent"))){query.put("offset",0);query.put("pageSize",4);}
+    else if(p!=null && p.get("page")!=null){
+      try{size=Math.max(1,Math.min(100,Integer.parseInt(String.valueOf(p.get("pageSize")))));}catch(Exception e){size=20;}
+      try{page=Math.max(1,Long.parseLong(String.valueOf(p.get("page"))));}catch(Exception e){page=1;}
+      page=Math.min(page,Math.max(1,(total+size-1)/size));query.put("offset",(page-1)*size);query.put("pageSize",size);
+    }
+    List<Map<String,Object>> rows=overlay(processMapper.selectWorkflowRows(query));
+    r.put("faults",rows);r.put("summary",summary);r.put("page",page);r.put("total",total);r.put("pageSize",size);return r;
   }
   @Override public Map<String,Object> selectFaultDetail(String no){
     if(blank(no)||!no.matches("(GW-[AH]|WEB-P)-[0-9]{1,18}"))throw new IllegalArgumentException("장애 ID가 유효하지 않습니다.");
@@ -88,7 +72,8 @@ public class FaultServiceImpl implements FaultService {
     if(rows==null||rows.isEmpty())return rows==null?new ArrayList<Map<String,Object>>():rows;
     List<String> ids=new ArrayList<String>();for(Map<String,Object> row:rows)ids.add(value(row.get("dsbltyNo")));
     Map<String,Object> args=new HashMap<String,Object>();args.put("ids",ids);
-    List<Map<String,Object>> states=processMapper.selectStates(args);
+    List<Map<String,Object>> states=new ArrayList<Map<String,Object>>();
+    for(int from=0;from<ids.size();from+=500){args.put("ids",ids.subList(from,Math.min(from+500,ids.size())));states.addAll(processMapper.selectStates(args));}
     Map<String,Map<String,Object>> by=new HashMap<String,Map<String,Object>>();
     for(Map<String,Object> st:states)by.put(value(st.get("faultKey")),st);
     for(Map<String,Object> row:rows)applyWorkflowState(row,by.get(value(row.get("dsbltyNo"))));
@@ -183,9 +168,14 @@ public class FaultServiceImpl implements FaultService {
   }
   @Override @Transactional(rollbackFor=Exception.class)
   public void complete(Map<String,Object> p,String actorId,String actorName){
-    String no=value(p.get("dsbltyNo"));ensureAccess(no);Map<String,Object>m=new HashMap<String,Object>();
-    m.put("prcsSttsCd","COMPLETED");m.put("completeYn","Y");m.put("idntyUserId",actorId);update(no,m);
-    persistAction(no,"COMPLETE",valueOr(p.get("actionCn"),"완료조치"),p,actorId,actorName);
+    List<String> keys=blank(p.get("keys"))?java.util.Collections.singletonList(value(p.get("dsbltyNo"))):split(value(p.get("keys")));
+    keys=new ArrayList<String>(new java.util.LinkedHashSet<String>(keys));
+    if(!blank(p.get("keys")) && blank(p.get("actionCn"))) throw new IllegalArgumentException("완료조치 내용을 입력해 주세요.");
+    for(String no:keys) ensureAccess(no);
+    for(String no:keys){Map<String,Object>m=new HashMap<String,Object>();
+      m.put("prcsSttsCd","COMPLETED");m.put("completeYn","Y");m.put("idntyUserId",actorId);update(no,m);
+      persistAction(no,"COMPLETE",valueOr(p.get("actionCn"),"완료조치"),p,actorId,actorName);
+    }
   }
   @Override public Map<String,Object> selectTypes(Map<String,Object> p){Map<String,Object>r=common();r.put("types",faultMapper.selectFaultTypes(gatewayLiveService.scope(p)));return r;}
   @Override public Map<String,Object> selectType(Long sn){
@@ -248,8 +238,11 @@ public class FaultServiceImpl implements FaultService {
     public void deleteExceptionGroup(Long groupSn) {
         if (SystemDataScope.isLimited()) throw new SecurityException("시스템별 예외설정 변경은 관리자 권한에서 처리해 주세요.");
         if (groupSn == null) throw new IllegalArgumentException("삭제할 그룹을 선택해 주세요.");
-        faultMapper.deleteExceptionScheduleGradesByGroup(groupSn);
-        faultMapper.deleteExceptionSchedulesByGroup(groupSn);
+        // Figma 3_3_4: never cascade-delete linked exception schedules.
+        Map<String,Object> lookup = new HashMap<String,Object>();
+        lookup.put("groupSn", groupSn);
+        if (!faultMapper.selectExceptionSchedules(lookup).isEmpty())
+            throw new IllegalArgumentException("연결된 예외 일정이 있습니다. 해당 그룹의 예외 일정을 먼저 삭제해 주세요.");
         faultMapper.deleteExceptionGroupMemberIndicators(groupSn);
         faultMapper.deleteExceptionGroupMembers(groupSn);
         if (faultMapper.deleteExceptionGroup(groupSn) != 1) throw new IllegalArgumentException("예외그룹을 찾을 수 없습니다.");

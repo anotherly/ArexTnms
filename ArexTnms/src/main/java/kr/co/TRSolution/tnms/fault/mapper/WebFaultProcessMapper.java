@@ -8,6 +8,9 @@ public interface WebFaultProcessMapper {
     List<Map<String,Object>> selectWebThresholdFaults(Map<String,Object> scope);
     List<Map<String,Object>> selectWebThresholdHistory(Map<String,Object> scope);
     Map<String,Object> selectWebThresholdDetail(Map<String,Object> scope);
+    List<Map<String,Object>> selectWorkflowRows(Map<String,Object> scope);
+    List<Map<String,Object>> selectFacilityActive(Map<String,Object> scope);
+    Map<String,Object> selectWorkflowSummary(Map<String,Object> scope);
     Map<String,Object> selectState(String faultKey);
     List<Map<String,Object>> selectStates(Map<String,Object> keys);
     int ensureState(String faultKey);

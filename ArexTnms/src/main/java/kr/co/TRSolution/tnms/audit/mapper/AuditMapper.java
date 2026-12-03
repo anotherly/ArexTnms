@@ -9,5 +9,7 @@ import kr.co.TRSolution.tnms.audit.vo.AuditVO;
 public interface AuditMapper {
     int insertJobLog(AuditVO auditVO);
     List<AuditVO> selectJobLogList(AuditVO searchVO);
+    long countJobLogs(AuditVO searchVO);
+    List<String> selectJobLogMenus();
     AuditVO selectJobLog(Long jobLogSn);
 }

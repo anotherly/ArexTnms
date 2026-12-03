@@ -196,4 +196,39 @@
   <select id="countGatewayDevice" parameterType="map" resultType="int">
     SELECT COUNT(*) FROM com_device_info WHERE ems_id=#{emsId} AND device_id=#{deviceId}
   </select>
+  <select id="selectPidsMetadata" parameterType="map" resultType="map">
+    SELECT M.DEVICE_ID AS deviceId,M.AREA_CD AS pidsArea,M.DEVICE_NO AS pidsDeviceNo
+    FROM web_pids_device_info M JOIN com_device_info D ON D.ems_id=M.EMS_ID AND D.device_id=M.DEVICE_ID
+    WHERE M.EMS_ID=#{emsId}
+  </select>
+  <select id="selectPidsLinks" parameterType="map" resultType="map">
+    SELECT L.DEVICE_ID AS deviceId,L.LSE_DEVICE_ID AS lseId,D.device_nm AS lseName
+    FROM web_pids_lse_link L JOIN com_device_info D ON D.ems_id=L.EMS_ID AND D.device_id=L.LSE_DEVICE_ID
+    WHERE L.EMS_ID=#{emsId} ORDER BY L.DEVICE_ID,D.device_nm,L.LSE_DEVICE_ID
+  </select>
+  <insert id="savePidsMetadata" parameterType="equipmentVO">
+    INSERT INTO web_pids_device_info (EMS_ID,DEVICE_ID,AREA_CD,DEVICE_NO,REG_ID)
+    VALUES (#{emsId},#{eqpmntMngNo},NULLIF(#{pidsArea},''),NULLIF(#{pidsDeviceNo,jdbcType=VARCHAR},''),#{regId})
+    ON DUPLICATE KEY UPDATE AREA_CD=VALUES(AREA_CD),DEVICE_NO=VALUES(DEVICE_NO),MOD_DT=NOW(),MOD_ID=#{modId}
+  </insert>
+  <delete id="deletePidsLinks" parameterType="map">DELETE FROM web_pids_lse_link WHERE EMS_ID=#{emsId} AND DEVICE_ID=#{deviceId}</delete>
+  <delete id="deletePidsTargetLinks" parameterType="map">DELETE FROM web_pids_lse_link WHERE EMS_ID=#{emsId} AND LSE_DEVICE_ID=#{deviceId}</delete>
+  <delete id="deletePidsMetadata" parameterType="map">DELETE FROM web_pids_device_info WHERE EMS_ID=#{emsId} AND DEVICE_ID=#{deviceId}</delete>
+  <insert id="insertPidsLink" parameterType="map">INSERT INTO web_pids_lse_link (EMS_ID,DEVICE_ID,LSE_DEVICE_ID) VALUES (#{emsId},#{deviceId},#{lseId})</insert>
+  <select id="countPidsLse" parameterType="map" resultType="int">
+    SELECT COUNT(*) FROM com_device_info WHERE ems_id=#{emsId} AND device_id=#{lseId} AND device_type IN ('LSE','LSE서버')
+  </select>
+  <select id="selectFacilityMetadata" parameterType="map" resultType="map">
+    SELECT M.DEVICE_ID AS deviceId,M.LOCATION_KIND AS locationKind,M.TRACK_SECTION AS trackSection,M.ACCESS_ZONE AS accessZone,
+           M.PBX_KIND AS pbxKind,M.PIDS_CCTV_LINK AS pidsCctvLink,M.PIDS_CLOCK_LINK AS pidsClockLink,
+           M.PIDS_FIRE_LINK AS pidsFireLink,M.PIDS_TRAIN_LINK AS pidsTrainLink
+      FROM web_facility_device_meta M JOIN com_device_info D ON D.ems_id=M.EMS_ID AND D.device_id=M.DEVICE_ID
+     WHERE M.EMS_ID=#{emsId}
+  </select>
+  <insert id="saveFacilityMetadata" parameterType="equipmentVO">
+    INSERT INTO web_facility_device_meta(EMS_ID,DEVICE_ID,LOCATION_KIND,TRACK_SECTION,ACCESS_ZONE,PBX_KIND,PIDS_CCTV_LINK,PIDS_CLOCK_LINK,PIDS_FIRE_LINK,PIDS_TRAIN_LINK,MOD_ID)
+    VALUES(#{emsId},#{eqpmntMngNo},NULLIF(#{locationKind,jdbcType=VARCHAR},''),NULLIF(#{trackSection,jdbcType=VARCHAR},''),NULLIF(#{accessZone,jdbcType=VARCHAR},''),NULLIF(#{pbxKind,jdbcType=VARCHAR},''),NULLIF(#{pidsCctvLink,jdbcType=VARCHAR},''),NULLIF(#{pidsClockLink,jdbcType=VARCHAR},''),NULLIF(#{pidsFireLink,jdbcType=VARCHAR},''),NULLIF(#{pidsTrainLink,jdbcType=VARCHAR},''),#{modId})
+    ON DUPLICATE KEY UPDATE LOCATION_KIND=VALUES(LOCATION_KIND),TRACK_SECTION=VALUES(TRACK_SECTION),ACCESS_ZONE=VALUES(ACCESS_ZONE),PBX_KIND=VALUES(PBX_KIND),PIDS_CCTV_LINK=VALUES(PIDS_CCTV_LINK),PIDS_CLOCK_LINK=VALUES(PIDS_CLOCK_LINK),PIDS_FIRE_LINK=VALUES(PIDS_FIRE_LINK),PIDS_TRAIN_LINK=VALUES(PIDS_TRAIN_LINK),MOD_ID=VALUES(MOD_ID),MOD_DT=NOW()
+  </insert>
+  <delete id="deleteFacilityMetadata" parameterType="map">DELETE FROM web_facility_device_meta WHERE EMS_ID=#{emsId} AND DEVICE_ID=#{deviceId}</delete>
 </mapper>

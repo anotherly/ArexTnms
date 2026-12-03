@@ -14,6 +14,7 @@ public interface AuthMapper {
     int countAuthCode(AuthVO authVO);
     int countAuthName(AuthVO authVO);
     int countAuthUsers(String authrtCd);
+    int reassignUsersToViewer(java.util.Map<String,Object> params);
     int insertAuth(AuthVO authVO);
     int updateAuth(AuthVO authVO);
     int deleteAuthMenus(String authrtCd);

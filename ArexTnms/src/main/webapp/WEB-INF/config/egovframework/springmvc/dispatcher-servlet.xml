@@ -5,6 +5,7 @@
         xmlns:context="http://www.springframework.org/schema/context"
         xmlns:mvc="http://www.springframework.org/schema/mvc"
         xmlns:task="http://www.springframework.org/schema/task"
+        xmlns:tx="http://www.springframework.org/schema/tx"
         xsi:schemaLocation="http://www.springframework.org/schema/beans 
         		http://www.springframework.org/schema/beans/spring-beans-4.0.xsd
                 http://www.springframework.org/schema/context 
@@ -12,9 +13,12 @@
                 http://www.springframework.org/schema/mvc 
                 http://www.springframework.org/schema/mvc/spring-mvc-4.0.xsd
                 http://www.springframework.org/schema/task 
-                http://www.springframework.org/schema/task/spring-task-4.0.xsd ">
+                http://www.springframework.org/schema/task/spring-task-4.0.xsd
+                http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx-4.0.xsd ">
 
     <context:annotation-config/>
+    <!-- TNMS 서비스는 이 DispatcherServlet 컨텍스트에 등록되므로 여기서 선언형 트랜잭션을 활성화한다. -->
+    <tx:annotation-driven transaction-manager="txManager"/>
     <!-- 이거없으면 컨트롤러에서 리퀘스트 매핑 안탐 -->
 	<mvc:annotation-driven/>
 	<!-- DispatcherServlet이 / 로 매핑되어 있으므로 화면용 정적 자원을 명시적으로 제공합니다. -->
@@ -56,6 +60,7 @@
             <mvc:mapping path="/setting/**"/>
             <mvc:mapping path="/user/**"/>
             <mvc:mapping path="/auth/**"/>
+            <mvc:mapping path="/notification/**"/>
             <ref bean="loginInterceptor"/>
         </mvc:interceptor>
          <!-- 권한 인터셉터 -->
@@ -69,6 +74,7 @@
             <mvc:mapping path="/setting/**"/>
             <mvc:mapping path="/user/**"/>
             <mvc:mapping path="/auth/**"/>
+            <mvc:mapping path="/notification/**"/>
             <ref bean="authInterceptor"/>
         </mvc:interceptor>
     </mvc:interceptors>

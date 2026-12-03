@@ -69,7 +69,7 @@
     CONCAT(CASE WHEN P.PERF_IDCT_CD='CPU_USGRT' THEN 'CPU' ELSE 'MEMORY' END,
            ' 사용률 ',P.LAST_VALUE,'% 임계치 초과') AS dsbltyOcrnCn,
     CAST(P.EVENT_GRADE AS CHAR) AS gatewayGrade, P.EVENT_DT AS dsbltyOcrnDt,
-    P.EVENT_YN AS eventYn, P.EVENT_EDT AS dsbltyEndDt,
+    P.EVENT_YN AS eventYn, P.EVENT_EDT AS dsbltyEndDt, P.END_REASON_CD AS endReasonCd,
     CASE P.EVENT_GRADE WHEN 1 THEN 'EMERGENCY' WHEN 2 THEN 'HIGH' WHEN 3 THEN 'LOW'
       WHEN 4 THEN 'WARNING' WHEN 5 THEN 'INFO' ELSE 'CLEAR' END AS dsbltyGrdCd,
     CASE P.EVENT_GRADE WHEN 1 THEN '긴급' WHEN 2 THEN '높음' WHEN 3 THEN '낮음'
@@ -101,7 +101,7 @@
     <if test="startDt != null and startDt != ''">AND P.EVENT_DT &gt;= CONCAT(#{startDt},' 00:00:00')</if>
     <if test="endDt != null and endDt != ''">AND P.EVENT_DT &lt; DATE_ADD(#{endDt},INTERVAL 1 DAY)</if>
     <if test="keyword != null and keyword != ''">
-      AND (E.device_nm LIKE CONCAT('%',#{keyword},'%') OR P.DEVICE_ID LIKE CONCAT('%',#{keyword},'%'))
+      AND (E.device_nm LIKE CONCAT('%',#{keyword},'%') OR P.DEVICE_ID LIKE CONCAT('%',#{keyword},'%') OR CONCAT('WEB-P-',P.PERF_EVENT_SN) LIKE CONCAT('%',#{keyword},'%') OR CONCAT(CASE WHEN P.PERF_IDCT_CD='CPU_USGRT' THEN 'CPU' ELSE 'MEMORY' END,' 사용률 ',P.LAST_VALUE,'% 임계치 초과') LIKE CONCAT('%',#{keyword},'%'))
     </if>
  </sql>
  <select id="selectWebThresholdFaults" parameterType="map" resultType="map">
@@ -120,7 +120,8 @@
       AND COALESCE((SELECT F.PRCS_STTS_CD FROM web_fault_process_info F
         WHERE F.FAULT_KEY=CONCAT('WEB-P-',P.PERF_EVENT_SN)),'UNCONFIRMED')=#{prcsSttsCd}
     </if>
-    ORDER BY P.EVENT_DT DESC LIMIT 500
+    <if test="eventYn != null and eventYn != ''">AND P.EVENT_YN=#{eventYn}</if>
+    ORDER BY P.EVENT_DT DESC <choose><when test="facilityRecent == true">LIMIT 4</when><otherwise>LIMIT 500</otherwise></choose>
  </select>
  <select id="selectWebThresholdDetail" parameterType="map" resultType="map">
     SELECT <include refid="thresholdSelect"/>
@@ -172,5 +173,64 @@
      SYMPTOM AS symptom,REASON AS reason,RESULT_CN AS result,PLAN AS plan,
      ACTOR_ID AS actorId,ACTOR_NAME AS actorName,ACTN_DT AS actnDt
      FROM web_fault_process_action WHERE FAULT_KEY=#{_parameter} ORDER BY ACTN_DT,ACTION_SN
+ </select>
+
+ <!-- 동일 발생 단위/권한/검색조건을 사용하여 페이지와 전체 건수를 산출한다. -->
+ <sql id="workflowSource">
+   SELECT dsbltyNo,eventSeq,emsId,souEqpmntId,eqpmntNm,eqpmntMngNo,ipAddr,eqpmntSeCd,instlPlcNm,dsbltyOcrnPlcNm,dsbltyTypeNm,dsbltyOcrnCn,gatewayGrade,dsbltyOcrnDt,eventYn,dsbltyGrdCd,dsbltyGrdNm,linkSysCd,linkSysNm,stnCd,stnNm,prcsSttsCd,prcsSttsNm,dataSource,tempActionYn,elapsedSec,dsbltyEndDt,endReasonCd FROM (
+     SELECT <include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.faultSelect"/>,
+       CASE WHEN D.event_yn=0 AND D.action_dt &gt;= D.event_dt THEN D.action_dt END AS dsbltyEndDt, NULL AS endReasonCd
+       FROM raw_event_action D <include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.faultJoins"/>
+       WHERE D.event_grade IN ('1','2','3','4','5')
+       <choose><when test="live == true">AND D.event_yn=1 <include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.webExceptionNow"/></when>
+       <otherwise><include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.webExceptionAtEvent"/></otherwise></choose>
+       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+       <if test="startDt != null and startDt != ''">AND D.event_dt &gt;= CONCAT(#{startDt},' 00:00:00')</if>
+       <if test="endDt != null and endDt != ''">AND D.event_dt &lt; DATE_ADD(#{endDt},INTERVAL 1 DAY)</if>
+       <include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.faultFilters"/>
+       <if test="eventYn != null and eventYn != ''">AND D.event_yn=#{eventYn}</if>
+   ) G
+   UNION ALL
+   SELECT dsbltyNo,eventSeq,emsId,souEqpmntId,eqpmntNm,eqpmntMngNo,ipAddr,eqpmntSeCd,instlPlcNm,dsbltyOcrnPlcNm,dsbltyTypeNm,dsbltyOcrnCn,gatewayGrade,dsbltyOcrnDt,eventYn,dsbltyGrdCd,dsbltyGrdNm,linkSysCd,linkSysNm,stnCd,stnNm,prcsSttsCd,prcsSttsNm,dataSource,tempActionYn,elapsedSec,dsbltyEndDt,endReasonCd FROM (
+     SELECT <include refid="thresholdSelect"/> FROM web_perf_thrshld_event P <include refid="thresholdJoin"/>
+     WHERE P.EVENT_GRADE IN (1,2,3,4,5)
+     <choose><when test="live == true">AND P.EVENT_YN=1 <include refid="webThresholdExceptionNow"/></when>
+     <otherwise><include refid="webThresholdExceptionAtEvent"/></otherwise></choose>
+     <include refid="thresholdFilter"/>
+     <if test="eventYn != null and eventYn != ''">AND P.EVENT_YN=#{eventYn}</if>
+   ) W
+ </sql>
+ <sql id="workflowWhere">
+   FROM (<include refid="workflowSource"/>) A
+   LEFT JOIN web_fault_process_info F ON F.FAULT_KEY=A.dsbltyNo
+   WHERE 1=1
+   <if test="live == true">AND COALESCE(F.PRCS_STTS_CD,'UNCONFIRMED') NOT IN ('CONFIRMED','COMPLETED')</if>
+   <if test="prcsSttsCd != null and prcsSttsCd != ''">AND COALESCE(F.PRCS_STTS_CD,'UNCONFIRMED')=#{prcsSttsCd}</if>
+ </sql>
+ <select id="selectWorkflowRows" parameterType="map" resultType="map">
+   SELECT A.*
+   <if test="facilityHistory == true">, CASE WHEN A.eventYn=1 AND A.elapsedSec &gt;= 0 THEN A.elapsedSec WHEN A.eventYn=0 AND A.dsbltyEndDt &gt;= A.dsbltyOcrnDt THEN TIMESTAMPDIFF(SECOND,A.dsbltyOcrnDt,A.dsbltyEndDt) END AS facilityDurationSec</if>
+   <include refid="workflowWhere"/>
+   ORDER BY A.dsbltyOcrnDt DESC,A.dataSource,A.eventSeq DESC
+   <if test="pageSize != null and offset != null">LIMIT #{pageSize} OFFSET #{offset}</if>
+ </select>
+ <!-- Facility-only: newest active fault per device; do not exclude transferred/completed physical faults. -->
+ <select id="selectFacilityActive" parameterType="map" resultType="map">
+   SELECT R.* FROM (SELECT A.*, ROW_NUMBER() OVER(PARTITION BY A.emsId,A.souEqpmntId
+       ORDER BY A.dsbltyOcrnDt DESC,A.dataSource,A.eventSeq DESC) AS facilityRank
+     FROM (<include refid="workflowSource"/>) A) R WHERE R.facilityRank=1
+   ORDER BY R.dsbltyOcrnDt DESC,R.dataSource,R.eventSeq DESC
+ </select>
+ <select id="selectWorkflowSummary" parameterType="map" resultType="map">
+   SELECT COUNT(*) AS totalCount,
+   COALESCE(SUM(A.dsbltyGrdCd='EMERGENCY'),0) AS emergencyCount,
+   COALESCE(SUM(A.dsbltyGrdCd='HIGH'),0) AS highCount,
+   COALESCE(SUM(A.dsbltyGrdCd='LOW'),0) AS lowCount,
+   COALESCE(SUM(A.dsbltyGrdCd='WARNING'),0) AS warningCount,
+   COALESCE(SUM(A.dsbltyGrdCd='INFO'),0) AS infoCount,
+   COALESCE(SUM(F.PRCS_STTS_CD='TEMP_ACTN'),0) AS tempCount,
+   COALESCE(SUM(F.PRCS_STTS_CD='COMPLETED'),0) AS completedCount,
+   COALESCE(SUM(COALESCE(F.PRCS_STTS_CD,'UNCONFIRMED') NOT IN ('TEMP_ACTN','COMPLETED')),0) AS unconfirmedCount
+   <include refid="workflowWhere"/>
  </select>
 </mapper>

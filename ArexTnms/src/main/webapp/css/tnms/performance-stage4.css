@@ -1,0 +1,127 @@
+/* Figma 4_1 / 4_3 / 4_4. All selectors scoped; never load on collection cycle or dashboard. */
+body.performance-stage4 .content{padding:16px 20px 24px}
+body.performance-stage4 .heading{display:none}
+body.performance-stage4 .mgmt-page{gap:12px;min-width:0}
+body.performance-stage4 .mgmt-card{min-width:0;padding:16px 20px;border:1px solid #dce5ee;border-radius:10px}
+body.performance-stage4 .mgmt-filter{padding:14px 16px;gap:10px;background:#fff;border-color:#dce5ee;border-radius:8px;margin:0}
+body.performance-stage4 .mgmt-filter .input{height:39px;min-width:104px;max-width:100%;flex:0 1 auto;font-size:12px}
+body.performance-stage4 .mgmt-filter input.wide{min-width:155px;flex:1 1 155px}
+body.performance-stage4 .mgmt-filter .btn{height:39px;min-width:65px}
+body.performance-stage4 .mgmt-filter .spacer{flex:0 0 0}
+body.performance-stage4 .mgmt-card-head{margin-bottom:12px;gap:8px}
+body.performance-stage4 .mgmt-card-head h3{font-size:15px;color:#183759}
+body.performance-stage4 .mgmt-card-head small{font-size:11px;color:#788ca2}
+body.performance-stage4 .mgmt-table-wrap{max-width:100%;overflow:auto}
+body.performance-stage4 .mgmt-table{min-width:960px;table-layout:auto}
+body.performance-stage4 .mgmt-table th{height:40px;font-size:11px;background:#ecf2f9}
+body.performance-stage4 .mgmt-table td{height:43px;padding:7px 10px;font-size:11px}
+body.performance-stage4 .mgmt-table td.left{overflow-wrap:anywhere}
+body.performance-stage4 .mgmt-table td.left b{color:#1769df}
+body.performance-stage4 .mgmt-table tbody tr:nth-child(even) td{background:#f7f9fc}
+body.performance-stage4 .mgmt-pager{flex-wrap:wrap;margin-top:12px;gap:5px}
+body.performance-stage4 .mgmt-pager .btn{min-width:34px}
+/* 4_1 overview */
+body.performance-stage4-overview .performance-filter{margin:0}
+body.performance-stage4-overview .perf-summary{gap:16px}
+body.performance-stage4-overview .perf-summary .mgmt-stat{padding:14px 18px;min-height:86px;position:relative;border:0;min-width:0}
+body.performance-stage4-overview .perf-summary .mgmt-stat:before{display:none}
+body.performance-stage4-overview .perf-summary .mgmt-stat .label{font-size:12px}
+body.performance-stage4-overview .perf-summary .mgmt-stat strong{font-size:20px!important}
+body.performance-stage4-overview .perf-summary .mgmt-stat small{text-align:right;white-space:normal}
+body.performance-stage4-overview .perf-dashboard-grid{grid-template-columns:minmax(0,2.15fr) minmax(260px,1fr);align-items:stretch;gap:14px}
+body.performance-stage4-overview .perf-dashboard-grid .mgmt-card{display:flex;flex-direction:column;min-width:0}
+body.performance-stage4-overview .perf-dashboard-grid .mgmt-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+body.performance-stage4-overview .perf-dashboard-grid .mgmt-card-head .input{height:36px;max-width:100%;min-width:120px}
+body.performance-stage4-overview .perf-dashboard-grid .mgmt-table{min-width:0;table-layout:fixed}
+body.performance-stage4-overview .perf-dashboard-grid .mgmt-table :is(th,td):first-child{width:58%;overflow-wrap:anywhere}
+body.performance-stage4-overview .perf-dashboard-grid .mgmt-table td{height:42px;padding:6px 8px;white-space:normal}
+body.performance-stage4-overview .perf-threshold-link{margin-top:auto;padding-top:10px}
+body.performance-stage4-overview .perf-actual-chart{width:100%;min-width:0;padding:4px 0 0}
+body.performance-stage4-overview .perf-actual-chart svg{display:block;width:100%;height:auto;max-height:360px;min-height:180px}
+body.performance-stage4-overview .perf-dashboard-grid .mgmt-empty{min-height:190px;display:grid;place-items:center}
+/* Dedicated performance/threshold dialog wrappers. No shared modal style modifications. */
+body.performance-stage4 .modal-panel:has(:is(.stage4-performance-dialog,.stage4-threshold-dialog)){box-sizing:border-box;max-height:calc(100vh - 32px);max-width:calc(100vw - 24px);padding:22px 28px;overflow:auto;border-radius:12px}
+body.performance-stage4-overview .modal-panel:has(.stage4-performance-dialog){width:min(1500px,94vw)}
+body.performance-stage4-threshold .modal-panel:has(.stage4-threshold-dialog){width:min(940px,94vw)}
+body.performance-stage4 :is(.stage4-performance-dialog,.stage4-threshold-dialog){min-width:0;text-align:left}
+body.performance-stage4 :is(.stage4-performance-dialog,.stage4-threshold-dialog) .mgmt-modal-title{position:relative;border-bottom:1px solid #e1e8f0;padding:0 36px 16px 0;margin:0 0 18px}
+body.performance-stage4 .stage4-modal-close{position:absolute;right:0;top:0;width:30px;height:30px;border:0;background:transparent;color:#647a92;font-size:25px;line-height:1;cursor:pointer}
+body.performance-stage4 :is(.stage4-performance-dialog,.stage4-threshold-dialog) .mgmt-modal-actions{position:static;padding-top:14px;margin-top:18px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+body.performance-stage4 :is(.stage4-performance-dialog,.stage4-threshold-dialog) .mgmt-modal-actions .btn{min-width:90px;min-height:38px}
+body.performance-stage4 .stage4-device-meta{border:1px solid #e0e8f1;border-radius:8px;background:#f5f8fc;padding:16px 20px;margin-bottom:20px}
+body.performance-stage4 .stage4-device-meta h3{margin:0 0 14px;font-size:13px;color:#183759}
+body.performance-stage4 .stage4-device-meta>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}
+body.performance-stage4 .stage4-device-meta>div>div{display:grid;grid-template-columns:minmax(68px,auto) minmax(0,1fr);align-items:start;gap:8px;min-width:0}
+body.performance-stage4 .stage4-device-meta small{color:#7489a0;font-size:11px}
+body.performance-stage4 .stage4-device-meta b{font-size:12px;color:#203d60;min-width:0;overflow-wrap:anywhere}
+body.performance-stage4 .stage4-detail-tabline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+body.performance-stage4 .stage4-detail-tabline>small{font-size:11px;color:#788ca2}
+body.performance-stage4 .stage4-detail-tabline .mgmt-tabs{display:flex;gap:2px;width:265px;max-width:100%;margin:0;padding:4px;background:#edf2f7;border:0;border-radius:22px}
+body.performance-stage4 .stage4-detail-tabline .mgmt-tab{flex:1;border:0;border-radius:18px;height:34px;color:#4d627a}
+body.performance-stage4 .stage4-detail-tabline .mgmt-tab.active{background:#fff;color:#1468e8;box-shadow:0 0 0 1px #dce5ef}
+body.performance-stage4 .stage4-detail-section{border:1px solid #dce5ee;border-radius:7px;padding:16px 20px;margin:0 0 18px;min-width:0}
+body.performance-stage4 .stage4-detail-section h3{margin:0 0 10px;font-size:14px;color:#183759}
+body.performance-stage4 .stage4-hint{font-size:11px;color:#74889f;margin:6px 0 12px;display:block;line-height:1.5}
+body.performance-stage4 .perf-live-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+body.performance-stage4 .perf-live-cards>div{min-width:0;padding:13px 18px;text-align:left;background:#f5f8fc}
+body.performance-stage4 .perf-live-cards>div>b{display:inline-block;font-size:25px;margin:3px 12px 0 0;color:#193b64}
+body.performance-stage4 .perf-live-cards>div>span{display:inline-block;vertical-align:middle}
+body.performance-stage4 .perf-detail-period{justify-content:flex-end;flex-wrap:wrap;background:#f5f8fc;border:1px solid #e0e8f1;border-radius:6px;padding:12px 14px;gap:8px}
+body.performance-stage4 .perf-detail-period .input{height:36px;min-width:110px;max-width:100%}
+body.performance-stage4 .perf-period-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+body.performance-stage4 .perf-period-summary>div{min-width:0;padding:12px;background:#f5f8fc;text-align:center;border-radius:6px}
+body.performance-stage4 .perf-period-summary>div>b{overflow-wrap:anywhere}
+body.performance-stage4 .perf-threshold-table{min-width:730px}
+/* 4_3 threshold profile dialog */
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-form{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+body.performance-stage4-threshold .stage4-threshold-dialog .mgmt-field{width:100%;min-width:0;display:block;text-align:left}
+body.performance-stage4-threshold .stage4-threshold-dialog .stage4-section-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;font-size:13px;color:#1e3a5c}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-basic-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:12px 14px;padding:16px 20px;background:#f5f8fc;border:1px solid #dce5ef;border-radius:9px}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-basic-grid>div{min-width:0}
+body.performance-stage4-threshold .stage4-threshold-dialog .stage4-profile{grid-column:span 4}
+body.performance-stage4-threshold .stage4-threshold-dialog .mgmt-switch{grid-column:span 2;min-width:0;min-height:39px}
+body.performance-stage4-threshold .stage4-threshold-dialog .stage4-target{grid-column:1/-1}
+body.performance-stage4-threshold .stage4-threshold-dialog .stage4-indicator{grid-column:span 2}
+body.performance-stage4-threshold .stage4-threshold-dialog .stage4-unit{grid-column:span 1}
+body.performance-stage4-threshold .stage4-threshold-dialog .stage4-condition{grid-column:span 3}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-basic-grid>div>span,body.performance-stage4-threshold .stage4-threshold-conditions>div>span{display:block;font-size:11px;font-weight:600;color:#425b77;margin-bottom:6px}
+body.performance-stage4-threshold .stage4-threshold-dialog .mgmt-field .input{width:100%;min-width:0;min-height:39px;height:39px;font-size:12px;text-align:left}
+body.performance-stage4-threshold .stage4-threshold-dialog .mgmt-readonly{width:100%;min-width:0;min-height:39px;justify-content:center;text-align:center;overflow-wrap:anywhere}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:18px;border:1px solid #dce5ef;border-radius:8px;background:#fff}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step{min-width:0;padding:12px;gap:7px;border-radius:8px}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step .input{text-align:center;font-weight:700;font-size:15px}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step.info{color:#3973c9;border-color:#cdddf7}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step.warning{color:#1799a5;border-color:#bde0e6}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step.low{color:#b28b10;border-color:#e9dca8}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step.high{color:#ce7b22;border-color:#f2d5b4}
+body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step.emergency{color:#d74250;border-color:#f2c4cb}
+body.performance-stage4-threshold .stage4-threshold-conditions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:16px 20px;border:1px solid #dce5ef;border-radius:8px;background:#f5f8fc}
+body.performance-stage4-threshold .stage4-threshold-conditions>div{min-width:0}
+body.performance-stage4-threshold .stage4-threshold-conditions>div>div{display:grid;grid-template-columns:minmax(48px,.6fr) minmax(58px,.7fr) minmax(0,1.6fr);gap:8px;align-items:center}
+body.performance-stage4-threshold .stage4-threshold-conditions .input{text-align:center}
+/* 4_4 RAW. Do not invent retention or cycle values which are not in DB. */
+body.performance-stage4-raw .raw-stage4-policy{padding:18px 24px}
+body.performance-stage4-raw .raw-policy-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:12px 0;background:#f3f7fc;border:1px solid #dce5ef;border-left:4px solid #1769df;border-radius:6px}
+body.performance-stage4-raw .raw-policy{min-width:0;padding:0 18px;background:transparent;border:0;border-right:1px solid #dce5ef;border-radius:0}
+body.performance-stage4-raw .raw-policy:last-child{border-right:0}
+body.performance-stage4-raw .raw-policy small{font-size:11px;color:#425d7e;font-weight:650}
+body.performance-stage4-raw .raw-policy b{font-size:18px;margin:7px 0 4px;overflow-wrap:anywhere}
+body.performance-stage4-raw .raw-policy span{line-height:1.4;overflow-wrap:anywhere}
+body.performance-stage4-raw .raw-stage4-filter{background:#f5f8fc;margin:0 0 14px}
+body.performance-stage4-raw .raw-stage4-list .mgmt-tabs{margin:0 0 14px}
+body.performance-stage4-raw .raw-stage4-list-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+body.performance-stage4-raw .raw-stage4-list-head h3{font-size:15px;color:#183759;margin:0 0 5px}
+body.performance-stage4-raw .raw-stage4-list-head small{color:#788ca2;font-size:11px}
+@media(max-width:1250px){body.performance-stage4-overview .perf-dashboard-grid{grid-template-columns:1fr}body.performance-stage4 .stage4-device-meta>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){body.performance-stage4-raw .raw-policy-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0}body.performance-stage4-raw .raw-policy:nth-child(2){border-right:0}body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step-grid{grid-template-columns:repeat(3,minmax(0,1fr))}body.performance-stage4-threshold .stage4-threshold-conditions{grid-template-columns:1fr}}
+@media(max-width:680px){body.performance-stage4 .content{padding:10px}body.performance-stage4 .mgmt-card{padding:12px}body.performance-stage4 .modal-panel:has(:is(.stage4-performance-dialog,.stage4-threshold-dialog)){padding:16px}body.performance-stage4 .stage4-device-meta>div,body.performance-stage4 .perf-live-cards,body.performance-stage4-overview .perf-summary{grid-template-columns:1fr}body.performance-stage4 .perf-period-summary{grid-template-columns:repeat(2,minmax(0,1fr))}body.performance-stage4-threshold .stage4-threshold-dialog .threshold-basic-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}body.performance-stage4-threshold .stage4-threshold-dialog .threshold-basic-grid>:is(div,label){grid-column:1/-1}body.performance-stage4-threshold .stage4-threshold-dialog .threshold-step-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}body.performance-stage4-threshold .stage4-threshold-conditions{padding:12px}body.performance-stage4-raw .raw-policy{padding:0 10px}}
+/* TOP5 uses actual station name. Keep the long device name in a wider column. */
+body.performance-stage4-overview .perf-dashboard-grid .stage4-top5 :is(th,td):first-child{width:24%}
+body.performance-stage4-overview .perf-dashboard-grid .stage4-top5 :is(th,td):nth-child(2){width:35%;overflow-wrap:anywhere}
+body.performance-stage4-overview .perf-dashboard-grid .stage4-top5 :is(th,td):nth-child(3){width:17%}
+body.performance-stage4-threshold .stage4-grade-value{display:inline-flex;align-items:center;justify-content:center;min-width:46px;padding:4px 8px;border-radius:14px;font-size:11px;font-weight:650}
+body.performance-stage4-threshold .stage4-grade-value.info{background:#edf3fe;color:#3675ce}
+body.performance-stage4-threshold .stage4-grade-value.warning{background:#eaf7f7;color:#148d98}
+body.performance-stage4-threshold .stage4-grade-value.low{background:#fff7e2;color:#a77b0c}
+body.performance-stage4-threshold .stage4-grade-value.high{background:#fff1e5;color:#c97424}
+body.performance-stage4-threshold .stage4-grade-value.emergency{background:#ffedef;color:#cf3648}

@@ -126,6 +126,12 @@
          AND (CASE WHEN S.REPT_CYCLE_CN LIKE 'REPEAT|%' THEN 'REPEAT' ELSE 'ONCE' END)=#{runType}
        </if>
        <if test="useYn != null and useYn != ''">AND S.USE_YN=#{useYn}</if>
+       <if test="startDt != null and startDt != ''">
+         AND (S.NO_END_YN='Y' OR S.END_DT &gt;= CAST(#{startDt} AS DATE))
+       </if>
+       <if test="endDt != null and endDt != ''">
+         AND S.BGNG_DT &lt; DATE_ADD(CAST(#{endDt} AS DATE), INTERVAL 1 DAY)
+       </if>
        <if test="keyword != null and keyword != ''">AND (S.EXCP_SCHDL_NM LIKE CONCAT('%',#{keyword},'%') OR S.EXCP_RSN LIKE CONCAT('%',#{keyword},'%'))</if>
      GROUP BY S.EXCP_SCHDL_SN, S.EXCP_GROUP_SN, G.EXCP_GROUP_NM, S.EXCP_SCHDL_NM,
               S.BGNG_DT, S.END_DT, S.REPT_CYCLE_CN, S.EXCP_RSN, S.USE_YN,

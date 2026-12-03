@@ -24,11 +24,7 @@
         <result property="logCrtDt" column="LOG_CRT_DT"/>
         <result property="lgnDt" column="LGN_DT"/>
     </resultMap>
-    <select id="selectJobLogList" parameterType="auditVO" resultMap="jobLogMap">
-        SELECT J.*, U.USER_NM,
-               (SELECT MAX(C.CNTN_BGNG_DT) FROM web_cntn_log C
-                 WHERE C.USER_ID = J.USER_ID AND C.CNTN_YN = 'Y' AND C.CNTN_BGNG_DT &lt;= J.LOG_CRT_DT) AS LGN_DT
-          FROM web_job_log J LEFT JOIN web_user_info U ON U.USER_ID = J.USER_ID
+    <sql id="jobLogFilter">
          WHERE 1 = 1
         <if test="startDate != null and startDate != ''">AND J.LOG_CRT_DT &gt;= CONCAT(#{startDate}, ' 00:00:00')</if>
         <if test="endDate != null and endDate != ''">AND J.LOG_CRT_DT &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)</if>
@@ -38,7 +34,16 @@
           AND (J.USER_ID LIKE CONCAT('%', #{searchKeyword}, '%') OR U.USER_NM LIKE CONCAT('%', #{searchKeyword}, '%')
             OR J.USER_IP_ADDR LIKE CONCAT('%', #{searchKeyword}, '%') OR J.TRGT_KEY_VL LIKE CONCAT('%', #{searchKeyword}, '%'))
         </if>
-         ORDER BY J.LOG_CRT_DT DESC, J.JOB_LOG_SN DESC LIMIT 500
+    </sql>
+    <select id="countJobLogs" parameterType="auditVO" resultType="long">SELECT COUNT(*) FROM web_job_log J LEFT JOIN web_user_info U ON U.USER_ID=J.USER_ID <include refid="jobLogFilter"/></select>
+    <select id="selectJobLogMenus" resultType="string">SELECT DISTINCT CNTN_MENU_NM FROM web_job_log WHERE CNTN_MENU_NM IS NOT NULL AND CNTN_MENU_NM != '' ORDER BY CNTN_MENU_NM</select>
+    <select id="selectJobLogList" parameterType="auditVO" resultMap="jobLogMap">
+        SELECT J.*, U.USER_NM,
+               (SELECT MAX(C.CNTN_BGNG_DT) FROM web_cntn_log C
+                 WHERE C.USER_ID = J.USER_ID AND C.CNTN_YN = 'Y' AND C.CNTN_BGNG_DT &lt;= J.LOG_CRT_DT) AS LGN_DT
+          FROM web_job_log J LEFT JOIN web_user_info U ON U.USER_ID = J.USER_ID
+        <include refid="jobLogFilter"/>
+         ORDER BY J.LOG_CRT_DT DESC, J.JOB_LOG_SN DESC LIMIT #{pageSize} OFFSET #{offset}
     </select>
     <select id="selectJobLog" parameterType="long" resultMap="jobLogMap">
         SELECT J.*, U.USER_NM,

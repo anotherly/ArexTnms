@@ -37,6 +37,18 @@ public class NotificationController extends BaseController {
         catch (Exception e) { return fail(message(e, "전체 읽음 처리에 실패했습니다.")); }
     }
 
+    @RequestMapping(value="/notification/hide.ajax",method=RequestMethod.POST)
+    public ModelAndView hide(@RequestParam("notificationId") String notificationId,HttpServletRequest request){
+        try{return success("알림을 삭제했습니다.",notificationService.hideNotifications(userId(request),notificationId));}
+        catch(Exception e){return fail(message(e,"알림 삭제에 실패했습니다."));}
+    }
+
+    @RequestMapping(value="/notification/hide-all.ajax",method=RequestMethod.POST)
+    public ModelAndView hideAll(HttpServletRequest request){
+        try{return success("전체 알림을 삭제했습니다.",notificationService.hideNotifications(userId(request),null));}
+        catch(Exception e){return fail(message(e,"알림 삭제에 실패했습니다."));}
+    }
+
     private String userId(HttpServletRequest request) {
         UserVO user = loginUser(request);
         if (user == null || user.getUserId() == null) throw new IllegalStateException("로그인 세션이 필요합니다.");

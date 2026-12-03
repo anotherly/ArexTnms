@@ -6,6 +6,17 @@
   const formMessage = document.getElementById('formMessage');
   const contextPath = window.TNMS_CONTEXT_PATH || '';
 
+  function finishApplication(message) {
+    const toast=document.createElement('div');toast.className='application-result-toast';toast.setAttribute('role','status');toast.textContent=message;document.body.appendChild(toast);
+    setTimeout(()=>location.replace(contextPath+'/login/login.do'),1100);
+  }
+  const back=document.querySelector('.back-button');
+  if(back)back.addEventListener('click',function(event){
+    event.preventDefault();if(submitButton.disabled)return;
+    const box=document.createElement('div');box.className='application-cancel-overlay';box.innerHTML='<section class="application-cancel-dialog" role="dialog" aria-modal="true" aria-label="계정신청 취소"><h2>계정신청을 취소하시겠습니까?</h2><p>입력한 내용은 저장되지 않습니다.</p><div><button type="button" data-cancel>취소</button><button type="button" data-confirm>확인</button></div></section>';document.body.appendChild(box);
+    box.querySelector('[data-cancel]').addEventListener('click',()=>{box.remove();back.focus();});box.querySelector('[data-confirm]').addEventListener('click',()=>{box.remove();submitButton.disabled=true;finishApplication('계정신청이 취소되었습니다.');});box.querySelector('[data-cancel]').focus();
+  });
+
   function setFieldError(name, message) {
     const error = form.querySelector('[data-error-for="' + name + '"]');
     const field = form.elements[name];
@@ -82,8 +93,7 @@
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || '계정 신청을 처리하지 못했습니다.');
-      alert(result.message || '계정 신청이 접수되었습니다. 관리자 승인 후 사용할 수 있습니다.');
-      location.replace(contextPath + '/login/login.do');
+      finishApplication('계정신청이 완료되었습니다.');
     } catch (error) {
       formMessage.textContent = error.message || '계정 신청 중 오류가 발생했습니다.';
       submitButton.disabled = false;

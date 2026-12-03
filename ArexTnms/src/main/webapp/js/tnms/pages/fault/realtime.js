@@ -1,6 +1,6 @@
 let FAULT_DATA = {};
 let FAULT_EQUIPMENT_EDIT = null;
-let FAULT_PAGE = 1;
+let FAULT_PAGE = 1, FAULT_FILTER={}, FAULT_REQ=0;
 const FAULT_PAGE_SIZE = 20;
 
 function faultGradeOptions(rows, selected) {
@@ -56,34 +56,35 @@ function realtimeScreen() {
   const canModify = realtimeCanModify();
   const canControl = realtimeCanControl();
   const allFaults = d.faults || [];
-  const pageCount = Math.max(1, Math.ceil(allFaults.length / FAULT_PAGE_SIZE));
+  const total = Number(d.total)||0;
+  const pageCount = Math.max(1, Math.ceil(total / FAULT_PAGE_SIZE));
   if (FAULT_PAGE > pageCount) FAULT_PAGE = pageCount;
   const pageStart = (FAULT_PAGE - 1) * FAULT_PAGE_SIZE;
-  const faults = allFaults.slice(pageStart, pageStart + FAULT_PAGE_SIZE);
+  const faults = allFaults;
 
   const rows = faults.length ? faults.map(function (r, idx) {
-    const no = allFaults.length - pageStart - idx;
+    const no = total - pageStart - idx;
     const equipmentType = r.eqpmntClsfNm || r.eqpmntSeCd || '-';
     const judgment = faultJudgmentName(r.dsbltyJgmtCd);
     const temp = r.tempActionYn === 'Y' ? '입력완료' : '미입력';
     const manage = '<div class="fault-row-actions">' +
-      (r.dataSource==='GATEWAY'?'':'<button class="btn sm" onclick="openEquipmentDetail(\'' + mgmtE(r.dsbltyNo) + '\')">장비</button>') +
+      (r.emsId!=null&&(r.souEqpmntId||r.deviceId||r.gatewayDeviceId)?'<button class="btn sm" onclick="openEquipmentDetail(\'' + mgmtE(r.dsbltyNo) + '\')">장비</button>':'') +
       (canModify ? '<button class="btn sm" onclick="openFaultEdit(\'' + mgmtE(r.dsbltyNo) + '\')">수정</button>' : '') +
       '<button class="btn sm" onclick="openFaultDetail(\'' + mgmtE(r.dsbltyNo) + '\')">상세</button>' +
       '</div>';
 
     return '<tr>' +
-      '<td class="center"><input class="mgmt-checkbox faultCheck" type="checkbox" value="' + mgmtE(r.dsbltyNo) + '"></td>' +
+      '<td class="center"><input class="mgmt-checkbox faultCheck" type="checkbox" onchange="updateRealtimeSelectionState()" value="' + mgmtE(r.dsbltyNo) + '"></td>' +
       '<td>' + no + '</td>' +
       '<td>' + mgmtBadge(mgmtGradeName(r.dsbltyGrdCd, r.dsbltyGrdNm), mgmtGradeClass(r.dsbltyGrdCd)) + '</td>' +
       '<td><b>' + mgmtE(r.linkSysNm || '-') + '</b></td>' +
       '<td>' + mgmtE(r.stnNm || '-') + '</td>' +
-      '<td class="left"><b>' + mgmtE(r.eqpmntNm || r.souEqpmntId || '-') + '</b></td>' +
+      '<td class="left" title="' + mgmtE(r.eqpmntNm || r.souEqpmntId || '-') + '"><b>' + mgmtE(r.eqpmntNm || r.souEqpmntId || '-') + '</b></td>' +
       '<td>' + mgmtE(r.ipAddr || '-') + '</td>' +
       '<td>' + mgmtE(equipmentType) + '</td>' +
       '<td>' + mgmtE(r.dsbltyOcrnPlcNm || r.instlPlcNm || '-') + '</td>' +
       '<td>' + mgmtE(r.dsbltyTypeNm || '-') + '</td>' +
-      '<td class="left fault-content-cell">' + mgmtE(r.dsbltyOcrnCn || '-') + '</td>' +
+      '<td class="left fault-content-cell" title="' + mgmtE(r.dsbltyOcrnCn || '-') + '">' + mgmtE(r.dsbltyOcrnCn || '-') + '</td>' +
       '<td>' + mgmtDt(r.dsbltyOcrnDt) + '</td>' +
       '<td>' + mgmtE(judgment) + '</td>' +
       '<td>' + mgmtE(temp) + '</td>' +
@@ -95,32 +96,31 @@ function realtimeScreen() {
     '<div class="mgmt-summary six">' +
       '<div class="mgmt-stat"><div class="label">전체</div><strong>' + mgmtNum(s.totalCount) + '</strong><small>현재 발생 중</small></div>' +
       '<div class="mgmt-stat bad"><div class="label">긴급 · 등급 1</div><strong>' + mgmtNum(s.emergencyCount) + '</strong><small>최우선 조치</small></div>' +
-      '<div class="mgmt-stat high"><div class="label">높음 · 등급 2</div><strong>' + mgmtNum(s.highCount) + '</strong><small>우선 조치</small></div>' +
+      '<div class="mgmt-stat high fault-grade-high"><div class="label">높음 · 등급 2</div><strong>' + mgmtNum(s.highCount) + '</strong><small>우선 조치</small></div>' +
       '<div class="mgmt-stat warn"><div class="label">낮음 · 등급 3</div><strong>' + mgmtNum(s.lowCount) + '</strong><small>상태 확인</small></div>' +
-      '<div class="mgmt-stat warn"><div class="label">경고 · 등급 4</div><strong>' + mgmtNum(s.warningCount) + '</strong><small>관찰 필요</small></div>' +
-      '<div class="mgmt-stat"><div class="label">정보 · 등급 5</div><strong>' + mgmtNum(s.infoCount) + '</strong><small>정보 이벤트</small></div>' +
+      '<div class="mgmt-stat warn fault-grade-warning"><div class="label">경고 · 등급 4</div><strong>' + mgmtNum(s.warningCount) + '</strong><small>관찰 필요</small></div>' +
+      '<div class="mgmt-stat fault-grade-info"><div class="label">정보 · 등급 5</div><strong>' + mgmtNum(s.infoCount) + '</strong><small>정보 이벤트</small></div>' +
     '</div>' +
     '<section class="mgmt-card">' +
-      '<div class="mgmt-card-head fault-list-head"><div><h3>실시간 장애 목록</h3><small>총 ' + allFaults.length.toLocaleString() + '건 · 최신순</small></div><div class="fault-list-actions"><button class="btn" onclick="downloadRealtimeExcel()">Excel</button></div></div>' +
+      '<div class="fault-stage3-list-head"><h3>실시간 장애 목록</h3>' +
       '<div class="mgmt-filter">' +
-        '<select id="faultGrade" class="input">' + faultGradeOptions(d.gradeCodes) + '</select>' +
-        '<select id="faultSystem" class="input"><option value="">전체 설비</option>' + mgmtOptions(d.systems, 'linkSysCd', 'linkSysNm') + '</select>' +
-        '<select id="faultStation" class="input"><option value="">전체 역사</option>' + mgmtOptions(d.stations, 'stnCd', 'stnNm') + '</select>' +
-        '<select id="faultStatus" class="input">' + faultProcessOptions(d.processCodes) + '</select>' +
-        '<input id="faultKeyword" class="input wide" placeholder="검색어를 입력해 주세요" onkeydown="if(event.key===\'Enter\')loadRealtime()">' +
-        '<div class="spacer"></div><button class="btn primary" onclick="loadRealtime()">검색</button>' +
-      '</div>' +
+        '<select id="faultGrade" class="input">' + faultGradeOptions(d.gradeCodes,FAULT_FILTER.grade) + '</select>' +
+        '<select id="faultSystem" class="input"><option value="">전체 설비</option>' + mgmtOptions(d.systems, 'linkSysCd', 'linkSysNm',FAULT_FILTER.linkSysCd) + '</select>' +
+        '<select id="faultStation" class="input"><option value="">전체 역사</option>' + mgmtOptions(d.stations, 'stnCd', 'stnNm',FAULT_FILTER.stnCd) + '</select>' +
+        '<select id="faultStatus" class="input">' + faultProcessOptions(d.processCodes,FAULT_FILTER.prcsSttsCd) + '</select>' +
+        '<input id="faultKeyword" class="input wide" value="' + mgmtE(FAULT_FILTER.keyword||'') + '" placeholder="검색어를 입력해 주세요" onkeydown="if(event.key===\'Enter\')loadRealtime()">' +
+        '<button class="btn primary" onclick="loadRealtime()">검색</button><button class="btn" onclick="downloadRealtimeExcel()">Excel</button>' +
+      '</div></div><div class="fault-stage3-list-meta">총 ' + total.toLocaleString() + '건 <span>최신순</span></div>' +
       '<div class="mgmt-table-wrap"><table class="mgmt-table fault-realtime-table"><thead><tr>' +
         '<th><input id="faultCheckAll" class="mgmt-checkbox" type="checkbox" onchange="toggleAllFaults(this.checked)"></th>' +
         '<th>NO.</th><th>등급</th><th>설비</th><th>역사/시설</th><th>장비명</th><th>IP</th><th>장비종류</th><th>발생위치</th><th>장애유형</th><th>장애내용</th><th>발생시각</th><th>장애판단</th><th>임시조치</th><th>관리</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      realtimePager(allFaults.length) +
       '<div class="fault-bottom-toolbar">' +
         '<div class="mgmt-actions">' +
           (canControl ? '<button id="faultTransferBtn" class="btn" disabled onclick="openTransferModal()">선택 장애 이관</button>' : '') +
           (canModify ? '<button id="faultJudgmentBtn" class="btn" disabled onclick="openJudgmentModal()">판단 적용</button>' : '') +
         '</div>' +
-        '<span class="muted" id="faultSelectionCount">선택 0건</span>' +
+        '<span class="muted" id="faultSelectionCount">선택 0건</span>' + realtimePager(total) +
       '</div>' +
     '</section>' +
   '</div>';
@@ -128,18 +128,13 @@ function realtimeScreen() {
 
 function realtimePager(total) {
   const pages = Math.max(1, Math.ceil(total / FAULT_PAGE_SIZE));
-  if (pages <= 1) return '';
-  let h = '<div class="mgmt-pager">';
+  let h = '<div class="mgmt-pager"><button '+(FAULT_PAGE<=1?'disabled':'')+' onclick="moveRealtimePage('+(FAULT_PAGE-1)+')" aria-label="이전 페이지">‹</button>';
   for (let p = Math.max(1, FAULT_PAGE - 2); p <= Math.min(pages, FAULT_PAGE + 2); p++) {
     h += '<button class="btn sm ' + (p === FAULT_PAGE ? 'primary' : '') + '" onclick="moveRealtimePage(' + p + ')">' + p + '</button>';
   }
-  return h + '</div>';
+  return h + '<button '+(FAULT_PAGE>=pages?'disabled':'')+' onclick="moveRealtimePage('+(FAULT_PAGE+1)+')" aria-label="다음 페이지">›</button></div>';
 }
-function moveRealtimePage(page) {
-  FAULT_PAGE = Math.max(1, page);
-  renderPage('faults', realtimeScreen(), '<button class="btn" onclick="loadRealtime()">새로고침</button>');
-  updateRealtimeSelectionState();
-}
+function moveRealtimePage(page) {return fetchRealtime(Math.max(1,page));}
 
 function checkedFaults() {
   return Array.from(document.querySelectorAll('.faultCheck:checked')).map(function (x) { return x.value; });
@@ -166,23 +161,10 @@ function updateRealtimeSelectionState() {
   }
 }
 
-async function loadRealtime() {
-  try {
-    FAULT_PAGE = 1;
-    const p = {
-      grade: document.getElementById('faultGrade') ? document.getElementById('faultGrade').value : '',
-      linkSysCd: document.getElementById('faultSystem') ? document.getElementById('faultSystem').value : '',
-      stnCd: document.getElementById('faultStation') ? document.getElementById('faultStation').value : '',
-      prcsSttsCd: document.getElementById('faultStatus') ? document.getElementById('faultStatus').value : '',
-      keyword: document.getElementById('faultKeyword') ? document.getElementById('faultKeyword').value : ''
-    };
-    FAULT_DATA = await mgmtGet('/fault/realtime-data.ajax', p);
-    renderPage('faults', realtimeScreen(), '<button class="btn" onclick="loadRealtime()">새로고침</button>');
-    updateRealtimeSelectionState();
-  } catch (e) {
-    showToast(e.message, true);
-  }
+async function fetchRealtime(page,background){
+  const seq=++FAULT_REQ;try{const d=await mgmtGet('/fault/realtime-data.ajax',Object.assign({},FAULT_FILTER,{page:page,pageSize:FAULT_PAGE_SIZE}));if(seq!==FAULT_REQ||(background&&(document.getElementById('modalBackdrop')||checkedFaults().length||document.activeElement?.matches('input,select,textarea'))))return;FAULT_DATA=d;FAULT_PAGE=Number(d.page)||1;renderPage('faults',realtimeScreen(),'<button class="btn" onclick="loadRealtime()">새로고침</button>');updateRealtimeSelectionState();}catch(e){if(seq===FAULT_REQ)showToast(e.message,true);}
 }
+async function loadRealtime(){FAULT_FILTER=currentRealtimeFilters();return fetchRealtime(1);}
 
 function currentRealtimeFilters() {
   return {
@@ -196,7 +178,7 @@ function currentRealtimeFilters() {
 
 async function downloadRealtimeExcel() {
   const q = new URLSearchParams();
-  const filters = currentRealtimeFilters();
+  const filters = FAULT_FILTER;
   Object.keys(filters).forEach(function (k) { if (filters[k]) q.append(k, filters[k]); });
   try {
     const r = await fetch(CONTEXT_PATH + '/fault/realtime-excel.do' + (q.toString() ? '?' + q.toString() : ''), {credentials:'same-origin'});
@@ -210,15 +192,15 @@ async function downloadRealtimeExcel() {
 
 function realtimeActionHistoryHtml(actions) {
   const labels={GATEWAY:'장비 조치 (RAW)',TEMP:'임시조치 (WEB)',COMPLETE:'완료조치 (WEB)',TRANSFER:'장애 이관 (WEB)',JUDGMENT:'장애판단 (WEB)'};
-  return '<h3 class="fault-section-title">통합 조치이력</h3>'+(actions.length?'<div class="fault-selected-list">'+actions.map(a=>'<div class="fault-selected-row"><b>'+mgmtE(labels[a.actnSeCd]||a.actnSeCd||'-')+' · '+mgmtE(mgmtDt(a.actnDt))+'</b><span>'+mgmtE(a.actorName||a.actorId||'-')+' · '+mgmtE(a.actnCn||a.symptom||'-')+'</span></div>').join('')+'</div>':'<div class="mgmt-empty">등록된 조치이력이 없습니다.</div>');
+  return '<h3 class="fault-section-title">통합 조치이력</h3>'+(actions.length?'<div class="fault-action-history">'+actions.map(a=>'<div class="fault-action-history-row"><b>'+mgmtE(labels[a.actnSeCd]||a.actnSeCd||'-')+' · '+mgmtE(mgmtDt(a.actnDt))+'</b><span>'+mgmtE(a.actorName||a.actorId||'-')+' · '+mgmtE(a.actnCn||a.symptom||'-')+'</span></div>').join('')+'</div>':'<div class="mgmt-empty">등록된 조치이력이 없습니다.</div>');
 }
 async function openFaultDetail(no) {
   try {
     const d = await mgmtGet('/fault/detail.ajax', {dsbltyNo: no});
     const r = d.fault;
     const temp = faultTempAction(d.actions || []);
-    showModal('<div class="fault-modal-wide">' +
-      '<div class="mgmt-modal-title"><h2>장애 상세</h2></div>' +
+    showModal('<div class="fault-modal-wide fault-stage3-dialog">' +
+      '<div class="mgmt-modal-title"><h2>장애 상세</h2><button type="button" class="fault-stage3-close" aria-label="닫기" onclick="closeModal()">×</button></div>' +
       faultBasicInfoHtml(r, false) +
       '<h3 class="fault-section-title">장애 내용 및 판단</h3>' +
       '<div class="mgmt-form">' +
@@ -231,7 +213,7 @@ async function openFaultDetail(no) {
       '<div class="mgmt-modal-actions">' +
         '<button class="btn" onclick="closeModal()">닫기</button>' +
         (realtimeCanModify() ? '<button class="btn" onclick="closeModal();openFaultEdit(\'' + mgmtE(no) + '\')">수정</button>' : '') +
-        (r.eqpmntSn ? '<button class="btn primary" onclick="closeModal();openEquipmentDetail(\'' + mgmtE(no) + '\')">장비 상세</button>' : '') +
+        ((r.emsId!=null&&(r.souEqpmntId||r.deviceId||r.gatewayDeviceId)) ? '<button class="btn primary" onclick="closeModal();openEquipmentDetail(\'' + mgmtE(no) + '\')">장비 상세</button>' : '') +
       '</div>' +
     '</div>');
   } catch (e) {
@@ -275,8 +257,8 @@ async function openFaultEdit(no) {
     const r = d.fault;
     const temp = faultTempAction(d.actions || []);
     const processOptions = (FAULT_DATA.processCodes || []).filter(function (x) { return x.code !== 'COMPLETED'; });
-    showModal('<div class="fault-modal-wide">' +
-      '<div class="mgmt-modal-title"><h2>장애 수정</h2></div>' +
+    showModal('<div class="fault-modal-wide fault-stage3-dialog">' +
+      '<div class="mgmt-modal-title"><h2>장애 수정</h2><button type="button" class="fault-stage3-close" aria-label="닫기" onclick="closeModal()">×</button></div>' +
       faultBasicInfoHtml(r, true) +
       '<form id="faultEditForm">' +
         '<input type="hidden" name="dsbltyNo" value="' + mgmtE(r.dsbltyNo) + '">' +
@@ -296,7 +278,7 @@ async function openFaultEdit(no) {
           fieldReadonly('최종 조치일시', temp && temp.actnDt ? mgmtDt(temp.actnDt) : '-') +
         '</div>' +
       '</form>' +
-      '<div class="mgmt-modal-actions"><button class="btn" onclick="closeModal()">취소</button><button class="btn primary" onclick="saveFaultEdit()">변경 저장</button></div>' +
+      '<div class="mgmt-modal-actions"><button class="btn" onclick="closeModal()">취소</button><button class="btn primary" onclick="saveFaultEdit()">조치 저장</button></div>' +
     '</div>');
   } catch (e) {
     showToast(e.message, true);
@@ -338,7 +320,7 @@ function openJudgmentModal() {
   const rows = selectedFaultRows();
   if (!rows.length) return showToast('장애를 선택해 주세요.', true);
   showModal('<div class="fault-action-modal">' +
-    '<div class="mgmt-modal-title"><h2>장애 판단 적용</h2></div>' +
+    '<div class="mgmt-modal-title"><h2>장애 판단 적용</h2><button type="button" class="fault-stage3-close" aria-label="닫기" onclick="closeModal()">×</button></div>' +
     '<div class="fault-modal-label">선택 장애 <span class="fault-count-chip">' + rows.length + '건 선택</span></div>' +
     selectionRowsHtml(rows) +
     '<div class="fault-modal-label fault-judgment-title">적용할 장애 판단 <span>선택한 장애에 동일하게 적용됩니다.</span></div>' +
@@ -370,7 +352,7 @@ function openTransferModal() {
   const rows = selectedFaultRows();
   if (!rows.length) return showToast('장애를 선택해 주세요.', true);
   showModal('<div class="fault-action-modal">' +
-    '<div class="mgmt-modal-title"><h2>선택 장애이관</h2></div>' +
+    '<div class="mgmt-modal-title"><h2>선택 장애이관</h2><button type="button" class="fault-stage3-close" aria-label="닫기" onclick="closeModal()">×</button></div>' +
     '<div class="fault-confirm-title"><span class="fault-warning-icon">!</span><div><b>선택한 장애 ' + rows.length + '건을 장애이력으로 이관하시겠습니까?</b><p>이관 후에는 실시간 장애목록에서 조회되지 않습니다.</p></div></div>' +
     '<div class="fault-modal-label">선택 장애</div>' + selectionRowsHtml(rows) +
     '<ul class="fault-transfer-notes"><li>이관된 장애는 장애이력·조치 화면에서 계속 조회할 수 있습니다.</li><li>임시조치 내용과 장애판단 정보도 함께 이관됩니다.</li><li>이관 후 복구 수신 시 장애이력의 복구정보를 갱신합니다.</li></ul>' +
@@ -395,11 +377,15 @@ async function openEquipmentDetail(dsbltyNo) {
   try {
     const fd = await mgmtGet('/fault/detail.ajax', {dsbltyNo: dsbltyNo});
     const fault = fd.fault;
-    if (!fault.eqpmntSn) return showToast('연결된 장비 정보가 없습니다.', true);
-    const e = await mgmtGet('/facility/detail.ajax', {eqpmntSn: fault.eqpmntSn, linkSysCd: fault.linkSysCd});
+    const deviceId=fault.souEqpmntId||fault.deviceId||fault.gatewayDeviceId;
+    if(fault.emsId==null||!deviceId)return showToast('연결된 장비 정보가 없습니다.',true);
+    const e=await mgmtGet('/facility/gateway-detail.ajax',{emsId:fault.emsId,deviceId:deviceId,linkSysCd:fault.linkSysCd});
+    const facilityRoutes={EMS_TX:['transmission','systems'],EMS_PIDS:['pids','equipment'],SCADA_SEC:['scada','scada'],PBX:['pbx','switch'],VMS:['cctv','cctv']};
+    const route=facilityRoutes[fault.linkSysCd];
+    const editUrl=route&&hasPermission(route[1],'mdfcnAuthrtYn')?CONTEXT_PATH+'/facility/'+route[0]+'.do?'+new URLSearchParams({screen:route[1],stnCd:e.stnCd||'',editDeviceId:deviceId}):'';
     const stts = ({NORMAL:'정상',CAUTION:'주의',CRITICAL:'심각',UNKNOWN:'통신단절',WARNING:'주의'}[e.sttsCd] || e.sttsCd || '-');
-    showModal('<div class="fault-modal-wide">' +
-      '<div class="mgmt-modal-title"><h2>장비 상세</h2></div>' +
+    showModal('<div class="fault-modal-wide fault-stage3-dialog">' +
+      '<div class="mgmt-modal-title"><h2>장비 상세</h2><button type="button" class="fault-stage3-close" aria-label="닫기" onclick="closeModal()">×</button></div>' +
       '<h3 class="fault-section-title">장비 기본정보 <span class="fault-title-grade">' + mgmtBadge(faultRecoveryName(fault) === '발생 중' ? '장애 발생' : '정상', faultRecoveryName(fault) === '발생 중' ? 'bad' : '') + '</span></h3>' +
       '<div class="mgmt-form">' +
         fieldReadonly('설비구분', e.linkSysNm || fault.linkSysNm || '-') +
@@ -422,7 +408,7 @@ async function openEquipmentDetail(dsbltyNo) {
       '<div class="fault-summary-box"><span>장애유형 <b>' + mgmtE(fault.dsbltyTypeNm || '-') + '</b></span><span>발생·복구 상태 <b>' + mgmtE(faultRecoveryName(fault)) + '</b></span><span class="full">장애내용 <b>' + mgmtE(fault.dsbltyOcrnCn || '-') + '</b></span><span>발생시각 <b>' + mgmtDt(fault.dsbltyOcrnDt) + '</b></span><span>현재 경과 <b>' + mgmtDuration(fault.elapsedSec) + '</b></span></div>' +
       '<h3 class="fault-section-title">관리 메모</h3><div class="mgmt-readonly fault-memo">' + mgmtE(e.eqpmntExpln || '-') + '</div>' +
       '<div class="mgmt-modal-actions"><button class="btn" onclick="closeModal()">닫기</button>' +
-        (realtimeCanModify() ? '<button class="btn primary" onclick="openEquipmentEditFromDetail(' + Number(fault.eqpmntSn) + ',\'' + mgmtE(fault.linkSysCd || '') + '\',\'' + mgmtE(dsbltyNo) + '\')">장비정보 수정</button>' : '') +
+        (editUrl ? '<a class="btn primary" href="'+mgmtE(editUrl)+'">장비정보 수정</a>' : '') +
       '</div>' +
     '</div>');
   } catch (e) {
@@ -436,7 +422,7 @@ async function openEquipmentEditFromDetail(eqpmntSn, linkSysCd, dsbltyNo) {
     const e = await mgmtGet('/facility/detail.ajax', {eqpmntSn: eqpmntSn, linkSysCd: linkSysCd});
     FAULT_EQUIPMENT_EDIT = e;
     const stationOptions = '<option value="">역사/시설 미지정</option>' + mgmtOptions(FAULT_DATA.stations, 'stnCd', 'stnNm', e.stnCd);
-    showModal('<div class="fault-modal-wide">' +
+    showModal('<div class="fault-modal-wide fault-stage3-dialog">' +
       '<div class="mgmt-modal-title"><h2>장비정보 수정</h2><p><span style="color:#e44">* 표시는 필수 입력항목</span></p></div>' +
       '<form id="faultEquipmentEditForm" class="mgmt-form">' +
         fieldReadonly('장비 ID', e.eqpmntMngNo || '-') +
@@ -523,6 +509,6 @@ window.TNMS_PAGE_INIT = async function(){
   if(!window.TNMS_FAULT_TIMER)window.TNMS_FAULT_TIMER=setInterval(function(){
     const el=document.activeElement;
     if(document.hidden||document.querySelector('.modal-overlay, .modal-backdrop, [role=dialog]')||(el&&el.matches('input,select,textarea')))return;
-    loadRealtime();
+    if(!checkedFaults().length)fetchRealtime(FAULT_PAGE,true);
   },10000);
 };

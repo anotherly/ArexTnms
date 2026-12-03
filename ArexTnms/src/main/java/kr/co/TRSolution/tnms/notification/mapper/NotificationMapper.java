@@ -10,4 +10,5 @@ import kr.co.TRSolution.tnms.notification.vo.NotificationVO;
 public interface NotificationMapper {
     List<NotificationVO> selectNotificationList(Map<String, Object> params);
     int upsertNotificationRead(NotificationVO notificationVO);
+    int hideNotifications(Map<String,Object> params);
 }

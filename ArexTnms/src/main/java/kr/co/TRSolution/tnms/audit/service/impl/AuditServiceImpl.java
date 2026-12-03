@@ -45,6 +45,9 @@ public class AuditServiceImpl implements AuditService {
         return auditMapper.selectJobLogList(searchVO == null ? new AuditVO() : searchVO);
     }
 
+    @Override public long countJobLogs(AuditVO vo){return auditMapper.countJobLogs(vo);}
+    @Override public List<String> selectJobLogMenus(){return auditMapper.selectJobLogMenus();}
+
     @Override
     public AuditVO selectJobLog(Long jobLogSn) {
         AuditVO log = auditMapper.selectJobLog(jobLogSn);

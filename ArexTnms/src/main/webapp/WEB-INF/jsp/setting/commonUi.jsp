@@ -8,8 +8,9 @@ request.setAttribute("pageDescription", "이벤트 등급 색상, 역사 대표�
 <html lang="ko">
 <head>
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/figma-management-20261203.css?v=20261203.2" />
 </head>
-<body>
+<body class="figma-management">
 <div class="app">
   <jsp:include page="/WEB-INF/jsp/common/menu.jsp" />
   <main class="main">

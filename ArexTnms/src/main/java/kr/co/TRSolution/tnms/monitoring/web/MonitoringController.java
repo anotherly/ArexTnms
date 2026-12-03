@@ -92,7 +92,7 @@ public class MonitoringController extends BaseController {
     @RequestMapping(value = "/facility/gateway-detail.ajax", method = RequestMethod.GET)
     public ModelAndView gatewayDetail(@RequestParam("emsId") Integer emsId,
                                        @RequestParam("deviceId") String deviceId) {
-        try { return success(gatewayLiveService.device(emsId.intValue(), deviceId)); }
+        try { return success(monitoringService.selectFacilityEquipment(emsId.intValue(), deviceId)); }
         catch (Exception e) { return fail(message(e)); }
     }
 

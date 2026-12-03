@@ -10,5 +10,7 @@ public interface AuditService {
     void record(UserVO user, String ip, String menu, String action,
                 String target, String message, String result);
     List<AuditVO> selectJobLogList(AuditVO searchVO);
+    long countJobLogs(AuditVO searchVO);
+    List<String> selectJobLogMenus();
     AuditVO selectJobLog(Long jobLogSn);
 }

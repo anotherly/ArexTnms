@@ -81,8 +81,10 @@ public class GatewayLiveService {
     public int performanceCount(Map<String,Object> params) { return mapper.selectPerformanceEquipmentCount(scope(params)); }
     public List<Map<String,Object>> performance(Map<String,Object> params) { return mapper.selectPerformanceEquipmentList(scope(params)); }
     public List<Map<String,Object>> trend(Map<String,Object> params) { return mapper.selectPerformanceTrend(scope(params)); }
+    public Map<String,Object> periodSummary(Map<String,Object> params) {return mapper.selectPerformancePeriodSummary(scope(params));}
     public List<Map<String,Object>> top5(Map<String,Object> params) { return mapper.selectPerformanceTop5(scope(params)); }
     public List<Map<String,Object>> indicatorStates(Map<String,Object> params) { return mapper.selectIndicatorStates(scope(params)); }
+    public long rawUsageCount(Map<String,Object> params) {return mapper.selectGatewayEquipmentRawCount(scope(params));}
     public List<Map<String,Object>> rawUsage(Map<String,Object> params) { return mapper.selectGatewayEquipmentRawData(scope(params)); }
     public List<Map<String,Object>> activeFaults(Map<String,Object> params) { return mapper.selectRealtimeFaults(scope(params)); }
     public Map<String,Object> activeFaultSummary(Map<String,Object> params) { return mapper.selectRealtimeFaultSummary(scope(params)); }

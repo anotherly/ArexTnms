@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  var state = {items: [], category: 'ALL', readFilter: 'ALL', sort: 'DESC', expanded: false};
+  var state = {items: [], category: 'ALL', readFilter: 'ALL', sort: 'DESC', expanded: false, keyword: ''};
 
   function isRead(item) { return item && item.readYn === 'Y'; }
   async function markRead(item) {
@@ -39,6 +39,7 @@
       var read = isRead(item);
       if (state.readFilter === 'UNREAD' && read) return false;
       if (state.readFilter === 'READ' && !read) return false;
+      if(state.expanded && state.keyword && ![item.title,item.message,item.sourceName,item.categoryNm].join(' ').toLowerCase().includes(state.keyword.toLowerCase())) return false;
       return true;
     });
     list.sort(function (a, b) {
@@ -79,7 +80,7 @@
     var list = filtered();
     var unread = state.items.filter(function (item) { return !isRead(item); }).length;
     body.innerHTML = ''+
-      '<div class="notification-head"><div><h2>알림 <span>'+state.items.length+'</span></h2><p>장애·계정신청·운영/설정 작업 알림을 확인합니다.</p></div><button type="button" class="notification-close" data-notification-close aria-label="닫기">×</button></div>'+
+      '<div class="notification-head"><div><h2>알림 <span>'+state.items.length+'</span></h2><p>최근 7일간의 알림을 확인합니다.</p></div><button type="button" class="notification-close" data-notification-close aria-label="닫기">×</button></div>'+
       '<div class="notification-category-tabs">'+categories.map(function (code) {
         return '<button type="button" data-noti-category="'+code+'" class="'+(state.category===code?'active':'')+'">'+categoryLabel(code)+' <em>'+countByCategory(code)+'</em></button>';
       }).join('')+'</div>'+
@@ -88,13 +89,14 @@
         '<button data-noti-read="UNREAD" class="'+(state.readFilter==='UNREAD'?'active':'')+'">안읽음 <b>'+unread+'</b></button>'+
         '<button data-noti-read="READ" class="'+(state.readFilter==='READ'?'active':'')+'">읽음</button></div>'+
         '<select id="notificationSort"><option value="DESC" '+(state.sort==='DESC'?'selected':'')+'>최신순</option><option value="ASC" '+(state.sort==='ASC'?'selected':'')+'>오래된순</option></select></div>'+
+      (state.expanded?'<div class="notification-search"><input id="notificationKeyword" class="input" placeholder="알림 검색" value="'+global.escapeHtml(state.keyword)+'"><button class="btn" id="notificationSearch">검색</button><button class="btn danger-outline" id="notificationHideAll">전체 삭제</button></div>':'')+
       '<div class="notification-list">'+(list.length ? list.map(function (item) {
         var read = isRead(item);
         var id = encodeURIComponent(String(item.notificationId || ''));
-        return '<button type="button" class="notification-item '+(read?'read ':'')+severityClass(item.severityCd)+'" data-noti-id="'+id+'">'+
+        return '<div class="notification-row"><button type="button" class="notification-item '+(read?'read ':'')+severityClass(item.severityCd)+'" data-noti-id="'+id+'">'+
           '<span class="notification-unread-dot"></span><span class="notification-kind">'+global.escapeHtml(item.categoryNm || categoryLabel(item.categoryCd))+'</span>'+
           '<strong>'+global.escapeHtml(item.title || '알림')+'</strong><span class="notification-message">'+global.escapeHtml(item.message || '-')+'</span>'+
-          '<span class="notification-meta"><i>'+global.escapeHtml(item.sourceName || 'TNMS')+'</i><time>'+global.escapeHtml(item.eventDt || '-')+'</time></span></button>';
+          '<span class="notification-meta"><i>'+global.escapeHtml(item.sourceName || 'TNMS')+'</i><time>'+global.escapeHtml(item.eventDt || '-')+'</time></span></button>'+(state.expanded?'<button type="button" class="notification-delete" data-noti-hide="'+id+'" aria-label="알림 삭제">×</button>':'')+'</div>';
       }).join('') : '<div class="notification-empty">조건에 맞는 알림이 없습니다.</div>')+'</div>'+
       '<div class="notification-footer"><button type="button" class="btn" id="notificationReadAll">전체 읽음 처리</button><button type="button" class="btn primary" id="notificationExpand">'+(state.expanded?'간단히 보기':'전체 알림 보기')+'</button></div>';
 
@@ -107,6 +109,11 @@
     if (readAll) readAll.addEventListener('click', markAllRead);
     var expand = body.querySelector('#notificationExpand');
     if (expand) expand.addEventListener('click', function () { state.expanded = !state.expanded; renderPanel(); });
+    var search=body.querySelector('#notificationSearch');
+    if(search){var input=body.querySelector('#notificationKeyword');search.onclick=function(){state.keyword=input.value.trim();renderPanel();};input.onkeydown=function(e){if(e.key==='Enter')search.click();};}
+    var hideAll=body.querySelector('#notificationHideAll');
+    if(hideAll) hideAll.onclick=function(){if(confirm('최근 7일 알림을 모두 삭제하시겠습니까? 다른 사용자에게는 영향을 주지 않습니다.')) hideNotification(null);};
+    body.querySelectorAll('[data-noti-hide]').forEach(function(el){el.onclick=function(){hideNotification(decodeURIComponent(el.dataset.notiHide));};});
     body.querySelectorAll('[data-noti-id]').forEach(function (el) {
       el.addEventListener('click', async function () {
         var decoded = decodeURIComponent(el.dataset.notiId || '');
@@ -117,6 +124,13 @@
         if (item.targetUrl) location.href = global.CONTEXT_PATH + item.targetUrl;
       });
     });
+  }
+  async function hideNotification(id){
+    try{
+      await global.api(id===null?'/notification/hide-all.ajax':'/notification/hide.ajax',{method:'POST',body:new URLSearchParams(id===null?{}:{notificationId:id})});
+      await loadNotifications();renderPanel();
+      if(global.showToast)global.showToast('알림을 삭제했습니다.');
+    }catch(e){if(global.showToast)global.showToast(e.message||'알림 삭제 실패',true);}
   }
   function openPanel() {
     renderPanel();

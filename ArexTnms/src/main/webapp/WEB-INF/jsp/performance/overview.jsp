@@ -9,8 +9,10 @@ request.setAttribute("pageDescription", "연동시스템과 장비의 실시간�
 <head>
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/management-screen.css?v=20261010.3" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/figma-management-20261203.css?v=20261203.2" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/performance-stage4.css?v=20261203.1" />
 </head>
-<body>
+<body class="figma-management performance-stage4 performance-stage4-overview">
 <div class="app">
   <jsp:include page="/WEB-INF/jsp/common/menu.jsp" />
   <main class="main">
@@ -26,6 +28,6 @@ request.setAttribute("pageDescription", "연동시스템과 장비의 실시간�
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
 <script src="<%=request.getContextPath()%>/js/tnms/pages/management-common.js?v=20261010.3"></script>
-<script src="<%=request.getContextPath()%>/js/tnms/pages/performance/performance.js?v=20261010.3"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/performance/performance.js?v=20261203.11"></script>
 </body>
 </html>

@@ -57,12 +57,13 @@ public class PerformanceController extends BaseController {
     @SuppressWarnings("unchecked")
     @RequestMapping(value = "/performance/overview-excel.do", method = RequestMethod.GET)
     public void overviewExcel(@RequestParam Map<String, String> params, HttpServletResponse response) throws Exception {
-        Map<String, Object> data = performanceService.selectOverview(copy(params));
+        Map<String,Object> args=copy(params);args.remove("page");args.remove("pageSize");args.remove("offset");
+        Map<String, Object> data = performanceService.selectOverview(args);
         List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("equipments");
         Workbook wb = new XSSFWorkbook();
         try {
             Sheet sheet = wb.createSheet("성능현황");
-            String[] headers = {"시스템","역사","장비명","관리번호","IP","CPU(%)","MEMORY(%)","상태","마지막 수집"};
+            String[] headers = {"시스템","역사","장비명","장비 ID","IP","시스템 연동방식","CPU(%)","MEMORY(%)","DISK(%)","상태","마지막 수집"};
             Row hr = sheet.createRow(0);
             for (int i=0;i<headers.length;i++) hr.createCell(i).setCellValue(headers[i]);
             int r=1;
@@ -70,8 +71,8 @@ public class PerformanceController extends BaseController {
                 for (Map<String,Object> x : rows) {
                     Row row=sheet.createRow(r++);
                     set(row,0,x.get("linkSysNm")); set(row,1,x.get("stnNm")); set(row,2,x.get("eqpmntNm"));
-                    set(row,3,x.get("eqpmntMngNo")); set(row,4,x.get("ipAddr")); set(row,5,x.get("cpuUsgrt"));
-                    set(row,6,x.get("mmryUsgrt")); set(row,7,x.get("sttsCd")); set(row,8,x.get("lastClctDt"));
+                    set(row,3,x.get("eqpmntMngNo")); set(row,4,x.get("ipAddr")); set(row,5,x.get("protclCd"));
+                    set(row,6,x.get("cpuUsgrt")); set(row,7,x.get("mmryUsgrt")); set(row,8,x.get("diskUsgrt")); set(row,9,x.get("sttsCd")); set(row,10,x.get("lastClctDt"));
                 }
             }
             writeWorkbook(response, wb, sheet, headers.length, "TNMS_성능현황.xlsx");
@@ -128,30 +129,32 @@ public class PerformanceController extends BaseController {
     @SuppressWarnings("unchecked")
     @RequestMapping(value = "/performance/raw-excel.do", method = RequestMethod.GET)
     public void rawExcel(@RequestParam Map<String, String> params, HttpServletResponse response) throws Exception {
-        Map<String,Object> data=performanceService.selectRawData(copy(params));
-        List<Map<String,Object>> rows=(List<Map<String,Object>>) data.get("rows");
         boolean itf="interface".equalsIgnoreCase(params.get("tab"));
-        Workbook wb=new XSSFWorkbook();
+        org.apache.poi.xssf.streaming.SXSSFWorkbook wb=new org.apache.poi.xssf.streaming.SXSSFWorkbook(100);
         try {
             Sheet sheet=wb.createSheet(itf?"인터페이스 데이터":"장비 데이터");
             String[] headers=itf
                 ? new String[]{"수집일시","시스템","메시지유형","송수신방향","원천IP","데이터구분","수집상태","오류내용"}
-                : new String[]{"수집일시","데이터구분","시스템","역사","장비명","관리번호","CPU(%)","MEMORY(%)"};
-            Row hr=sheet.createRow(0); for(int i=0;i<headers.length;i++)hr.createCell(i).setCellValue(headers[i]);
-            int r=1;
-            if(rows!=null){for(Map<String,Object>x:rows){Row row=sheet.createRow(r++);if(itf){
+                : new String[]{"수집일시","데이터구분","시스템","역사","장비명","관리번호","CPU(%)","MEMORY(%)","DISK(%)"};
+            Row hr=sheet.createRow(0); for(int i=0;i<headers.length;i++){hr.createCell(i).setCellValue(headers[i]);sheet.setColumnWidth(i, 22*256);}
+            final int[] index={1};
+            performanceService.exportRawRows(copy(params), x -> {Row row=sheet.createRow(index[0]++);if(itf){
                 set(row,0,x.get("clctDt"));set(row,1,x.get("linkSysNm"));set(row,2,x.get("msgTypeNm"));set(row,3,x.get("trsmDrctNm"));
                 set(row,4,x.get("souIpAddr"));set(row,5,x.get("dataSeCd"));set(row,6,x.get("clctSttsCd"));set(row,7,x.get("errCn"));
             }else{
-                set(row,0,x.get("clctDt")!=null?x.get("clctDt"):x.get("statsDt"));set(row,1,x.get("dataTypeNm"));set(row,2,x.get("linkSysNm"));
-                set(row,3,x.get("stnNm"));set(row,4,x.get("eqpmntNm"));set(row,5,x.get("eqpmntMngNo"));set(row,6,x.get("cpuUsgrt"));set(row,7,x.get("mmryUsgrt"));
-            }}}
-            writeWorkbook(response, wb, sheet, headers.length, itf?"TNMS_인터페이스_RAW.xlsx":"TNMS_장비성능_RAW.xlsx");
-        } finally { wb.close(); }
+                set(row,0,x.get("clctDt"));set(row,1,x.get("dataTypeNm"));set(row,2,x.get("linkSysNm"));
+                set(row,3,x.get("stnNm"));set(row,4,x.get("eqpmntNm"));set(row,5,x.get("eqpmntMngNo"));set(row,6,x.get("cpuUsgrt"));set(row,7,x.get("mmryUsgrt"));set(row,8,x.get("diskUsgrt"));
+            }});
+            String filename=itf?"TNMS_인터페이스_RAW.xlsx":"TNMS_장비성능_RAW.xlsx";
+            response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            response.setHeader("Content-Disposition","attachment; filename*=UTF-8''"+URLEncoder.encode(filename,"UTF-8").replace("+","%20"));
+            wb.write(response.getOutputStream());response.getOutputStream().flush();
+        } catch(IllegalArgumentException e){response.sendError(400,e.getMessage());}
+        finally { try{wb.close();}finally{wb.dispose();} }
     }
 
     private void writeWorkbook(HttpServletResponse response, Workbook wb, Sheet sheet, int columns, String filename) throws Exception {
-        for (int i=0;i<columns;i++) sheet.autoSizeColumn(i);
+        for (int i=0;i<columns;i++) sheet.setColumnWidth(i, 24 * 256);
         String encoded=URLEncoder.encode(filename,"UTF-8").replace("+","%20");
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''"+encoded);

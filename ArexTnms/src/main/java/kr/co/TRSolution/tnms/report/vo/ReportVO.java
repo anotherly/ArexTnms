@@ -8,6 +8,9 @@ public class ReportVO extends BaseVO {
     private java.util.List<Integer> allowedEmsIds;
     public java.util.List<Integer> getAllowedEmsIds() { return allowedEmsIds; }
     public void setAllowedEmsIds(java.util.List<Integer> v) { allowedEmsIds = v; }
+    private Long offset;
+    public Long getOffset(){return offset;}
+    public void setOffset(Long v){offset=v;}
     private String startDate;
     private String endDate;
     private String selectedDate;
