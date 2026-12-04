@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TNMS - 시스템 → 역사 기준 조회</title>
+  <link rel="stylesheet" href="style.css?v=20261202.4">
+  <link rel="stylesheet" href="../dashboard-theme.css?v=20261015.1">
+  <link rel="stylesheet" href="../dashboard-fault-analytics.css?v=20261202.4">
+</head>
+<body class="embedded-dashboard dashboard-basic dashboard-type-system">
+  <div class="app-shell" id="appShell">
+    <main class="dashboard">
+      <section class="kpi-grid" aria-label="시스템 요약">
+        <article class="kpi-card kpi-red" data-system-code="VMS"><span class="kpi-symbol kpi-symbol--cctv" aria-hidden="true"></span><div><b>CCTV</b><strong>000</strong></div><em>긴급 00</em></article>
+        <article class="kpi-card kpi-green" data-system-code="PBX"><span class="kpi-symbol kpi-symbol--pbx" aria-hidden="true"></span><div><b>교환기</b><strong>000</strong></div><em>긴급 00</em></article>
+        <article class="kpi-card kpi-green" data-system-code="SCADA_SEC"><span class="kpi-symbol kpi-symbol--scada" aria-hidden="true"></span><div><b>SCADA</b><strong>000</strong></div><em>긴급 00</em></article>
+        <article class="kpi-card kpi-purple" data-system-code="EMS_PIDS"><span class="kpi-symbol kpi-symbol--pids" aria-hidden="true"></span><div><b>행선안내</b><strong>000</strong></div><em>긴급 00</em></article>
+        <article class="kpi-card kpi-orange" data-system-code="EMS_TX"><span class="kpi-symbol kpi-symbol--transmission" aria-hidden="true"></span><div><b>전송</b><strong>000</strong></div><em>긴급 00</em></article>
+      </section>
+
+      <section class="main-card">
+        <div class="lookup-panel">
+          <header class="title-row">
+            <h2>시스템 → 역사 기준 조회</h2>
+            <p>시스템을 선택하고 역사를 선택하면 해당 역사 장비를 확인할 수 있습니다</p>
+          </header>
+
+          <section class="system-step">
+            <div class="step-label"><span>1</span><strong>조회 시스템 선택</strong></div>
+            <div class="system-tabs" role="tablist" aria-label="조회 시스템">
+              <button type="button" role="tab" data-system="전송설비" data-system-code="EMS_TX" class="active" aria-selected="true">전송설비</button>
+              <button type="button" role="tab" data-system="행선안내설비" data-system-code="EMS_PIDS">행선안내설비</button>
+              <button type="button" role="tab" data-system="SCADA 출입보안설비" data-system-code="SCADA_SEC">SCADA 출입보안설비</button>
+              <button type="button" role="tab" data-system="전화교환설비" data-system-code="PBX">전화교환설비</button>
+              <button type="button" role="tab" data-system="영상감시설비" data-system-code="VMS" aria-selected="false">영상감시설비</button>
+            </div>
+          </section>
+
+          <section class="station-section">
+            <div class="station-heading">
+              <div class="step-label"><span>2</span><strong>역사 선택</strong></div>
+              <div class="station-legend" aria-label="상태 범례">
+                <span><i class="dot green"></i>정상</span><span><i class="dot orange"></i>주의</span><span><i class="dot red"></i>장애</span><span><i class="dot unknown"></i>통신단절</span>
+              </div>
+            </div>
+            <div class="station-network" id="stationNetwork" aria-label="전체 역사 및 시스템 연결 상태"><div class="station-nodes" id="stationNodes"></div></div>
+          </section>
+        </div>
+
+        <aside class="station-detail figma-detail" id="stationDetail" aria-live="polite">
+          <header class="detail-heading"><button type="button" class="back-button" aria-label="김포공항역으로 돌아가기" id="clearStation">←</button><h2 id="detailStation">김포공항역</h2><span id="detailStatusChip" class="status-chip unknown">조회 중</span></header>
+          <div class="figma-detail-meta"><p id="detailMeta">선택 시스템 · 전송설비</p><p id="detailCollectedAt">마지막 수집 -</p></div>
+          <div class="figma-detail-body" id="figmaDetailBody">
+            <section><h3 id="configTitle">전송설비 구성 요약</h3><div id="detailSummaryCards" class="figma-summary"></div></section>
+            <section class="figma-device-section"><h3 id="deviceTitle">장비 상태</h3><div id="detailDevices" class="figma-device-grid"></div></section>
+            <section><h3 id="monitorTitle">회선·Ping 상태</h3><div id="detailMonitor" class="figma-monitor"></div></section>
+            <section class="figma-fault-section"><div class="figma-section-head"><h3>현재 장애</h3><span id="detailFaultCount"></span></div><div id="detailFaults" class="figma-fault-list"></div></section>
+          </div><button class="detail-button" type="button" id="detailButton" disabled>역 상세 페이지 보기</button>
+        </aside>
+      </section>
+
+      <section class="analytics-grid" aria-label="장애 분석 요약">
+<article class="analytics-card heatmap-card heat-card"><div class="heat-caption"><div class="analytics-head"><h3>시간대별 발생 분포 (전체)</h3></div><div class="hm-scale"><span>적음</span><b></b><span>많음</span></div></div><div class="heat-chart"><div class="analytics-hours"><span>00~04</span><span>04~08</span><span>08~12</span><span>12~16</span><span>16~20</span><span>20~24</span></div><div class="heatmap-area"><div class="days hm-labels"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span></div><div class="heatmap"></div></div></div></article>
+<article class="analytics-card fault-card"><div class="fault-title"><h3>장애 유형 분포 (전체)</h3><small>최근 30일</small></div><div class="donut"><strong>조회 중</strong></div><ul class="fault-legend"></ul><div class="cause-list"><h3>장애 다발 장비 TOP 3</h3><div data-analytics-devices></div></div></article>
+<article class="analytics-card repeat-card"><div class="analytics-head"><h3>장애 다발 역사 TOP 3</h3><small>최근 30일</small></div><div data-analytics-stations></div></article>
+</section>
+
+      <div class="page-dots" aria-label="대시보드 화면 전환"><button type="button" aria-label="첫 번째 대시보드" onclick="parent.postMessage({source:'tnms-planner',type:'dashboard-slide',index:0},location.origin)"></button><button class="active" type="button" aria-label="두 번째 대시보드"></button></div>
+    </main>
+  </div>
+
+
+
+  <script src="app.js?v=20261202.4"></script>
+  <script src="../dashboard-fault-analytics.js?v=20261202.3"></script>
+</body>
+</html>

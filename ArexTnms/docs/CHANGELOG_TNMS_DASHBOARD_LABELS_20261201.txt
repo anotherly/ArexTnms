@@ -1,0 +1,24 @@
+TNMS 메인 대시보드 지도 라벨 수정 (2026-12-01)
+적용 기준: ArexTnms_Dashboard_Dark_Map_Crop_20261201.zip 적용 상태
+
+변경된 완성 소스 (2개)
+- src/main/webapp/css/tnms/planner-dashboard-map/index.html
+  · 기존 지도 노선 / 역사 아이콘 위치와 DB data-location 값은 유지
+  · 인천공항1터미널: 라벨 135→96, 인천공항2터미널 112→96
+  · 디지털미디어시티: 124→100, 청라국제도시: 103→82
+  · 가로 폭 감소분만큼 x를 조정하여 각 라벨의 기존 중심 위치 유지
+  · style.css 버전 파라미터 변경(20261201.9)
+- src/main/webapp/css/tnms/planner-dashboard-map/style.css
+  · Dark 지도에서 무인국사 / 차량기지 / 본사 라벨에 진한 남색 배경과 밝은 글자색 통일
+  · 본사 AREX 로고를 다크모드에서 흰색으로 렌더링(원본 이미지 파일 변경 없음)
+  · 선택 감시지점 / 본사의 강조 배경색은 기존 파란색 유지
+  · 긴 역사명 4곳의 내부 좌우 여백만 조정
+  · Light 모드 라벨 디자인 및 DB 조회 / JS 애니메이션 영향 없음
+
+테스트
+- Chromium 브라우저: 기본·확장 모드 x Dark·Light 모드
+- DB 실연동 아닌 독립 UI 렌더 테스트
+- 무인국사 및 본사 다크 스타일 / 역사 라벨 글자 잘림 점검 / 클릭 및 선택 상태 검증
+
+DB / Java / JSP / JavaScript: 변경 없음
+테스트 데이터, 서버 접속 정보, 기타 프로젝트 파일: ZIP에 미포함

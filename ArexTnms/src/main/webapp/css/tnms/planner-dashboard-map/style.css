@@ -1,0 +1,1281 @@
+@font-face{font-family:Pretendard;src:url('../../../fonts/tnms/PretendardVariable.woff2') format('woff2-variations');font-style:normal;font-weight:45 920;font-display:swap}
+:root{--nav:#0b3269;--nav2:#082a5c;--blue:#1775d0;--text:#0a1833;--muted:#718096;--bg:#eef3f8;--line:#dfe6ef;--card:#fff;--green:#10a05d;--orange:#ff9418;--red:#ff2b22;--gray:#718096;--unknown:#718096;--normal-color:#10a05d;--normal-soft:rgba(16,160,93,.07);--normal-chip:rgba(16,160,93,.13);--normal-border:rgba(16,160,93,.32);--warning-color:#ff9418;--warning-soft:rgba(255,148,24,.07);--warning-chip:rgba(255,148,24,.13);--warning-border:rgba(255,148,24,.32);--critical-color:#ff2b22;--critical-soft:rgba(255,43,34,.07);--critical-chip:rgba(255,43,34,.13);--critical-border:rgba(255,43,34,.32);--unknown-color:#718096;--unknown-soft:rgba(113,128,150,.07);--unknown-chip:rgba(113,128,150,.13);--unknown-border:rgba(113,128,150,.32)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Pretendard,"Noto Sans KR","Apple SD Gothic Neo",Arial,sans-serif;color:var(--text);background:var(--bg)}button{font:inherit;color:inherit}
+.app-shell{min-height:100vh;padding-left:214px;padding-top:78px}.sidebar{position:fixed;inset:0 auto 0 0;width:214px;background:linear-gradient(180deg,#0b3979 0%,#082c61 100%);color:#fff;z-index:20;padding:16px 14px 14px;display:flex;flex-direction:column}.brand{height:60px;display:flex;align-items:center;padding:0 14px 10px}.brand img{width:120px;height:auto;object-fit:contain}.nav-list{display:grid;gap:6px;margin-top:10px}.nav-item{border:0;background:transparent;color:#fff;height:42px;border-radius:7px;padding:0 14px;display:flex;align-items:center;gap:13px;text-align:left;cursor:pointer;font-size:14px}.nav-item.active{background:#1974dd}.nav-icon{width:17px;text-align:center;font-size:16px}.collapse-btn{margin-top:auto;height:40px;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:rgba(255,255,255,.06);color:#fff;font-size:13px;cursor:pointer}
+.topbar{position:fixed;z-index:15;left:214px;right:0;top:0;height:78px;background:#062652;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 30px;border-bottom:1px solid #27496f}.topbar h1{margin:0;font-size:22px;font-weight:700}.topbar-actions{display:flex;align-items:center;gap:14px;font-size:12px}.mail{position:relative;font-size:17px}.mail b{position:absolute;right:-9px;top:-8px;background:#ff2b22;color:#fff;border-radius:20px;font-size:9px;line-height:16px;min-width:16px;text-align:center}.divider{opacity:.5}.fullscreen{font-size:19px}.user-dot{display:grid;place-items:center;width:32px;height:32px;border:2px solid #fff;border-radius:50%;font-size:20px}
+.dashboard{padding:16px 18px 24px;min-width:0}.kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:12px}.kpi-card{height:92px;border:1px solid #e0e7f0;background:#fff;border-radius:11px;display:flex;align-items:center;padding:0 16px;gap:14px;box-shadow:0 1px 2px rgba(22,42,77,.02)}.kpi-card>div{display:flex;flex-direction:column;gap:4px}.kpi-card b{font-size:14px}.kpi-card strong{font-size:28px;line-height:1}.kpi-symbol{display:grid;place-items:center;width:48px;height:48px;flex:0 0 auto;border-radius:50%;overflow:hidden;background-color:transparent;background-repeat:no-repeat;background-position:center;background-size:contain}.kpi-symbol--cctv{background-image:url('../../../images/tnms/dashboard/system-icons/cctv.png')}.kpi-symbol--pbx{background-image:url('../../../images/tnms/dashboard/system-icons/pbx.png')}.kpi-symbol--scada{background-image:url('../../../images/tnms/dashboard/system-icons/scada.png')}.kpi-symbol--pids{background-image:url('../../../images/tnms/dashboard/system-icons/hse.png')}.kpi-symbol--transmission{background-image:url('../../../images/tnms/dashboard/system-icons/ems.png')}.urgent{margin-left:auto;background:#fff0f0;color:#ff3c36;border-radius:7px;padding:6px 9px;font-size:11px}
+.map-card{background:#fff;border:1px solid #dde5ef;border-radius:12px;padding:16px 14px 14px}.card-head{height:42px;display:flex;align-items:flex-start;justify-content:space-between;padding:0 4px}.card-head h2{font-size:17px;margin:2px 0 0;font-weight:700}.legend{display:flex;gap:34px;padding:6px 9px 0 0;color:#16213a;font-size:13px}.legend span,.watch-strip span{display:flex;align-items:center;gap:8px}.dot{display:inline-block;width:11px;height:11px;border-radius:50%}.dot.green{background:var(--green)}.dot.orange{background:var(--orange)}.dot.red{background:var(--red)}.dot.gray{background:var(--gray)}.dot.unknown{background:var(--unknown)}.dot.yellow{background:#f4b70a}
+.map-wrap{position:relative;width:100%;aspect-ratio:1606/582.666;overflow:hidden;background:#eaf3fb}.map-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.route-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.route-halo{fill:none;stroke:rgba(255,255,255,.95);stroke-width:10.15;stroke-linecap:round;stroke-linejoin:round}.route-line{fill:none;stroke:#1877d2;stroke-width:5.08;stroke-linecap:round;stroke-linejoin:round}.route-nodes circle{fill:#fff;stroke:#1877d2;stroke-width:2.9}.route-nodes .gimpo-ring{fill:#fff4f4;stroke:#ee3843;stroke-width:8}.route-nodes .gimpo-core{fill:#fff;stroke:#ee3843;stroke-width:6}
+.station{--x:50%;--y:50%;position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:4;border:0;background:#fff;border-radius:5px;padding:4px 8px;white-space:nowrap;font-size:11px;font-weight:700;box-shadow:0 1px 5px rgba(21,55,92,.14);cursor:pointer}.station.above{transform:translate(-50%,-45px)}.station.below{transform:translate(-50%,18px)}.station.gimpo{z-index:6}.station:focus-visible{outline:3px solid rgba(24,119,210,.35);outline-offset:2px}.station-panel{position:absolute;right:8px;top:10px;width:435px;max-width:38%;z-index:8;border:1px solid #cfd9e6;border-radius:15px;background:rgba(255,255,255,.98);box-shadow:0 9px 24px rgba(38,66,94,.13);opacity:0;visibility:hidden;transform:translateX(18px);transition:.18s ease}.station-panel.open{opacity:1;visibility:visible;transform:translateX(0)}.station-panel-head{height:78px;border-bottom:1px solid #e4eaf1;display:flex;align-items:center;justify-content:space-between;padding:0 20px}.station-panel-head>div{display:flex;align-items:center;gap:14px}.big-status{width:20px;height:20px;background:var(--nav);border-radius:50%}.station-panel h3{font-size:20px;margin:0 0 5px}.station-panel p{font-size:12px;color:#718096;margin:0}.close-panel{border:0;background:transparent;color:#66758a;font-size:24px;cursor:pointer;padding:4px 8px}.system-list{padding:13px 16px 16px;display:grid;gap:8px}.system-row{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;min-height:51px;border-radius:10px;padding:8px 12px;border:1px solid #dfe6ee;background:#f8fbfe}.system-row .system-ico{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:700}.system-row b{display:block;font-size:14px;margin-bottom:2px}.system-row small{font-size:10px;color:#728095}.system-row em{font-style:normal;border-radius:16px;padding:5px 13px;font-size:11px;font-weight:700}.system-row.danger{border-color:var(--critical-border);background:var(--critical-soft)}.system-row.danger .system-ico,.system-row.danger small{color:var(--critical-color)}.system-row.danger .system-ico,.system-row.danger em{background:var(--critical-chip);color:var(--critical-color)}.system-row.warn{border-color:var(--warning-border);background:var(--warning-soft)}.system-row.warn .system-ico,.system-row.warn small{color:var(--warning-color)}.system-row.warn .system-ico,.system-row.warn em{background:var(--warning-chip);color:var(--warning-color)}.system-row.success{border-color:var(--normal-border);background:var(--normal-soft)}.system-row.success .system-ico,.system-row.success small{color:var(--normal-color)}.system-row.success .system-ico,.system-row.success em{background:var(--normal-chip);color:var(--normal-color)}.system-row.off{border-color:var(--unknown-border);background:var(--unknown-soft)}.system-row.off .system-ico,.system-row.off small{color:var(--unknown-color)}.system-row.off .system-ico,.system-row.off em{background:var(--unknown-chip);color:var(--unknown-color)}
+.watch-strip{position:absolute;left:0;right:0;bottom:8px;height:58px;background:rgba(255,255,255,.93);border:1px solid #dce5ef;border-radius:13px;padding:0 20px;display:grid;grid-template-columns:155px repeat(7,minmax(0,1fr));align-items:center;gap:10px;z-index:5}.watch-strip strong{font-size:14px;color:#64748b}.watch-strip span{height:28px;border:1px solid #b7cadc;border-radius:20px;padding:0 12px;background:#fff;font-size:11px;font-weight:700;white-space:nowrap}.watch-strip .dot{width:10px;height:10px}.watch-strip .warn-chip{border-color:#ff9418;background:#fffaf1}
+.analytics-grid{display:grid;grid-template-columns:1.2fr 2fr .78fr;gap:12px;margin-top:12px}.analytics-card{min-height:114px;background:#fff;border:1px solid #e0e7f0;border-radius:10px;padding:14px 16px}.analytics-card h3{font-size:13px;margin:0;font-weight:700}.heatmap-wrap{display:grid;grid-template-columns:22px 1fr;grid-template-rows:1fr 20px;gap:4px 10px;margin-top:9px}.hm-labels{display:grid;grid-template-rows:repeat(5,1fr);font-size:9px;color:#61718a}.heatmap{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr);height:50px;gap:1px}.heatmap i{background:#edf4fd}.heatmap i.l1{background:#d4e5fb}.heatmap i.l2{background:#a8cdf7}.heatmap i.l3{background:#79acf1}.heatmap i.l4{background:#3b82e6}.hm-scale{grid-column:1/-1;display:flex;align-items:center;gap:7px;font-size:9px;color:#7a8798}.hm-scale b{width:95px;height:5px;background:linear-gradient(90deg,#edf4fd,#b6d7fa,#3b82e6)}
+.fault-card{display:grid;grid-template-columns:180px 1fr 1.3fr;gap:14px;align-items:center}.fault-left small{display:block;margin-top:5px;color:#8b98aa;font-size:10px}.donut{width:80px;height:80px;border-radius:50%;margin:7px auto 0;background:conic-gradient(#ff2b22 0 37.5%,#ff7b16 37.5% 62.5%,#f5b500 62.5% 81.3%,#10a05d 81.3% 100%);position:relative;display:grid;place-items:center}.donut:after{content:"";position:absolute;width:49px;height:49px;border-radius:50%;background:#fff}.donut b{position:relative;z-index:2;font-size:10px}.fault-legend{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:10px}.fault-legend li{display:flex;align-items:center;gap:7px}.fault-legend .dot{width:9px;height:9px}.cause-list h3{margin-bottom:8px}.cause-list p{margin:5px 0;display:grid;grid-template-columns:110px 1fr 25px;align-items:center;gap:8px;font-size:9px}.cause-list p b{height:7px;border-radius:10px;background:linear-gradient(90deg,#0a1833 var(--w),#dce6f3 var(--w))}.cause-list em{font-style:normal}.repeat-card h3{display:flex;justify-content:space-between}.repeat-card h3 small{font-size:10px;color:#9aa6b5;font-weight:400}.repeat-card p{display:grid;grid-template-columns:52px 1fr 35px;gap:10px;margin:10px 0 0;font-size:11px}.repeat-card .blue{color:#1f73d7}.page-dots{display:flex;justify-content:center;gap:12px;padding-top:10px}.page-dots i{width:12px;height:12px;border-radius:50%;background:#d9dde3}.page-dots i.active{background:#082b63}
+
+/* ─────────────────────────────────────────────
+   김포공항 선택 인터랙션
+   - 빨간 역 마커/역명 모두 클릭 가능
+   - 마커 리플 → 우측 패널 슬라이드 → 5개 시스템 순차 등장
+   ───────────────────────────────────────────── */
+.sr-only{
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  white-space:nowrap;
+  border:0;
+}
+.gimpo-hotspot{
+  --x:57.13%;
+  --y:30.86%;
+  position:absolute;
+  left:var(--x);
+  top:var(--y);
+  width:58px;
+  height:58px;
+  transform:translate(-50%,-50%);
+  z-index:5;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.gimpo-hotspot::before,
+.gimpo-hotspot::after{
+  content:"";
+  position:absolute;
+  inset:10px;
+  border:2px solid rgba(238,56,67,0);
+  border-radius:50%;
+  pointer-events:none;
+}
+.gimpo-hotspot:hover::before,
+.gimpo-hotspot:focus-visible::before{
+  border-color:rgba(238,56,67,.35);
+}
+.gimpo-hotspot:focus-visible{
+  outline:3px solid rgba(238,56,67,.28);
+  outline-offset:2px;
+}
+.map-wrap.is-opening .gimpo-hotspot::before{
+  animation:gimpoRipple 760ms cubic-bezier(.2,.75,.25,1) both;
+}
+.map-wrap.is-opening .gimpo-hotspot::after{
+  animation:gimpoRipple 760ms 120ms cubic-bezier(.2,.75,.25,1) both;
+}
+.map-wrap.is-opening .gimpo-ring{
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:gimpoRingPop 540ms cubic-bezier(.2,.85,.3,1) both;
+}
+.map-wrap.is-opening .gimpo-core{
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:gimpoCorePop 430ms cubic-bezier(.2,.85,.3,1) both;
+}
+.station.gimpo.active{
+  color:#ee3843;
+  box-shadow:0 3px 10px rgba(238,56,67,.18);
+}
+.map-wrap.is-opening .station.gimpo{
+  animation:gimpoLabelNudge 500ms cubic-bezier(.2,.8,.25,1) both;
+}
+
+/* second SVG 상태처럼 우측 시스템 패널 */
+.station-panel{
+  opacity:0;
+  visibility:hidden;
+  transform:translateX(62px) scale(.985);
+  transform-origin:right center;
+  clip-path:inset(0 0 0 18% round 15px);
+  transition:
+    opacity 360ms ease,
+    transform 460ms cubic-bezier(.18,.8,.2,1),
+    clip-path 460ms cubic-bezier(.18,.8,.2,1),
+    visibility 0s linear 460ms;
+}
+.station-panel.open{
+  opacity:1;
+  visibility:visible;
+  transform:translateX(0) scale(1);
+  clip-path:inset(0 0 0 0 round 15px);
+  transition:
+    opacity 280ms ease,
+    transform 460ms cubic-bezier(.18,.8,.2,1),
+    clip-path 460ms cubic-bezier(.18,.8,.2,1),
+    visibility 0s;
+}
+.station-panel .station-panel-head{
+  opacity:0;
+  transform:translateY(-8px);
+}
+.station-panel.open .station-panel-head{
+  animation:panelHeadIn 360ms 120ms ease both;
+}
+.station-panel .system-row{
+  opacity:0;
+  transform:translateX(24px);
+}
+.station-panel.open .system-row{
+  animation:systemRowIn 390ms cubic-bezier(.18,.8,.2,1) both;
+}
+.station-panel.open .system-row:nth-child(1){animation-delay:170ms}
+.station-panel.open .system-row:nth-child(2){animation-delay:225ms}
+.station-panel.open .system-row:nth-child(3){animation-delay:280ms}
+.station-panel.open .system-row:nth-child(4){animation-delay:335ms}
+.station-panel.open .system-row:nth-child(5){animation-delay:390ms}
+.station-panel.open .big-status{
+  animation:statusPulse 620ms 160ms ease-out both;
+}
+
+@keyframes gimpoRipple{
+  0%{inset:15px;border-color:rgba(238,56,67,.58);opacity:1}
+  100%{inset:-12px;border-color:rgba(238,56,67,0);opacity:0}
+}
+@keyframes gimpoRingPop{
+  0%{transform:scale(1)}
+  42%{transform:scale(1.28)}
+  100%{transform:scale(1)}
+}
+@keyframes gimpoCorePop{
+  0%{transform:scale(1)}
+  45%{transform:scale(.72)}
+  100%{transform:scale(1)}
+}
+@keyframes gimpoLabelNudge{
+  0%{margin-top:0}
+  45%{margin-top:-5px}
+  100%{margin-top:0}
+}
+@keyframes panelHeadIn{
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes systemRowIn{
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes statusPulse{
+  0%{box-shadow:0 0 0 0 rgba(11,50,105,.35)}
+  70%{box-shadow:0 0 0 10px rgba(11,50,105,0)}
+  100%{box-shadow:0 0 0 0 rgba(11,50,105,0)}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .map-wrap.is-opening .gimpo-hotspot::before,
+  .map-wrap.is-opening .gimpo-hotspot::after,
+  .map-wrap.is-opening .gimpo-ring,
+  .map-wrap.is-opening .gimpo-core,
+  .map-wrap.is-opening .station.gimpo,
+  .station-panel.open .station-panel-head,
+  .station-panel.open .system-row,
+  .station-panel.open .big-status{
+    animation:none !important;
+  }
+  .station-panel{
+    transition:none !important;
+  }
+  .station-panel.open .station-panel-head,
+  .station-panel.open .system-row{
+    opacity:1;
+    transform:none;
+  }
+}
+
+.page-dots button{width:12px;height:12px;padding:0;border:0;border-radius:50%;background:#d9dde3;cursor:pointer}.page-dots button.active{background:#082b63}
+
+@media (max-width:1450px){.app-shell{padding-left:82px}.sidebar{width:82px;padding-left:8px;padding-right:8px}.brand{padding:0 4px 10px}.brand img{width:68px}.nav-item{justify-content:center;padding:0}.nav-item span:last-child,.collapse-btn{display:none}.nav-icon{font-size:18px}.topbar{left:82px}.kpi-grid{grid-template-columns:repeat(5,minmax(150px,1fr));overflow-x:auto}.station-panel{max-width:43%}.watch-strip{grid-template-columns:120px repeat(7,minmax(105px,1fr));overflow-x:auto}.analytics-grid{grid-template-columns:1fr 1.7fr}.repeat-card{grid-column:1/-1}}
+@media (max-width:900px){.app-shell{padding-left:0;padding-top:64px}.sidebar{display:none}.topbar{left:0;height:64px;padding:0 16px}.topbar h1{font-size:18px}.topbar time,.topbar .divider,.fullscreen{display:none}.dashboard{padding:12px}.kpi-grid{grid-template-columns:repeat(2,minmax(210px,1fr));overflow:visible}.map-card{padding:12px}.card-head{height:auto;gap:12px;align-items:flex-start}.legend{gap:14px;flex-wrap:wrap;justify-content:flex-end}.map-wrap{aspect-ratio:auto;height:520px}.map-bg{object-fit:cover}.station-panel{max-width:none;width:min(420px,calc(100% - 16px));right:8px}.watch-strip{grid-template-columns:130px repeat(7,110px);overflow-x:auto}.analytics-grid{grid-template-columns:1fr}.repeat-card{grid-column:auto}.fault-card{grid-template-columns:145px 1fr}.cause-list{grid-column:1/-1}}
+@media (max-width:560px){.kpi-grid{grid-template-columns:1fr}.kpi-card{height:82px}.card-head{display:block}.legend{justify-content:flex-start;margin-top:10px}.map-wrap{height:560px}.station{font-size:10px;padding:3px 5px}.station-panel h3{font-size:18px}.station-panel{top:8px}.watch-strip{height:56px;padding:0 12px}.analytics-card{padding:12px}.fault-card{grid-template-columns:1fr}.fault-left,.fault-legend{justify-self:start}.cause-list{grid-column:auto}}
+
+/* =========================================================
+   V3 — 전체 역사 + 감시지점 클릭 / 실제 반응형 지도
+   ========================================================= */
+
+/* 지도를 화면 폭에 맞춰 항상 원본 비율로 축소한다. */
+.map-wrap{
+  width:100%;
+  height:auto;
+  aspect-ratio:1606 / 582.666;
+  overflow:hidden;
+}
+.map-bg{
+  width:100%;
+  height:100%;
+  object-fit:fill;
+}
+
+/* 역명도 지도와 함께 자연스럽게 작아지도록 한다. */
+.station{
+  font-size:clamp(7px,.72vw,11px);
+  padding:clamp(2px,.22vw,4px) clamp(4px,.45vw,8px);
+  border-radius:clamp(3px,.3vw,5px);
+}
+.station.above{
+  transform:translate(-50%,calc(-1 * clamp(24px,2.35vw,45px)));
+}
+.station.below{
+  transform:translate(-50%,clamp(9px,.95vw,18px));
+}
+.station.station-selected{
+  color:#1877d2;
+  box-shadow:0 3px 11px rgba(24,119,210,.24);
+  animation:stationLabelNudge 520ms cubic-bezier(.2,.8,.25,1) both;
+}
+.station.gimpo.station-selected{
+  color:#ee3843;
+  box-shadow:0 3px 11px rgba(238,56,67,.24);
+}
+
+/* 실제 노선 원을 눌러도 선택되도록 투명 클릭 영역을 올린다. */
+.node-hotspot{
+  --x:50%;
+  --y:50%;
+  position:absolute;
+  left:var(--x);
+  top:var(--y);
+  width:clamp(24px,3vw,58px);
+  height:clamp(24px,3vw,58px);
+  transform:translate(-50%,-50%);
+  z-index:7;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.node-hotspot::before,
+.node-hotspot::after{
+  content:"";
+  position:absolute;
+  inset:28%;
+  border:2px solid rgba(24,119,210,0);
+  border-radius:50%;
+  pointer-events:none;
+}
+.node-hotspot:hover::before,
+.node-hotspot:focus-visible::before{
+  border-color:rgba(24,119,210,.38);
+}
+.node-hotspot.gimpo-hotspot:hover::before,
+.node-hotspot.gimpo-hotspot:focus-visible::before{
+  border-color:rgba(238,56,67,.42);
+}
+.node-hotspot:focus-visible{
+  outline:3px solid rgba(24,119,210,.24);
+  outline-offset:1px;
+}
+.node-hotspot.is-pulsing::before{
+  animation:pointRipple 760ms cubic-bezier(.2,.75,.25,1) both;
+}
+.node-hotspot.is-pulsing::after{
+  animation:pointRipple 760ms 120ms cubic-bezier(.2,.75,.25,1) both;
+}
+.node-hotspot.gimpo-hotspot.is-pulsing::before,
+.node-hotspot.gimpo-hotspot.is-pulsing::after{
+  border-color:rgba(238,56,67,.58);
+}
+
+.route-svg .route-node{
+  transform-box:fill-box;
+  transform-origin:center;
+}
+.route-svg .route-node.selected-node{
+  animation:routeNodePop 560ms cubic-bezier(.2,.85,.3,1) both;
+}
+.route-svg .route-node:not(.gimpo-ring):not(.gimpo-core).selected-node{
+  fill:#edf6ff;
+  stroke:#1877d2;
+}
+.route-svg .gimpo-ring.selected-node,
+.route-svg .gimpo-core.selected-node{
+  animation:gimpoRingPop 560ms cubic-bezier(.2,.85,.3,1) both;
+}
+
+/* 하단 감시지점 7곳도 버튼으로 전환 */
+.watch-strip{
+  grid-template-columns:minmax(92px,1.35fr) repeat(7,minmax(0,1fr));
+  gap:clamp(3px,.55vw,10px);
+  padding:0 clamp(7px,1vw,20px);
+}
+.watch-strip strong{
+  font-size:clamp(8px,.8vw,14px);
+  white-space:nowrap;
+}
+.watch-strip .watch-chip{
+  min-width:0;
+  height:clamp(22px,2vw,28px);
+  border:1px solid #b7cadc;
+  border-radius:20px;
+  padding:0 clamp(3px,.55vw,12px);
+  background:#fff;
+  color:#0a1833;
+  font:inherit;
+  font-size:clamp(7px,.68vw,11px);
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(3px,.4vw,8px);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  cursor:pointer;
+  transition:border-color .18s ease,background .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.watch-strip .watch-chip:hover,
+.watch-strip .watch-chip:focus-visible{
+  border-color:#1877d2;
+  background:#f3f8ff;
+}
+.watch-strip .watch-chip:focus-visible{
+  outline:2px solid rgba(24,119,210,.25);
+  outline-offset:1px;
+}
+.watch-strip .watch-chip.point-active{
+  border-color:#1877d2;
+  background:#edf6ff;
+  box-shadow:0 3px 10px rgba(24,119,210,.16);
+  animation:watchChipPop 480ms cubic-bezier(.2,.85,.3,1) both;
+}
+.watch-strip .watch-chip.warn-chip{
+  border-color:#ff9418;
+  background:#fffaf1;
+}
+.watch-strip .watch-chip.warn-chip.point-active{
+  border-color:#ff9418;
+  background:#fff2df;
+  box-shadow:0 3px 10px rgba(255,148,24,.18);
+}
+
+/* 좁은 화면에서는 패널 자체도 압축하여 지도 안에 최대한 유지 */
+@media (max-width:1200px){
+  .station-panel{
+    width:min(390px,42%);
+    top:6px;
+    max-height:calc(100% - 12px);
+    overflow:auto;
+  }
+  .station-panel-head{height:58px;padding:0 12px}
+  .station-panel h3{font-size:16px;margin-bottom:2px}
+  .station-panel p{font-size:9px}
+  .big-status{width:15px;height:15px}
+  .system-list{padding:8px;gap:5px}
+  .system-row{grid-template-columns:25px 1fr auto;min-height:38px;padding:5px 7px;gap:7px;border-radius:7px}
+  .system-row .system-ico{width:24px;height:24px;font-size:15px}
+  .system-row b{font-size:11px;margin-bottom:0}
+  .system-row small{font-size:8px}
+  .system-row em{padding:3px 7px;font-size:8px}
+}
+
+/* 기존의 520px / 560px 고정 높이와 cover 크롭을 완전히 무효화 */
+@media (max-width:900px){
+  .map-wrap{
+    height:auto !important;
+    aspect-ratio:1606 / 582.666 !important;
+  }
+  .map-bg{object-fit:fill !important}
+  .station-panel{
+    width:min(360px,48%);
+    right:4px;
+    top:4px;
+    max-height:calc(100% - 8px);
+  }
+  .watch-strip{
+    height:clamp(34px,6vw,50px);
+    bottom:4px;
+    grid-template-columns:minmax(70px,1.2fr) repeat(7,minmax(0,1fr));
+    overflow:visible;
+  }
+  .watch-strip .dot{width:7px;height:7px}
+}
+@media (max-width:560px){
+  .map-wrap{
+    height:auto !important;
+    aspect-ratio:1606 / 582.666 !important;
+  }
+  .station-panel{
+    width:58%;
+    max-height:96%;
+  }
+  .watch-strip{
+    height:32px;
+    padding:0 4px;
+    gap:2px;
+    grid-template-columns:minmax(58px,1.15fr) repeat(7,minmax(0,1fr));
+  }
+  .watch-strip strong{font-size:7px}
+  .watch-strip .watch-chip{height:20px;font-size:6px;padding:0 2px;gap:2px}
+  .watch-strip .dot{width:5px;height:5px}
+}
+
+@keyframes pointRipple{
+  0%{inset:30%;border-color:rgba(24,119,210,.58);opacity:1}
+  100%{inset:-12%;border-color:rgba(24,119,210,0);opacity:0}
+}
+@keyframes routeNodePop{
+  0%{transform:scale(1)}
+  42%{transform:scale(1.65)}
+  100%{transform:scale(1)}
+}
+@keyframes stationLabelNudge{
+  0%{margin-top:0}
+  45%{margin-top:-5px}
+  100%{margin-top:0}
+}
+@keyframes watchChipPop{
+  0%{transform:scale(1)}
+  45%{transform:scale(1.08)}
+  100%{transform:scale(1)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .node-hotspot.is-pulsing::before,
+  .node-hotspot.is-pulsing::after,
+  .route-svg .route-node.selected-node,
+  .station.station-selected,
+  .watch-strip .watch-chip.point-active{
+    animation:none !important;
+  }
+}
+
+/* =========================================================
+   V4 — 상세 패널이 반응형 지도에서 잘리지 않도록 패널 전체 스케일링
+   기준 패널은 고정 디자인 크기로 유지하고, 지도 크기에 맞춰 통째로 축소한다.
+   ========================================================= */
+.map-wrap{
+  --detail-scale:1;
+}
+.station-panel{
+  width:488px !important;
+  max-width:none !important;
+  max-height:none !important;
+  overflow:visible !important;
+  right:10px !important;
+  top:10px !important;
+  transform-origin:top right !important;
+  transform:translateX(20px) scale(var(--detail-scale)) !important;
+  transition:opacity 180ms ease, visibility 180ms ease, transform 240ms cubic-bezier(.2,.8,.25,1) !important;
+}
+.station-panel.open{
+  transform:translateX(0) scale(var(--detail-scale)) !important;
+}
+.station-panel-head{
+  height:88px !important;
+  padding:0 20px !important;
+}
+.station-panel h3{
+  font-size:22px !important;
+  margin:0 0 5px !important;
+}
+.station-panel p{
+  font-size:13px !important;
+}
+.big-status{
+  width:23px !important;
+  height:23px !important;
+}
+.close-panel{
+  font-size:25px !important;
+}
+.system-list{
+  padding:14px 17px 17px !important;
+  gap:9px !important;
+}
+.system-row{
+  grid-template-columns:34px 1fr auto !important;
+  min-height:62px !important;
+  padding:9px 13px !important;
+  gap:13px !important;
+  border-radius:11px !important;
+}
+.system-row .system-ico{
+  width:32px !important;
+  height:32px !important;
+  font-size:20px !important;
+}
+.system-row b{
+  font-size:16px !important;
+  margin-bottom:3px !important;
+}
+.system-row small{
+  font-size:11px !important;
+}
+.system-row em{
+  padding:6px 14px !important;
+  font-size:11px !important;
+}
+
+/* 이전 미디어쿼리에서 패널만 별도로 압축/스크롤하던 규칙 무효화 */
+@media (max-width:1200px){
+  .station-panel,
+  .station-panel-head,
+  .station-panel h3,
+  .station-panel p,
+  .big-status,
+  .system-list,
+  .system-row,
+  .system-row .system-ico,
+  .system-row b,
+  .system-row small,
+  .system-row em{ }
+}
+@media (max-width:900px){
+  .station-panel{right:8px !important;top:8px !important;}
+}
+@media (max-width:560px){
+  .station-panel{right:6px !important;top:6px !important;}
+}
+
+/* dashboard.jsp의 공통 헤더·접이식 메뉴 안에서 사용하는 본문 전용 레이아웃 */
+html:has(body.embedded-dashboard),body.embedded-dashboard{height:100%;min-height:0}
+body.embedded-dashboard{overflow:auto}
+body.embedded-dashboard .app-shell{height:100%;min-height:0;padding:0}
+body.embedded-dashboard .sidebar,
+body.embedded-dashboard .topbar{display:none}
+body.embedded-dashboard .dashboard{
+  height:100%;
+  min-height:0;
+  padding:2px;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  gap:8px;
+}
+body.embedded-dashboard .kpi-grid{margin:0;gap:9px}
+body.embedded-dashboard .kpi-card{height:clamp(68px,9.5vh,88px);padding:0 clamp(9px,1vw,15px);gap:10px}
+body.embedded-dashboard .kpi-symbol{width:clamp(36px,4.5vh,46px);height:clamp(36px,4.5vh,46px)}
+body.embedded-dashboard .kpi-card strong{font-size:clamp(21px,2.9vh,27px)}
+body.embedded-dashboard .map-card{min-height:0;padding:10px 12px;display:flex;flex-direction:column}
+body.embedded-dashboard .card-head{height:36px;flex:0 0 36px}
+body.embedded-dashboard .map-wrap{flex:1;min-height:0;height:auto!important;aspect-ratio:auto!important}
+body.embedded-dashboard .map-bg{object-fit:fill!important}
+body.embedded-dashboard .analytics-grid{margin:0;gap:8px}
+body.embedded-dashboard .analytics-card{min-height:clamp(84px,12vh,112px);padding:10px 13px}
+body.embedded-dashboard .page-dots{height:20px;padding:1px;align-items:center}
+body.embedded-dashboard .page-dots button{width:9px;height:9px}
+body.embedded-dashboard .watch-strip{bottom:2px;height:clamp(34px,5.5vh,48px)}
+body.embedded-dashboard .station.t2-station{z-index:7}
+.station.db-normal,.station.db-critical,.station.db-warning,.station.db-offline,.station.db-unknown{color:var(--text)!important}.station.db-normal{border-color:var(--green)!important}.station.db-critical{border-color:var(--red)!important}.station.db-warning{border-color:var(--orange)!important}.station.db-offline,.station.db-unknown{border-color:var(--unknown)!important}.watch-chip.db-normal{border-color:var(--green)!important;color:var(--green)!important}.watch-chip.db-critical{border-color:var(--red)!important;color:var(--red)!important}.watch-chip.db-warning{border-color:var(--orange)!important;color:var(--orange)!important}.watch-chip.db-offline,.watch-chip.db-unknown{border-color:var(--unknown)!important;color:var(--unknown)!important}.station.station-selected,.station.gimpo.station-selected,.station.gimpo.active{color:var(--text)!important}
+.watch-chip.db-mnls{border-color:#69bff8!important;background:#f2f9ff!important;color:#2c8fd6!important}.watch-chip.db-mnls.point-active{border-color:#2c8fd6!important;background:#e8f5ff!important;color:#2c8fd6!important;box-shadow:0 3px 10px rgba(105,191,248,.24)!important}
+
+@media(max-height:760px){
+  body.embedded-dashboard .dashboard{gap:6px}
+  body.embedded-dashboard .kpi-card{height:64px}
+  body.embedded-dashboard .analytics-card{min-height:80px}
+  body.embedded-dashboard .page-dots{height:16px}
+}
+
+
+/* 2026-09-18 상세 패널 텍스트 가시성 보정
+   패널 내용은 애니메이션 실패/브라우저 환경과 무관하게 항상 표시한다. */
+.station-panel{color:var(--text)!important;}
+.station-panel.open .station-panel-head,
+.station-panel.open .system-row{
+  opacity:1!important;
+  visibility:visible!important;
+  transform:none!important;
+  animation:none!important;
+}
+.station-panel-head{background:#fff!important;}
+.station-panel-head h3{color:#0a1833!important;opacity:1!important;visibility:visible!important;}
+.station-panel-head p{color:#718096!important;opacity:1!important;visibility:visible!important;}
+.station-panel .system-list{opacity:1!important;visibility:visible!important;}
+.station-panel .system-row b{color:#0a1833!important;opacity:1!important;visibility:visible!important;}
+.station-panel .system-row small{opacity:1!important;visibility:visible!important;}
+.station-panel .system-row em{opacity:1!important;visibility:visible!important;}
+
+
+/* 2026-09-18 역 상태 원형 표시 단순화
+   모든 유인역은 흰색 원 + 상태 설정색 테두리만 사용한다.
+   김포공항 전용 이중 링/펄스/선택 애니메이션은 사용하지 않는다. */
+.route-nodes circle,
+.route-svg .route-node{
+  fill:#fff!important;
+  stroke:#1877d2;
+  stroke-width:3!important;
+  filter:none!important;
+  animation:none!important;
+}
+.route-svg .route-node.db-normal{stroke:var(--green)!important;}
+.route-svg .route-node.db-warning{stroke:var(--orange)!important;}
+.route-svg .route-node.db-critical{stroke:var(--red)!important;}
+.route-svg .route-node.db-offline,
+.route-svg .route-node.db-unknown{stroke:var(--unknown)!important;}
+.route-svg .route-node.selected-node{
+  fill:#fff!important;
+  animation:none!important;
+  transform:none!important;
+}
+.node-hotspot::before,
+.node-hotspot::after,
+.node-hotspot.is-pulsing::before,
+.node-hotspot.is-pulsing::after{
+  display:none!important;
+  animation:none!important;
+}
+.station.station-selected,
+.station.active{
+  color:var(--text)!important;
+  box-shadow:0 1px 5px rgba(21,55,92,.14)!important;
+  animation:none!important;
+}
+
+/* 2026-09-18 지도 상세 패널/지도 장면 분리
+   - 상세 패널은 고정, 지도 배경/노선/역명/클릭영역만 동일한 거리로 이동
+   - 패널이 닫힌 동안 우측 역 클릭영역을 가로막지 않도록 pointer-events 차단 */
+.map-scene{
+  position:absolute;
+  inset:0;
+  transform:translateX(var(--scene-shift, 0px)) scale(var(--scene-scale, 1));
+  transform-origin:left center;
+  transition:transform 280ms cubic-bezier(.22,.75,.28,1);
+  will-change:transform;
+}
+.station-panel{pointer-events:none!important;}
+.station-panel.open{pointer-events:auto!important;}
+@media (max-width:900px){
+  .map-scene{transform:none!important;}
+}
+
+/* 2026-09-18 가독성: 정보/조작 텍스트는 최소 10px.
+   회색 설명문은 기존 크기를 유지할 수 있도록 별도 설명 selector는 강제하지 않는다. */
+.mail b,
+.hm-labels,
+.hm-scale,
+.cause-list p{font-size:10px!important;}
+@media (max-width:1200px){
+  .system-row small,
+  .system-row em,
+  .watch-strip strong,
+  .watch-strip .watch-chip{font-size:10px!important;}
+}
+
+/* 2026-09-18 노선 가독성 우선 레이아웃 v2 실제 반영
+   - 지도는 배경 참고용으로 과감히 crop
+   - 공항철도 노선 SVG는 독립 좌표계로 최대 폭 사용
+   - aside open 시 지도 높이는 유지하고 가로 폭만 분할
+   - 상세 패널 폭은 가독성을 해치지 않는 330px로 축소 */
+body.embedded-dashboard .map-wrap{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr) clamp(38px,5.2vh,48px)!important;
+  column-gap:0!important;
+  row-gap:8px!important;
+  overflow:hidden!important;
+  background:#eaf3fb!important;
+  transition:grid-template-columns 220ms ease,column-gap 220ms ease!important;
+}
+body.embedded-dashboard .map-wrap.panel-open{
+  grid-template-columns:minmax(0,1fr) 330px!important;
+  column-gap:10px!important;
+}
+body.embedded-dashboard .map-scene{
+  position:relative!important;
+  inset:auto!important;
+  grid-column:1!important;
+  grid-row:1!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  border-radius:9px!important;
+  transform:none!important;
+  transform-origin:center!important;
+  transition:none!important;
+  will-change:auto!important;
+  background:#d7e8f4!important;
+  box-shadow:inset 0 0 0 1px rgba(123,150,171,.18)!important;
+}
+body.embedded-dashboard .map-scene::before{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:1!important;
+  pointer-events:none!important;
+  background:
+    linear-gradient(180deg,rgba(171,194,212,.10) 0%,rgba(236,244,249,.03) 100%),
+    linear-gradient(90deg,rgba(180,204,221,.10) 0%,rgba(255,255,255,0) 18%,rgba(255,255,255,0) 82%,rgba(180,204,221,.08) 100%);
+}
+body.embedded-dashboard .map-bg{
+  position:absolute!important;
+  left:-16%!important;
+  top:-8%!important;
+  width:121%!important;
+  height:118%!important;
+  object-fit:cover!important;
+  object-position:63% 57%!important;
+  filter:saturate(1.12) brightness(.98) contrast(1.08)!important;
+  opacity:.99!important;
+  transition:left 220ms ease,width 220ms ease,object-position 220ms ease,filter 220ms ease,opacity 220ms ease!important;
+}
+body.embedded-dashboard .map-wrap.panel-open .map-bg{
+  left:-22%!important;
+  top:-9%!important;
+  width:130%!important;
+  height:120%!important;
+  object-position:67% 56%!important;
+  filter:saturate(1.14) brightness(.97) contrast(1.1)!important;
+}
+body.embedded-dashboard .route-svg{
+  position:absolute!important;
+  inset:10px 8px 8px 8px!important;
+  width:calc(100% - 16px)!important;
+  height:calc(100% - 18px)!important;
+  overflow:visible!important;
+  pointer-events:auto!important;
+  z-index:2!important;
+}
+body.embedded-dashboard .route-svg .route-halo,
+body.embedded-dashboard .route-svg .route-line{pointer-events:none!important;}
+body.embedded-dashboard .route-halo{stroke-width:14!important;}
+body.embedded-dashboard .route-line{stroke-width:6.5!important;}
+body.embedded-dashboard .station-hit{
+  pointer-events:auto!important;
+  cursor:pointer!important;
+  outline:none!important;
+}
+body.embedded-dashboard .station-hit .route-node{
+  fill:#fff!important;
+  stroke-width:4!important;
+  transition:stroke-width .14s ease,filter .14s ease!important;
+}
+body.embedded-dashboard .station-hit:hover .route-node,
+body.embedded-dashboard .station-hit:focus-visible .route-node,
+body.embedded-dashboard .station-hit.station-selected .route-node{
+  stroke-width:6!important;
+  filter:drop-shadow(0 1px 2px rgba(14,44,80,.2));
+}
+body.embedded-dashboard .station-label{
+  width:100%!important;
+  height:26px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0 7px!important;
+  border-radius:5px!important;
+  background:rgba(255,255,255,.98)!important;
+  border:1px solid rgba(138,159,177,.42)!important;
+  box-shadow:0 2px 8px rgba(20,42,68,.18)!important;
+  color:#243952!important;
+  font:700 11px/1 Pretendard,"Noto Sans KR",Arial,sans-serif!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+}
+body.embedded-dashboard .station-hit:focus-visible .station-label,
+body.embedded-dashboard .station-hit.station-selected .station-label{
+  box-shadow:0 0 0 2px rgba(24,119,210,.22),0 1px 5px rgba(20,42,68,.18)!important;
+}
+/* 구 absolute 역명/hotspot은 새 SVG 역 객체로 교체됨 */
+body.embedded-dashboard .station:not(.station-hit),
+body.embedded-dashboard .node-hotspot{display:none!important;}
+
+body.embedded-dashboard .station-panel{
+  position:relative!important;
+  right:auto!important;
+  top:auto!important;
+  grid-column:2!important;
+  grid-row:1!important;
+  width:auto!important;
+  max-width:none!important;
+  height:100%!important;
+  min-height:0!important;
+  border-radius:9px!important;
+  transform:none!important;
+  transition:none!important;
+  overflow:hidden!important;
+  pointer-events:none!important;
+}
+body.embedded-dashboard .station-panel:not(.open){display:none!important;}
+body.embedded-dashboard .station-panel.open{
+  display:flex!important;
+  flex-direction:column!important;
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+}
+body.embedded-dashboard .station-panel-head{
+  flex:0 0 68px!important;
+  height:68px!important;
+  padding:0 14px!important;
+}
+body.embedded-dashboard .station-panel h3{font-size:17px!important;}
+body.embedded-dashboard .station-panel p{font-size:10px!important;white-space:normal!important;line-height:1.35!important;}
+body.embedded-dashboard .station-panel .system-list{
+  flex:1!important;
+  min-height:0!important;
+  overflow:auto!important;
+  padding:9px!important;
+  gap:7px!important;
+}
+body.embedded-dashboard .station-panel .system-row{
+  grid-template-columns:30px minmax(0,1fr) auto!important;
+  gap:8px!important;
+  min-height:54px!important;
+  padding:8px 9px!important;
+}
+body.embedded-dashboard .station-panel .system-row b{font-size:12px!important;white-space:nowrap!important;}
+body.embedded-dashboard .station-panel .system-row small{font-size:10px!important;line-height:1.25!important;}
+body.embedded-dashboard .station-panel .system-row em{font-size:10px!important;padding:4px 8px!important;}
+body.embedded-dashboard .station-panel .system-ico{width:28px!important;height:28px!important;font-size:16px!important;}
+
+body.embedded-dashboard .watch-strip{
+  position:relative!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  grid-column:1/-1!important;
+  grid-row:2!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:38px!important;
+  margin:0!important;
+  border-radius:10px!important;
+  padding:0 12px!important;
+  grid-template-columns:150px repeat(7,minmax(92px,1fr))!important;
+  gap:8px!important;
+  overflow-x:auto!important;
+  background:rgba(255,255,255,.96)!important;
+  box-shadow:inset 0 0 0 1px rgba(194,208,220,.78)!important;
+}
+@media(max-width:1350px){
+  body.embedded-dashboard .map-wrap.panel-open{grid-template-columns:minmax(0,1fr) 312px!important;}
+  body.embedded-dashboard .station-panel .system-row b{white-space:normal!important;}
+}
+@media(max-width:980px){
+  body.embedded-dashboard .map-wrap,
+  body.embedded-dashboard .map-wrap.panel-open{grid-template-columns:1fr!important;grid-template-rows:minmax(380px,1fr) auto 44px!important;column-gap:0!important;}
+  body.embedded-dashboard .map-scene{grid-column:1!important;grid-row:1!important;}
+  body.embedded-dashboard .station-panel.open{grid-column:1!important;grid-row:2!important;height:auto!important;max-height:340px!important;}
+  body.embedded-dashboard .watch-strip{grid-row:3!important;}
+}
+
+/*
+ * 선택된 역사 원형 노드만 확장/소멸 반복 (2026-12-01).
+ * SVG 내부의 역사명 foreignObject, 지도 선 및 상태별 중앙 원 색상은 유지.
+ * 열려 있는 역사 패널의 선택 클래스(station-selected)가 해제되면 즉시 정지.
+ */
+.route-svg .station-hit .tnms-station-pulse-ring {
+  fill: none !important;
+  stroke: #2474e5 !important;
+  stroke-width: 1.75px !important;
+  stroke-dasharray: 1.6 2.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.route-svg .station-hit.station-selected .tnms-station-pulse-ring {
+  animation: tnmsMapSelectedRing 1.6s ease-out infinite !important;
+}
+@keyframes tnmsMapSelectedRing {
+  0%   { opacity: .9; transform: scale(1); }
+  72%  { opacity: .26; transform: scale(2.05); }
+  100% { opacity: 0; transform: scale(2.38); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-svg .station-hit.station-selected .tnms-station-pulse-ring {
+    animation: none !important;
+    opacity: .55;
+    transform: scale(1.35);
+  }
+}
+
+
+/* 2026-12-01 Figma 지도 감시지점 배치 / 선택 역사명 강조
+ * - 외부 감시지점은 기존 .watch-chip, data-location을 재사용하여 조회 로직 유지.
+ * - SVG 컨테이너 안에 HTML 버튼을 표시하되 기획서 SVG/이미지를 화면 대신 삽입하지 않음.
+ * - DB 상태색은 역사 원형에 그대로 적용하며, 선택 라벨에만 고정 강조색 사용.
+ */
+body.embedded-dashboard .map-wrap,
+body.embedded-dashboard .map-wrap.panel-open {
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+body.embedded-dashboard .map-scene { grid-row: 1 !important; }
+.route-svg .tnms-watch-overlay { pointer-events:none; }
+.route-svg .tnms-watch-link {
+  fill:none;
+  stroke:#4e91f7;
+  stroke-width:2;
+  stroke-dasharray:4 4;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+.route-svg .tnms-watch-branch-node {
+  fill:#fff;
+  stroke:#1877d2;
+  stroke-width:2.8;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+.route-svg .tnms-watch-label-wrap {
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  overflow:visible;pointer-events:none;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-mnls,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-normal,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-warning,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-critical,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-offline,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-unknown {
+  box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:26px;
+  min-width:0;padding:0 5px;
+  border:1.5px solid #4e91f7 !important;
+  border-radius:5px;
+  background:rgba(255,255,255,.98) !important;
+  color:#2474e5 !important;
+  font:700 12px/1 Pretendard,"Noto Sans KR",Arial,sans-serif !important;
+  white-space:nowrap;
+  cursor:pointer;
+  pointer-events:auto;
+  box-shadow:0 1px 3px rgba(22,85,158,.08);
+  transition:background-color .16s ease,color .16s ease,box-shadow .16s ease;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip:hover {
+  background:#edf5ff!important;
+  box-shadow:0 2px 7px rgba(18,101,210,.17);
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-mnls.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-normal.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-warning.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-critical.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-offline.point-active,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-unknown.point-active {
+  background:#2474e5!important;
+  border-color:#2474e5!important;
+  color:#fff!important;
+  box-shadow:0 2px 9px rgba(36,116,229,.35)!important;
+  animation:none!important;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip:focus-visible {
+  outline:2px solid #104ca6;outline-offset:2px;
+}
+/* 선택 강조는 원형과 역사명 두 요소만. 기존 원형 점선 무한 확장과 DB 상태색 유지. */
+body.embedded-dashboard .route-svg .station-hit.station-selected .station-label {
+  background:#2474e5!important;
+  border-color:#2474e5!important;
+  color:#fff!important;
+  box-shadow:0 3px 10px rgba(36,116,229,.33)!important;
+}
+@media(max-width:980px){
+  body.embedded-dashboard .map-wrap,
+  body.embedded-dashboard .map-wrap.panel-open {grid-template-rows:minmax(380px,1fr) auto!important;}
+  body.embedded-dashboard .map-scene{grid-row:1!important;}
+  body.embedded-dashboard .station-panel.open{grid-row:2!important;}
+}
+
+/* Figma 차량기지 지점: 파란 분기 원과 별도의 흰색 역사명 라벨 */
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.tnms-watch-branch-label:not(.point-active) {
+  border-color:transparent!important;
+  color:#263f60!important;
+  background:rgba(255,255,255,.97)!important;
+  box-shadow:0 1px 4px rgba(25,55,100,.14)!important;
+}
+
+
+/* 2026-12-01 Figma 좌표계 정합성 수정.
+ * 원본 SVG 1606 x 556의 지도 이미지 / 노선 / 역사 / 감시지점 좌표를 통일.
+ * 이전 패치의 추정 좌표와 확대 배경 이미지 설정을 덮어씀.
+ */
+body.embedded-dashboard .map-scene {background:#eef3f8!important;}
+body.embedded-dashboard .map-bg{display:none!important;}
+body.embedded-dashboard .route-svg {
+  inset:0!important;
+  width:100%!important;height:100%!important;
+  overflow:hidden!important;
+}
+body.embedded-dashboard .route-svg .tnms-figma-map-base{
+  pointer-events:none!important;
+}
+body.embedded-dashboard .route-svg .route-halo{stroke-width:10.15!important;}
+body.embedded-dashboard .route-svg .route-line{stroke-width:5.08!important;}
+body.embedded-dashboard .route-svg .tnms-watch-link{
+  stroke:#3688d9!important;stroke-width:2!important;
+  stroke-linecap:round!important;stroke-dasharray:none!important;
+  vector-effect:non-scaling-stroke!important;
+}
+body.embedded-dashboard .route-svg .tnms-vehicle-branch-halo{
+  fill:none;stroke:white;stroke-width:10;pointer-events:none;
+}
+body.embedded-dashboard .route-svg .tnms-vehicle-branch{
+  fill:none;stroke:#1877d2;stroke-width:5;pointer-events:none;
+}
+body.embedded-dashboard .route-svg .tnms-watch-branch-node{
+  fill:white;stroke:#1877d2;stroke-width:2.9;
+}
+body.embedded-dashboard .route-svg .tnms-watch-label-wrap{
+  align-items:stretch;justify-content:stretch;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-mnls,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-normal,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-warning,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-critical,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-offline,
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.db-unknown{
+ height:100%!important;
+ border:1.2px solid #2c83f3!important;
+ border-radius:5px!important;
+ background:rgba(255,255,255,.96)!important;
+ color:#1877d2!important;
+ box-shadow:none!important;
+ font-size:12px!important;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.tnms-watch-white:not(.point-active){
+ border:1px solid #e0e7ef!important;color:#0a1833!important;background:rgba(255,255,255,.96)!important;
+}
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.tnms-watch-hq:not(.point-active){
+ border:1px solid #e0e9f1!important;color:#0a1833!important;background:rgba(255,255,255,.96)!important;
+ border-radius:8px!important;
+}
+/* 선택된 감시지점은 기존 DB키와 JS .point-active 선택처리 재사용 */
+body.embedded-dashboard .route-svg .tnms-map-watch-chip.point-active{
+ background:#2474e5!important;border-color:#2474e5!important;color:#fff!important;
+}
+
+
+/* Figma map native geometry and HQ (2026-12-01). The preceding CSS is retained
+   because other dashboard views depend on the existing shared selectors. */
+body.embedded-dashboard .route-svg {overflow:hidden!important;}
+body.embedded-dashboard .route-svg .tnms-watch-link{
+ stroke:#3688d9!important;stroke-width:2!important;
+ stroke-linecap:round!important;fill:none!important;
+ vector-effect:non-scaling-stroke!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-mnls,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-normal,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-warning,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-critical,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-offline,
+body.embedded-dashboard .route-svg .tnms-watch-hq.db-unknown{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:2px!important;
+ padding:3px 6px!important;width:100%!important;height:100%!important;
+ background:rgba(255,255,255,.97)!important;
+ border:1px solid #e0e9f1!important;border-radius:8px!important;
+ box-shadow:0 1px 4px rgba(20,42,68,.08)!important;
+ cursor:pointer;overflow:hidden!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq .tnms-hq-logo{
+ display:block!important;width:75px!important;height:auto!important;
+ max-height:24px!important;object-fit:contain!important;pointer-events:none!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq .tnms-hq-caption{
+ display:block!important;font-size:11px!important;font-weight:700!important;
+ color:#10213a!important;line-height:13px!important;pointer-events:none!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq.point-active{
+ border-color:#2474e5!important;background:#eaf3ff!important;
+ box-shadow:0 2px 8px rgba(36,116,229,.3)!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-hq.point-active .tnms-hq-caption{color:#1260c7!important;}
+body.embedded-dashboard .route-svg .tnms-watch-hq:focus-visible{
+ outline:2px solid #2474e5!important;outline-offset:-2px!important;
+}
+
+
+/* ========================================================================
+ * 2026-12-01 기본/확장모드 지도 가독성 및 Dark 지도 보정
+ * [범위] 본 플래너 지도 한정. DB 상태 색상, 선택/조회 JS, 설비관리 공통 CSS 유지.
+ * Figma 경로의 실제 마지막 역사 X~1410 영역까지만 노출하여 우측 유휴 공간을
+ * 줄이고, 기본모드 우측 패널이 열려도 역명 라벨의 가로 압축을 줄임.
+ * SVG viewBox 1450 x 556 조정은 index.html에서 수행.
+ * ======================================================================== */
+
+/* Figma 원본의 파스텔 지도는 다크모드에서만 어두운 회청색으로 변환.
+ * 다른 지도 이미지(.map-bg)가 아니라 실제 표시되는 SVG <image>에 적용. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-figma-map-base {
+  filter: brightness(.37) saturate(.58) contrast(1.12) !important;
+  opacity: 1 !important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .map-scene {
+  background: #18293c !important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .map-scene::before {
+  background: rgba(6, 20, 35, .16) !important;
+}
+
+/* 진한 남색 외곽선(halo) 제거: 다크모드 노선은 단일 파란 선으로 표시. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .route-halo,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-vehicle-branch-halo {
+  stroke: transparent !important;
+  stroke-width: 0 !important;
+  filter: none !important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .route-line,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-vehicle-branch {
+  stroke: #3199eb !important;
+  stroke-width: 5.08 !important;
+  filter: none !important;
+}
+
+/* 기본모드 라벨의 영역과 색상은 기존 사용 중인 디자인 그대로 유지.
+ * 선택 시 시각적 강조와 원형 pulse CSS는 건드리지 않음. */
+
+/* 패널 여닫기·화면 크기 변화에도 SVG의 역사 원과 라벨이 타원/좁은 글씨로 변형되지 않도록 보정.
+ * 지도 내 각 항목의 위치와 실제 DB 조회 대상은 그대로 유지. */
+body.embedded-dashboard .route-svg .station-hit .route-node,
+body.embedded-dashboard .route-svg .station-hit foreignObject {
+  transform-box: fill-box;
+  transform-origin: center center;
+  transform: scaleX(var(--tnms-node-xfix, 1)) !important;
+}
+body.embedded-dashboard .route-svg .station-hit foreignObject {
+  overflow: visible !important;
+}
+
+@keyframes tnmsMapSelectedRing {
+  0%   { opacity: .9; transform: scale(var(--tnms-node-xfix, 1), 1); }
+  72%  { opacity: .26; transform: scale(calc(var(--tnms-node-xfix, 1) * 2.05), 2.05); }
+  100% { opacity: 0; transform: scale(calc(var(--tnms-node-xfix, 1) * 2.38), 2.38); }
+}
+
+
+/* ========================================================================
+ * 2026-12-01 지도 라벨 후속 조정 — Dark 모드 일관성 / 긴 역사명 여백
+ * - Figma 기반 감시지점 버튼(data-location)과 역사 클릭, DB 색상, 애니메이션 불변.
+ * - Dark 지도에서 일반 역사와 지도 외 감시지점 / 차량기지 / 본사 라벨의
+ *   남색 배경과 밝은 글자색을 통일한다.
+ * - 긴 역사명 4곳만 텍스트와 가장자리 간격을 축소하며,
+ *   SVG foreignObject 좌표/폭은 index.html에서 기존 중앙점 기준 조정.
+ * ======================================================================== */
+body.embedded-dashboard .route-svg .station-hit[data-location="인천공항1터미널"] .station-label,
+body.embedded-dashboard .route-svg .station-hit[data-location="인천공항2터미널"] .station-label,
+body.embedded-dashboard .route-svg .station-hit[data-location="청라국제도시"] .station-label,
+body.embedded-dashboard .route-svg .station-hit[data-location="디지털미디어시티"] .station-label {
+  padding-left:4px!important;
+  padding-right:4px!important;
+  letter-spacing:-.2px;
+}
+/* 이전 패치의 .db-mnls / .tnms-watch-white / .tnms-watch-hq 강제 흰색을
+ * 지도형 Dark 모드에서만 덮어쓰기 — Light 모드는 기존 기획안 그대로. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.tnms-watch-white:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.tnms-watch-branch-label:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.tnms-watch-hq:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-mnls:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-normal:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-critical:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-warning:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-offline:not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-unknown:not(.point-active) {
+  background:rgba(17,34,52,.97)!important;
+  border:1px solid #415b78!important;
+  color:#e1edfb!important;
+  box-shadow:0 2px 9px rgba(2,10,20,.46)!important;
+}
+/* 본사: 일반 역사와 동일한 남색 카드, 흰색 본사 글자.
+ * 파란색 로고 원본은 변경하지 않고 Dark 모드에서만 흰색으로 렌더링. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-watch-hq .tnms-hq-caption {
+  color:#e1edfb!important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-watch-hq .tnms-hq-logo {
+  filter:brightness(0) invert(1)!important;
+}
+/* 선택된 지도 외 감시지점과 본사도 일반 역명과 같은 강조색 적용. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.point-active,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.tnms-watch-hq.point-active,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-mnls.point-active {
+  background:#2474e5!important;
+  border-color:#2474e5!important;
+  color:#fff!important;
+  box-shadow:0 3px 10px rgba(36,116,229,.35)!important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-watch-hq.point-active .tnms-hq-caption {
+  color:#fff!important;
+}
+
+
+/* ========================================================================
+ * 2026-12-01 지도 라벨 비율 / 본사 선택 / 선택 원형 가독성 보정
+ * - 기존 Figma 지도 SVG, DB 상태 코드, 역사 조회 API 불변
+ * - SVG preserveAspectRatio=none에서 노선 배경만 늘리고
+ *   라벨 foreignObject / 원형 마커는 각 축의 실제 비율을 역보정함
+ * - 기본/확장/상세 패널 각 조합에서 읽을 수 있는 동일한 글자 크기 유지
+ * ======================================================================== */
+body.embedded-dashboard .route-svg .station-hit foreignObject,
+body.embedded-dashboard .route-svg .tnms-watch-point foreignObject {
+  transform-box:fill-box!important;
+  transform-origin:center center!important;
+  transform:scale(var(--tnms-marker-inverse-x,1),var(--tnms-marker-inverse-y,1))!important;
+  overflow:visible!important;
+}
+body.embedded-dashboard .route-svg .station-hit .route-node,
+body.embedded-dashboard .route-svg .tnms-watch-branch-node {
+  transform-box:fill-box!important;
+  transform-origin:center center!important;
+  transform:scale(var(--tnms-marker-inverse-x,1),var(--tnms-marker-inverse-y,1))!important;
+}
+/* 라벨 크기를 SVG 단위 대신 일정한 CSS 픽셀로 유지. */
+body.embedded-dashboard .route-svg .station-hit foreignObject .station-label {
+  height:26px!important;
+  min-height:26px!important;
+  font-size:11px!important;
+  box-sizing:border-box!important;
+}
+body.embedded-dashboard .route-svg .tnms-watch-point foreignObject .tnms-map-watch-chip {
+  font-size:11px!important;
+  box-sizing:border-box!important;
+}
+/* Light 본사 선택: 기존의 엷은 하늘색 카드 대신 Dark와 동일한 강조 톤. */
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-watch-hq.point-active {
+  background:#2474e5!important;
+  border-color:#2474e5!important;
+  color:#fff!important;
+  box-shadow:0 3px 11px rgba(36,116,229,.35)!important;
+}
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-watch-hq.point-active .tnms-hq-logo {
+  filter:brightness(0) invert(1)!important;
+}
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-watch-hq.point-active .tnms-hq-caption {
+  color:#fff!important;
+}
+/* 선택된 역사만 3px 두께의 확장 점선으로 표시. */
+body.embedded-dashboard .route-svg .station-hit .tnms-station-pulse-ring {
+  stroke:#58b4ff!important;
+  stroke-width:4.3px!important;
+  stroke-dasharray:4 3.5!important;
+  filter:drop-shadow(0 0 3px rgba(40,146,255,.75));
+  transform-box:fill-box!important;
+  transform-origin:center center!important;
+}
+body.embedded-dashboard .route-svg .station-hit.station-selected .tnms-station-pulse-ring {
+  animation:tnmsStationRingStrong 1.65s ease-out infinite!important;
+}
+@keyframes tnmsStationRingStrong {
+   0% {opacity:1;transform:scale(var(--tnms-marker-inverse-x,1),var(--tnms-marker-inverse-y,1));}
+  68% {opacity:.48;transform:scale(calc(var(--tnms-marker-inverse-x,1) * 2.05),calc(var(--tnms-marker-inverse-y,1) * 2.05));}
+ 100% {opacity:0;transform:scale(calc(var(--tnms-marker-inverse-x,1) * 2.6),calc(var(--tnms-marker-inverse-y,1) * 2.6));}
+}
+@media (prefers-reduced-motion:reduce){
+  body.embedded-dashboard .route-svg .station-hit.station-selected .tnms-station-pulse-ring {
+    animation:none!important;
+    opacity:.75!important;
+    transform:scale(calc(var(--tnms-marker-inverse-x,1) * 1.45),calc(var(--tnms-marker-inverse-y,1) * 1.45))!important;
+  }
+}
+
+/* 본사·SIG2 연결선은 단일 SVG path로 노선까지 이어지며,
+   기존 공통 규칙의 stroke-dasharray:none보다 우선하여 점선으로 표시한다. */
+body.embedded-dashboard .route-svg .tnms-hq-route-link,
+body.embedded-dashboard .route-svg .tnms-sig2-route-link {
+  stroke-dasharray:4 4!important;
+}
+
+/* Figma slide 1: flat station panel; existing map routes and selected node animation retained. */
+body.embedded-dashboard .station-panel{border:0!important;box-shadow:none!important;border-radius:0!important;background:#f5f8fc!important}
+body.embedded-dashboard .station-panel-head{flex:0 0 clamp(55px,7vh,86px)!important;height:auto!important;padding:0 19px!important}
+body.embedded-dashboard .station-panel .system-list{padding:12px 15px!important;gap:9px!important;grid-template-rows:repeat(5,minmax(48px,1fr));align-content:start}
+body.embedded-dashboard .station-panel .system-row{min-height:48px!important;border-radius:11px!important;padding:9px 11px!important}
+body.embedded-dashboard.dashboard-dark .station-panel{background:#152232!important}
+
+@media(min-width:981px){body.embedded-dashboard .map-wrap.panel-open{grid-template-columns:minmax(0,1fr) clamp(310px,30%,520px)!important;column-gap:0!important}}
+body.embedded-dashboard .station-panel .big-status{width:clamp(14px,1.3vw,20px);height:clamp(14px,1.3vw,20px);flex:none}

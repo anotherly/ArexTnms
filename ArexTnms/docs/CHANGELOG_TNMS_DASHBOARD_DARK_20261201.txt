@@ -1,0 +1,31 @@
+TNMS 메인 지도 대시보드 UI 수정 (2026-12-01)
+
+[적용 기준]
+- 2026-12-01 배포본 ArexTnms_Dashboard_Figma_AREX_HQ_Line_Fix_20261201.zip 적용 상태
+- 이번 ZIP은 변경 파일 전체 내용만 기존 상대경로로 제공함. 전체 프로젝트/DB/WAR 제외.
+
+[변경 파일]
+1. src/main/webapp/css/tnms/planner-dashboard-map/index.html
+   - 지도 SVG viewBox 우측 유휴 영역 crop: 가시 폭 1606 -> 1450
+     실제 역사/감시지점, 지도 배경과 노선 위치는 유지하고 오른쪽 공백만 줄임
+   - 김포공항 라벨의 Y 위치를 원형에 22 SVG 단위 더 가깝게 이동
+   - CSS/JS 캐시 버전 갱신
+2. src/main/webapp/css/tnms/planner-dashboard-map/style.css
+   - Dark 모드에서 실제 렌더링되는 Figma SVG 지도 배경에 어두운 회청색 필터 적용
+   - Dark 모드의 노선 남색 halo 외곽선 및 차량기지 분기선 halo 제거
+   - 노선 중앙 파란 선은 유지, Light 모드의 흰색 외곽선은 그대로 유지
+   - 지도 폭 변화 시 역사 원형 및 역사명 라벨의 가로/세로 비율 보정
+3. src/main/webapp/css/tnms/planner-dashboard-map/app.js
+   - ResizeObserver로 실제 SVG 비율 계산 후 원형/라벨 X보정 CSS 변수 설정
+   - 역사 선택/상세/상태 API/포스트메시지 관련 기존 처리 미변경
+
+[검증]
+- JavaScript 구문 검사 통과
+- Chromium 브라우저 모의 데이터 기준 기본·확장 모드 × Light·Dark 모드 4가지 확인
+- 역사 선택→오른쪽 상세 열기, 원형 pulse 지속, 본사 클릭, Escape 선택 해제 확인
+- Dark 모드 지도 filter 적용, Dark 노선 halo 투명화, Light 노선 halo 유지 확인
+- 실제 로컬 Tomcat 및 MariaDB 통합 실행은 미수행 (사용자 PC에서 검증)
+
+[미변경]
+- Java, JSP, DB, raw_/com_ 테이블, 5개 설비관리 UI, 기존 API 로직
+- SVG 화면 전체를 iframe이나 이미지로 신규 삽입하지 않음

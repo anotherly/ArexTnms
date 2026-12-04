@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.co.TRSolution.tnms.monitoring.mapper.MonitoringMapper">
+    <resultMap id="equipmentMap" type="equipmentVO">
+        <id property="eqpmntSn" column="EQPMNT_SN"/>
+        <result property="eqpmntMngNo" column="EQPMNT_MNG_NO"/>
+        <result property="eqpmntNm" column="EQPMNT_NM"/>
+        <result property="eqpmntSeCd" column="EQPMNT_SE_CD"/>
+        <result property="eqpmntClsfCd" column="EQPMNT_CLSF_CD"/>
+        <result property="eqpmntClsfNm" column="EQPMNT_CLSF_NM"/>
+        <result property="linkSysCd" column="LINK_SYS_CD"/>
+        <result property="linkSysNm" column="LINK_SYS_NM"/>
+        <result property="emsId" column="EMS_ID"/>
+        <result property="gatewayDeviceId" column="GATEWAY_DEVICE_ID"/>
+        <result property="gatewayManaged" column="GATEWAY_MANAGED"/>
+    <result property="deviceMaker" column="DEVICE_MAKER"/>
+        <result property="serverIp" column="SERVER_IP"/>
+    <result property="deviceCheck" column="DEVICE_CHECK"/>
+    <result property="pingLevel" column="PING_LEVEL"/>
+        <result property="diskUsgrt" column="DISK_USGRT"/>
+        <result property="usageDt" column="USAGE_DT"/>
+        <result property="usageFreshYn" column="USAGE_FRESH_YN"/>
+        <result property="pingAlive" column="PING_ALIVE"/>
+        <result property="testYn" column="TEST_YN"/>
+        <result property="stnCd" column="STN_CD"/>
+        <result property="stnNm" column="STN_NM"/>
+        <result property="instlPlcNm" column="INSTL_PLC_NM"/>
+        <result property="eqpmntIpAddr" column="EQPMNT_IP_ADDR"/>
+        <result property="macAddr" column="MAC_ADDR"/>
+        <result property="eqpmntMdlNm" column="EQPMNT_MDL_NM"/>
+        <result property="eqpmntExpln" column="EQPMNT_EXPLN"/>
+        <result property="cntnYn" column="CNTN_YN"/>
+        <result property="pingRspnsMs" column="PING_RSPNS_MS"/>
+        <result property="sttsCd" column="STTS_CD"/>
+        <result property="sttsNm" column="STTS_NM"/>
+        <result property="sttsExpln" column="STTS_EXPLN"/>
+        <result property="lastRspnsDt" column="LAST_RSPNS_DT"/>
+        <result property="clctDt" column="CLCT_DT"/>
+        <result property="totalNocs" column="TOTAL_NOCS"/>
+        <result property="normalNocs" column="NORMAL_NOCS"/>
+        <result property="cautionNocs" column="CAUTION_NOCS"/>
+        <result property="criticalNocs" column="CRITICAL_NOCS"/>
+        <result property="offlineNocs" column="OFFLINE_NOCS"/>
+        <result property="unknownNocs" column="UNKNOWN_NOCS"/>
+        <result property="flrNm" column="FLR_NM"/>
+        <result property="cmraQty" column="CMRA_QTY"/>
+        <result property="vmsNm" column="VMS_NM"/>
+        <result property="strgMthNm" column="STRG_MTH_NM"/>
+        <result property="cctvNm" column="CCTV_NM"/>
+        <result property="cnsmrNm" column="CNSMR_NM"/>
+        <result property="cctvMdlNm" column="CCTV_MDL_NM"/>
+        <result property="frmwrVerNo" column="FRMWR_VER_NO"/>
+        <result property="cctvIpAddr" column="CCTV_IP_ADDR"/>
+        <result property="cctvMacAddr" column="CCTV_MAC_ADDR"/>
+        <result property="acntNm" column="ACNT_NM"/>
+        <result property="vmsSrvrIpAddr" column="VMS_SRVR_IP_ADDR"/>
+        <result property="pbxEqpmNm" column="PBX_EQPM_NM"/>
+        <result property="cmpntNm" column="CMPNT_NM"/>
+        <result property="mtbfHr" column="MTBF_HR"/>
+        <result property="cpuUsgrt" column="CPU_USGRT"/>
+        <result property="mmryUsgrt" column="MMRY_USGRT"/>
+        <result property="ifUseNocs" column="IF_USE_NOCS"/>
+        <result property="ifTotalNocs" column="IF_TOTAL_NOCS"/>
+        <result property="lseEqpmntSnsCsv" column="LSE_EQPMNT_SNS_CSV"/>
+        <result property="lseEqpmntNms" column="LSE_EQPMNT_NMS"/>
+        <result property="useYn" column="USE_YN"/>
+        <result property="regDt" column="REG_DT"/>
+        <result property="mdfcnDt" column="MDFCN_DT"/>
+    </resultMap>
+
+    <resultMap id="stationMap" type="stationStatusVO">
+        <id property="stnCd" column="STN_CD"/>
+        <result property="stnNm" column="STN_NM"/>
+        <result property="stnSeq" column="STN_SEQ"/>
+        <result property="mnlsStnYn" column="MNLS_STN_YN"/>
+        <result property="sttsCd" column="STTS_CD"/>
+        <result property="totalNocs" column="TOTAL_NOCS"/>
+        <result property="normalNocs" column="NORMAL_NOCS"/>
+        <result property="cautionNocs" column="CAUTION_NOCS"/>
+        <result property="criticalNocs" column="CRITICAL_NOCS"/>
+        <result property="offlineNocs" column="OFFLINE_NOCS"/>
+        <result property="unknownNocs" column="UNKNOWN_NOCS"/>
+        <result property="lastClctDt" column="LAST_CLCT_DT"/>
+    </resultMap>
+
+    <resultMap id="equipmentLinkMap" type="kr.co.TRSolution.tnms.monitoring.vo.EquipmentLinkVO">
+        <result property="fromEqpmntSn" column="FROM_EQPMNT_SN"/>
+        <result property="fromEqpmntNm" column="FROM_EQPMNT_NM"/>
+        <result property="toEqpmntSn" column="TO_EQPMNT_SN"/>
+        <result property="toEqpmntNm" column="TO_EQPMNT_NM"/>
+        <result property="linkTypeCd" column="LINK_TYPE_CD"/>
+        <result property="linkNm" column="LINK_NM"/>
+    </resultMap>
+
+    <resultMap id="scadaEventMap" type="kr.co.TRSolution.tnms.monitoring.vo.ScadaEventVO">
+        <id property="enexEvntSn" column="ENEX_EVNT_SN"/>
+        <result property="eqpmntSn" column="EQPMNT_SN"/>
+        <result property="eqpmntNm" column="EQPMNT_NM"/>
+        <result property="stnNm" column="STN_NM"/>
+        <result property="evntCd" column="EVNT_CD"/>
+        <result property="evntNm" column="EVNT_NM"/>
+        <result property="enexDt" column="ENEX_DT"/>
+        <result property="enexRsltCd" column="ENEX_RSLT_CD"/>
+        <result property="aprvYn" column="APRV_YN"/>
+        <result property="evntCn" column="EVNT_CN"/>
+    </resultMap>
+
+  <!-- 게이트웨이 설비종류: com_device_info 자체의 device_type만 조회. 별도 참조 테이블 없음. -->
+  <select id="selectEquipmentClassifications" parameterType="string" resultType="map">
+    SELECT DISTINCT E.device_type AS eqpmntClsfCd,
+           E.device_type AS eqpmntClsfNm,
+           E.device_type AS eqpmNm
+      FROM com_device_info E
+     WHERE E.use_yn='Y' AND E.device_type IS NOT NULL AND E.device_type != ''
+       AND E.ems_id=(SELECT SM.ems_id FROM vw_tnms_system_map SM WHERE SM.link_sys_cd=#{_parameter})
+     ORDER BY E.device_type
+  </select>
+  <!-- com_device_info is the single equipment source. Never write ping_alive/ping_dt (gateway-owned). -->
+  <insert id="insertGatewayDevice" parameterType="equipmentVO">
+    INSERT INTO com_device_info
+       (ems_id,device_id,device_nm,device_type,device_ip,device_station,stn_cd,
+        device_maker,device_model,server_ip,device_desc,device_check,
+        <if test="linkSysCd == 'EMS_TX'">ping_level,</if>
+        test_yn,use_yn,reg_id)
+    VALUES (#{emsId},#{eqpmntMngNo},#{eqpmntNm},#{eqpmntSeCd},#{eqpmntIpAddr},#{instlPlcNm},
+       #{stnCd},#{deviceMaker},#{eqpmntMdlNm},#{serverIp},#{eqpmntExpln},#{deviceCheck},
+       <if test="linkSysCd == 'EMS_TX'">#{pingLevel},</if>
+       #{testYn},#{useYn},#{regId})
+  </insert>
+  <update id="updateGatewayDevice" parameterType="equipmentVO">
+    UPDATE com_device_info SET device_nm=#{eqpmntNm},device_type=#{eqpmntSeCd},device_ip=#{eqpmntIpAddr},
+      device_station=#{instlPlcNm},stn_cd=#{stnCd},device_maker=#{deviceMaker},device_model=#{eqpmntMdlNm},
+      server_ip=#{serverIp},device_desc=#{eqpmntExpln},device_check=#{deviceCheck},
+      <if test="linkSysCd == 'EMS_TX'">ping_level=#{pingLevel},</if>
+      test_yn=#{testYn},use_yn=#{useYn},
+      mod_dt=NOW(),mod_id=#{modId}
+    WHERE ems_id=#{emsId} AND device_id=#{gatewayDeviceId}
+  </update>
+
+  <!-- 내부 저장용 조회: 비밀번호가 응답 JSON에 직접 노출되지 않도록 서비스 전용. -->
+  <select id="selectSnmpForSave" parameterType="map" resultType="map">
+    SELECT D.device_check AS existingCheck,
+           S.v2_community AS v2Community,
+           S.v3_secure_name AS v3SecureName,
+           S.v3_secure_level AS v3SecureLevel,
+           S.v3_auth_protocol AS v3AuthProtocol,
+           S.v3_auth_pw AS v3AuthPw,
+           S.v3_priv_protocol AS v3PrivProtocol,
+           S.v3_priv_pw AS v3PrivPw
+      FROM com_device_info D
+      LEFT JOIN com_device_snmpinfo S ON S.ems_id=D.ems_id AND S.device_id=D.device_id
+     WHERE D.ems_id=#{emsId} AND D.device_id=#{deviceId}
+  </select>
+
+  <!-- 프런트엔드에 비밀번호/커뮤니티 평문을 전송하지 않는다. -->
+  <select id="selectTransmissionSettings" parameterType="map" resultType="map">
+    SELECT D.device_check AS deviceCheck,
+           D.ping_level AS pingLevel,
+           S.v3_secure_name AS v3SecureName,
+           S.v3_secure_level AS v3SecureLevel,
+           S.v3_auth_protocol AS v3AuthProtocol,
+           S.v3_priv_protocol AS v3PrivProtocol,
+           CASE WHEN S.v2_community IS NULL OR S.v2_community='' THEN 0 ELSE 1 END AS hasV2Community,
+           CASE WHEN S.v3_auth_pw IS NULL OR S.v3_auth_pw='' THEN 0 ELSE 1 END AS hasAuthPassword,
+           CASE WHEN S.v3_priv_pw IS NULL OR S.v3_priv_pw='' THEN 0 ELSE 1 END AS hasPrivPassword
+      FROM com_device_info D
+      LEFT JOIN com_device_snmpinfo S ON S.ems_id=D.ems_id AND S.device_id=D.device_id
+     WHERE D.ems_id=#{emsId} AND D.device_id=#{deviceId}
+  </select>
+
+  <!-- 접속정보 변경 시 OID(oid_cpu/memory/disk)는 건드리지 않음. -->
+  <insert id="upsertSnmpConfig" parameterType="map">
+    INSERT INTO com_device_snmpinfo
+      (ems_id,device_id,v2_community,v3_secure_name,v3_secure_level,
+       v3_auth_protocol,v3_auth_pw,v3_priv_protocol,v3_priv_pw,
+       use_yn,reg_id)
+    VALUES
+      (#{emsId},#{deviceId},#{v2Community,jdbcType=VARCHAR},#{v3SecureName,jdbcType=VARCHAR},
+       #{v3SecureLevel,jdbcType=TINYINT},#{v3AuthProtocol,jdbcType=TINYINT},
+       #{v3AuthPw,jdbcType=VARCHAR},#{v3PrivProtocol,jdbcType=TINYINT},
+       #{v3PrivPw,jdbcType=VARCHAR},'Y',#{actorId})
+    ON DUPLICATE KEY UPDATE
+      v2_community=VALUES(v2_community), v3_secure_name=VALUES(v3_secure_name),
+      v3_secure_level=VALUES(v3_secure_level),
+      v3_auth_protocol=VALUES(v3_auth_protocol),v3_auth_pw=VALUES(v3_auth_pw),
+      v3_priv_protocol=VALUES(v3_priv_protocol),v3_priv_pw=VALUES(v3_priv_pw),
+      mod_dt=NOW(),mod_id=#{actorId}
+  </insert>
+
+  <delete id="deleteSnmpConfig" parameterType="map">
+    DELETE FROM com_device_snmpinfo WHERE ems_id=#{emsId} AND device_id=#{deviceId}
+  </delete>
+  <delete id="deleteGatewayDevice" parameterType="map">
+    DELETE FROM com_device_info WHERE ems_id=#{emsId} AND device_id=#{deviceId}
+  </delete>
+  <select id="countGatewayDevice" parameterType="map" resultType="int">
+    SELECT COUNT(*) FROM com_device_info WHERE ems_id=#{emsId} AND device_id=#{deviceId}
+  </select>
+  <select id="selectPidsMetadata" parameterType="map" resultType="map">
+    SELECT M.DEVICE_ID AS deviceId,M.AREA_CD AS pidsArea,M.DEVICE_NO AS pidsDeviceNo
+    FROM web_pids_device_info M JOIN com_device_info D ON D.ems_id=M.EMS_ID AND D.device_id=M.DEVICE_ID
+    WHERE M.EMS_ID=#{emsId}
+  </select>
+  <select id="selectPidsLinks" parameterType="map" resultType="map">
+    SELECT L.DEVICE_ID AS deviceId,L.LSE_DEVICE_ID AS lseId,D.device_nm AS lseName
+    FROM web_pids_lse_link L JOIN com_device_info D ON D.ems_id=L.EMS_ID AND D.device_id=L.LSE_DEVICE_ID
+    WHERE L.EMS_ID=#{emsId} ORDER BY L.DEVICE_ID,D.device_nm,L.LSE_DEVICE_ID
+  </select>
+  <insert id="savePidsMetadata" parameterType="equipmentVO">
+    INSERT INTO web_pids_device_info (EMS_ID,DEVICE_ID,AREA_CD,DEVICE_NO,REG_ID)
+    VALUES (#{emsId},#{eqpmntMngNo},NULLIF(#{pidsArea},''),NULLIF(#{pidsDeviceNo,jdbcType=VARCHAR},''),#{regId})
+    ON DUPLICATE KEY UPDATE AREA_CD=VALUES(AREA_CD),DEVICE_NO=VALUES(DEVICE_NO),MOD_DT=NOW(),MOD_ID=#{modId}
+  </insert>
+  <delete id="deletePidsLinks" parameterType="map">DELETE FROM web_pids_lse_link WHERE EMS_ID=#{emsId} AND DEVICE_ID=#{deviceId}</delete>
+  <delete id="deletePidsTargetLinks" parameterType="map">DELETE FROM web_pids_lse_link WHERE EMS_ID=#{emsId} AND LSE_DEVICE_ID=#{deviceId}</delete>
+  <delete id="deletePidsMetadata" parameterType="map">DELETE FROM web_pids_device_info WHERE EMS_ID=#{emsId} AND DEVICE_ID=#{deviceId}</delete>
+  <insert id="insertPidsLink" parameterType="map">INSERT INTO web_pids_lse_link (EMS_ID,DEVICE_ID,LSE_DEVICE_ID) VALUES (#{emsId},#{deviceId},#{lseId})</insert>
+  <select id="countPidsLse" parameterType="map" resultType="int">
+    SELECT COUNT(*) FROM com_device_info WHERE ems_id=#{emsId} AND device_id=#{lseId} AND device_type IN ('LSE','LSE서버')
+  </select>
+  <select id="selectFacilityMetadata" parameterType="map" resultType="map">
+    SELECT M.DEVICE_ID AS deviceId,M.LOCATION_KIND AS locationKind,M.TRACK_SECTION AS trackSection,M.ACCESS_ZONE AS accessZone,
+           M.PBX_KIND AS pbxKind,M.PIDS_CCTV_LINK AS pidsCctvLink,M.PIDS_CLOCK_LINK AS pidsClockLink,
+           M.PIDS_FIRE_LINK AS pidsFireLink,M.PIDS_TRAIN_LINK AS pidsTrainLink
+      FROM web_facility_device_meta M JOIN com_device_info D ON D.ems_id=M.EMS_ID AND D.device_id=M.DEVICE_ID
+     WHERE M.EMS_ID=#{emsId}
+  </select>
+  <insert id="saveFacilityMetadata" parameterType="equipmentVO">
+    INSERT INTO web_facility_device_meta(EMS_ID,DEVICE_ID,LOCATION_KIND,TRACK_SECTION,ACCESS_ZONE,PBX_KIND,PIDS_CCTV_LINK,PIDS_CLOCK_LINK,PIDS_FIRE_LINK,PIDS_TRAIN_LINK,MOD_ID)
+    VALUES(#{emsId},#{eqpmntMngNo},NULLIF(#{locationKind,jdbcType=VARCHAR},''),NULLIF(#{trackSection,jdbcType=VARCHAR},''),NULLIF(#{accessZone,jdbcType=VARCHAR},''),NULLIF(#{pbxKind,jdbcType=VARCHAR},''),NULLIF(#{pidsCctvLink,jdbcType=VARCHAR},''),NULLIF(#{pidsClockLink,jdbcType=VARCHAR},''),NULLIF(#{pidsFireLink,jdbcType=VARCHAR},''),NULLIF(#{pidsTrainLink,jdbcType=VARCHAR},''),#{modId})
+    ON DUPLICATE KEY UPDATE LOCATION_KIND=VALUES(LOCATION_KIND),TRACK_SECTION=VALUES(TRACK_SECTION),ACCESS_ZONE=VALUES(ACCESS_ZONE),PBX_KIND=VALUES(PBX_KIND),PIDS_CCTV_LINK=VALUES(PIDS_CCTV_LINK),PIDS_CLOCK_LINK=VALUES(PIDS_CLOCK_LINK),PIDS_FIRE_LINK=VALUES(PIDS_FIRE_LINK),PIDS_TRAIN_LINK=VALUES(PIDS_TRAIN_LINK),MOD_ID=VALUES(MOD_ID),MOD_DT=NOW()
+  </insert>
+  <delete id="deleteFacilityMetadata" parameterType="map">DELETE FROM web_facility_device_meta WHERE EMS_ID=#{emsId} AND DEVICE_ID=#{deviceId}</delete>
+</mapper>
