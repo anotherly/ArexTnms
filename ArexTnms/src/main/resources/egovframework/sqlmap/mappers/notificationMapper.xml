@@ -56,7 +56,7 @@
                CONCAT('GW-A-',D.event_seq) AS REF_KEY,
                D.event_dt AS EVENT_DT_RAW,
                CASE WHEN D.event_yn=1 AND #{can_faults}=TRUE THEN '/fault/realtime.do?screen=faults' ELSE '/fault/history.do?screen=faultHistory' END AS TARGET_URL
-          FROM raw_event_action D
+          FROM vw_tnms_gateway_fault_effective D
           LEFT JOIN com_device_info E ON E.ems_id=D.ems_id AND E.device_id=D.device_id
           LEFT JOIN com_stn_info S ON S.STN_CD=E.stn_cd
           LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=((SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=D.ems_id))
@@ -73,7 +73,7 @@
                CONCAT(COALESCE(L.LINK_SYS_NM,'TNMS'),' · ',COALESCE(E.device_nm,D.DEVICE_ID)) AS SOURCE_NAME,
                CONCAT('WEB-P-',D.PERF_EVENT_SN) AS REF_KEY,D.EVENT_DT AS EVENT_DT_RAW,
                CASE WHEN D.event_yn=1 AND #{can_faults}=TRUE THEN '/fault/realtime.do?screen=faults' ELSE '/fault/history.do?screen=faultHistory' END AS TARGET_URL
-          FROM web_perf_thrshld_event D
+          FROM vw_tnms_web_threshold_fault_effective D
           LEFT JOIN com_device_info E ON E.ems_id=D.EMS_ID AND E.device_id=D.DEVICE_ID
           LEFT JOIN com_stn_info S ON S.STN_CD=E.stn_cd
           LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=(SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=D.EMS_ID)

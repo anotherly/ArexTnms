@@ -31,6 +31,7 @@ public class FaultServiceImpl implements FaultService {
   private Map<String,Object> workflow(Map<String,Object> p,boolean live){
     Map<String,Object> query=gatewayLiveService.scope(p);query.put("live",live);
     query.remove("offset");query.remove("pageSize");
+    if(live){query.remove("startDt");query.remove("endDt");}
     Map<String,Object> r=common();Map<String,Object> summary=processMapper.selectWorkflowSummary(query);
     long total=((Number)summary.get("totalCount")).longValue();
     int size=20;long page=1;
@@ -113,7 +114,8 @@ public class FaultServiceImpl implements FaultService {
   @Override @Transactional(rollbackFor=Exception.class)
   public void saveFault(Map<String,Object> p,String actorId,String actorName){
     String no=value(p.get("dsbltyNo"));ensureAccess(no);
-    Map<String,Object> prior=processMapper.selectState(no);
+    processMapper.ensureState(no);
+    Map<String,Object> prior=processMapper.selectStateForUpdate(no);
     String previousStatus=prior==null?"UNCONFIRMED":valueOr(prior.get("prcsSttsCd"),"UNCONFIRMED");
     String previousJudgment=prior==null?null:value(prior.get("dsbltyJgmtCd"));
     String judgment=value(p.get("dsbltyJgmtCd"));
@@ -121,6 +123,34 @@ public class FaultServiceImpl implements FaultService {
       throw new IllegalArgumentException("장애판단값이 잘못되었습니다.");
     Map<String,Object> m=new HashMap<String,Object>();
     if(!blank(judgment))m.put("dsbltyJgmtCd",judgment);
+    // Use explicit ORIGINAL sentinel: the shared form encoder omits empty values.
+    Map<String,Object> gradeAudit=null;
+    if(p.containsKey("overrideEventGrade")){
+      String requested=value(p.get("overrideEventGrade"));
+      if(!Arrays.asList("ORIGINAL","1","2","3","4","5").contains(requested))
+        throw new IllegalArgumentException("장애등급은 원본 또는 1~5 등급만 선택할 수 있습니다.");
+      Integer beforeOverride=prior.get("overrideEventGrade")==null?null:Integer.valueOf(value(prior.get("overrideEventGrade")));
+      Integer afterOverride="ORIGINAL".equals(requested)?null:Integer.valueOf(requested);
+      if(!java.util.Objects.equals(beforeOverride,afterOverride)){
+        String reason=value(p.get("gradeChangeReason"));
+        if(blank(reason)||reason.length()>1000)throw new IllegalArgumentException("장애등급 변경 사유를 1~1000자로 입력해 주세요.");
+        Map<String,Object> original=getOriginal(no);
+        if(original==null)throw new IllegalArgumentException("장애 원본 정보를 찾을 수 없습니다.");
+        String originalGrade=value(original.get("gatewayGrade"));
+        if(!Arrays.asList("1","2","3","4","5").contains(originalGrade))
+          throw new IllegalArgumentException("원본 장애등급을 확인할 수 없습니다.");
+        Integer originalValue=Integer.valueOf(originalGrade);
+        Integer before=beforeOverride==null?originalValue:beforeOverride;
+        Integer after=afterOverride==null?originalValue:afterOverride;
+        m.put("updateOverrideGrade",true);m.put("overrideEventGrade",afterOverride);
+        gradeAudit=new HashMap<String,Object>();
+        gradeAudit.put("faultKey",no);gradeAudit.put("actnSeCd","GRADE_CHANGE");
+        gradeAudit.put("actnCn","장애등급: "+before+" → "+after+(afterOverride==null?" (원본 복원)":" (관리자 지정)"));
+        gradeAudit.put("reason",reason);gradeAudit.put("actorId",actorId);gradeAudit.put("actorName",actorName);
+        gradeAudit.put("gradeBefore",before);gradeAudit.put("gradeAfter",after);
+        gradeAudit.put("overrideBefore",beforeOverride);gradeAudit.put("overrideAfter",afterOverride);
+      }
+    }
     for(String k:Arrays.asList("dsbltyTypeNm","dsbltyOcrnCn","dsbltyOcrnPlcNm","mgmtMemoCn"))
       if(p.containsKey(k))m.put(k,p.get(k));
     String status=valueOr(p.get("prcsSttsCd"),previousStatus);
@@ -140,6 +170,7 @@ public class FaultServiceImpl implements FaultService {
     m.put("prcsSttsCd",status);m.put("completeYn","COMPLETED".equals(status)?"Y":"N");
     if(!same(status,previousStatus)&&("CONFIRMED".equals(status)||"COMPLETED".equals(status)))m.put("idntyUserId",actorId);
     update(no,m);
+    if(gradeAudit!=null)processMapper.insertAction(gradeAudit);
     if(!blank(judgment)&&!same(judgment,previousJudgment))persistAction(no,"JUDGMENT","장애판단: "+judgment,new HashMap<String,Object>(),actorId,actorName);
     if(tempChanged)persistAction(no,"TEMP",temp,p,actorId,actorName);
     if("CONFIRMED".equals(status)&&!same(status,previousStatus))persistAction(no,"TRANSFER","장애 이관",new HashMap<String,Object>(),actorId,actorName);

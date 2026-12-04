@@ -12,6 +12,7 @@ public interface WebFaultProcessMapper {
     List<Map<String,Object>> selectFacilityActive(Map<String,Object> scope);
     Map<String,Object> selectWorkflowSummary(Map<String,Object> scope);
     Map<String,Object> selectState(String faultKey);
+    Map<String,Object> selectStateForUpdate(String faultKey);
     List<Map<String,Object>> selectStates(Map<String,Object> keys);
     int ensureState(String faultKey);
     int updateState(Map<String,Object> params);

@@ -23,6 +23,9 @@ String headerUserName = headerLoginUser == null ? "사용자"
     </div>
     <% } %>
   </div>
+  <% if ("dashboard".equals(headerPageKey)) { %>
+  <span class="header-clock dashboard-header-clock" id="headerClock"></span>
+  <% } %>
   <div class="top-right">
     <button class="header-icon notification-trigger" id="notificationTrigger" type="button" title="알림" aria-label="알림" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -33,7 +36,9 @@ String headerUserName = headerLoginUser == null ? "사용자"
     </button>
     <div class="user"><b id="headerUserName"><%=HtmlUtils.htmlEscape(headerUserName)%></b></div>
     <span class="header-divider"></span>
+    <% if (!"dashboard".equals(headerPageKey)) { %>
     <span class="header-clock" id="headerClock"></span>
+    <% } %>
     <button class="header-action-icon fullscreen-icon" type="button" onclick="toggleFullscreen()" title="전체화면" aria-label="전체화면">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"></path>

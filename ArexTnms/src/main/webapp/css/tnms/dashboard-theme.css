@@ -262,3 +262,25 @@ body.dashboard-dark.dashboard-type-system .status-chip.unknown,
 body.dashboard-dark.dashboard-type-system .status-chip.offline{
   background:rgba(130,144,166,.17);color:#aebed3;
 }
+
+/* Dashboard only: prominent live clock, independent of account controls. */
+.topbar > .dashboard-header-clock {
+  display:block; flex:0 1 580px; width:580px; min-width:0;
+  font-size:clamp(18px,2.35vw,45px); line-height:1.15;
+  font-weight:700; color:#fff; text-align:center;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.topbar:has(> .dashboard-header-clock) {gap:16px;}
+.topbar:has(> .dashboard-header-clock) > :is(.topbar-left,.top-right) {flex-shrink:0;}
+@media(max-width:1450px){
+  .topbar > .dashboard-header-clock {font-size:clamp(18px,2.05vw,36px);}
+  .topbar:has(> .dashboard-header-clock) {gap:10px;}
+  .topbar:has(> .dashboard-header-clock) .topbar-left {gap:10px;}
+}
+@media(max-width:1100px){
+  .topbar:has(> .dashboard-header-clock) {flex-wrap:wrap;height:auto;min-height:78px;flex-basis:auto;gap:4px 10px;padding-top:6px;padding-bottom:6px;}
+  .topbar > .dashboard-header-clock {order:3;flex:1 0 100%;width:100%;font-size:clamp(18px,3vw,28px);}
+}
+@media(max-width:600px){
+  .topbar:has(> .dashboard-header-clock) .topbar-left {flex-wrap:wrap;flex-shrink:1;gap:5px;}
+}

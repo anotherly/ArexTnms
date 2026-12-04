@@ -7,7 +7,7 @@ let HIST_DETAIL_ACTIONS = [];
 function historyCanModify(){return hasPermission('faultHistory','mdfcnAuthrtYn'); /* web-only actions; RAW tables unchanged */}
 function historyJudgmentName(v){return v==='SERVICE'?'서비스장애':v==='STATUS'?'상태장애':v==='INFO'?'정보':'미판단';}
 function historyProcessOptions(rows,selected){return '<option value="">전체 처리상태</option>'+mgmtOptions(rows,'code','name',selected);}
-function historyActionName(v){return ({TEMP:'임시조치 (WEB)',COMPLETE:'완료조치 (WEB)',TRANSFER:'장애 이관 (WEB)',JUDGMENT:'장애판단 (WEB)',RECOVERY:'장애 복구',GATEWAY:'장비 조치 (RAW)'}[v]||v||'-');}
+function historyActionName(v){return ({TEMP:'임시조치 (WEB)',COMPLETE:'완료조치 (WEB)',TRANSFER:'장애 이관 (WEB)',JUDGMENT:'장애판단 (WEB)',GRADE_CHANGE:'장애등급 변경 (WEB)',RECOVERY:'장애 복구',GATEWAY:'장비 조치 (RAW)'}[v]||v||'-');}
 function historyEndLabel(r){return r.endReasonCd==='PROFILE_DISABLED'?'프로파일 비활성 종료':r.endReasonCd==='PROFILE_CHANGED'?'프로파일 변경 종료':'장애 복구';}
 function historyEndDt(r){return mgmtDt(r.dsbltyEndDt)+(r.endReasonCd?' <small class="cell-sub">'+mgmtE(historyEndLabel(r))+'</small>':'');}
 function historyStatusBadge(r){const c=r.prcsSttsCd;return mgmtBadge(r.prcsSttsNm||c||'-',c==='COMPLETED'?'':c==='TEMP_ACTN'?'info':c==='CONFIRMED'?'warn':'off');}
@@ -113,23 +113,29 @@ async function openHistoryEdit(no){
  try{const d=await mgmtGet('/fault/detail.ajax',{dsbltyNo:no}),r=d.fault,a=d.actions||[],temp=latestAction(a,'TEMP'),done=latestAction(a,'COMPLETE');
  const proc=(HIST_DATA.processCodes||[]);
  showModal(`<div class="history-edit-modal">
-  <div class="mgmt-modal-title"><h2>장애 조치 수정</h2><p>장애 판단과 조치 정보를 수정합니다. 장애 ID·발생/복구 정보는 변경할 수 없습니다.</p><button type="button" class="fault-stage3-close" aria-label="닫기" onclick="closeModal()">×</button></div>
+  <div class="mgmt-modal-title"><h2>장애 조치 수정</h2><p>장애등급, 장애 판단과 조치 정보를 수정합니다. 장애 ID·발생/복구 정보는 변경할 수 없습니다.</p><button type="button" class="fault-stage3-close" aria-label="닫기" onclick="closeModal()">×</button></div>
   <form id="historyEditForm"><input type="hidden" name="dsbltyNo" value="${mgmtE(no)}">
    <h3 class="fault-section-title">기본정보</h3><div class="history-edit-basic">
-    <div><label>장애 ID</label><span>${mgmtE(r.dsbltyNo)}</span></div><div><label>등급</label><span>${mgmtBadge(mgmtGradeName(r.dsbltyGrdCd,r.dsbltyGrdNm),mgmtGradeClass(r.dsbltyGrdCd))}</span></div>
+    <div><label>장애 ID</label><span>${mgmtE(r.dsbltyNo)}</span></div><div><label>현재 등급</label><span>${mgmtBadge(mgmtGradeName(r.dsbltyGrdCd,r.dsbltyGrdNm),mgmtGradeClass(r.dsbltyGrdCd))}</span></div>
     <div><label>장애판단</label><select name="dsbltyJgmtCd" class="input"><option value="">미판단</option><option value="SERVICE" ${r.dsbltyJgmtCd==='SERVICE'?'selected':''}>서비스장애</option><option value="STATUS" ${r.dsbltyJgmtCd==='STATUS'?'selected':''}>상태장애</option><option value="INFO" ${r.dsbltyJgmtCd==='INFO'?'selected':''}>정보</option></select></div>
     <div><label>설비</label><span>${mgmtE(r.linkSysNm||'-')}</span></div><div><label>역사/시설</label><span>${mgmtE(r.stnNm||r.dsbltyOcrnPlcNm||'-')}</span></div><div><label>장비명</label><span>${mgmtE(r.eqpmntNm||'-')}</span></div>
     <div><label>IP</label><span>${mgmtE(r.ipAddr||'-')}</span></div><div><label>발생일시</label><span>${mgmtDt(r.dsbltyOcrnDt)}</span></div><div><label>복구일시</label><span>${historyEndDt(r)}</span></div><div class="wide"><label>장애내용</label><span>${mgmtE(r.dsbltyOcrnCn||'-')}</span></div>
    </div>
+   <h3 class="fault-section-title history-grade-title">장애등급 설정</h3>
+   <div class="mgmt-form fault-grade-edit">${faultGradeEditFields(r,HIST_DATA.gradeCodes)}</div>
    <h3 class="fault-section-title">조치정보</h3><div class="mgmt-form history-action-form">
     <div class="mgmt-field"><label>현상</label><textarea name="symptom" placeholder="장애 현상을 입력해 주세요.">${mgmtE(temp?.symptom||done?.symptom||'')}</textarea></div>
     <div class="mgmt-field"><label>추정 원인</label><textarea name="actionReason" placeholder="추정 원인을 입력해 주세요.">${mgmtE(temp?.reason||done?.reason||r.dsbltyRsn||'')}</textarea></div>
     <div class="mgmt-field"><label>임시조치 내용</label><textarea name="tempActionCn" placeholder="임시조치 내용을 입력해 주세요.">${mgmtE(temp?.actnCn||'')}</textarea></div>
     <div class="mgmt-field"><label>완료조치 내용</label><textarea name="completeActionCn" placeholder="완료조치 내용을 입력해 주세요.">${mgmtE(done?.actnCn||'')}</textarea></div>
+    </div>
+    <div class="mgmt-form history-action-meta">
     <div class="mgmt-field history-compact"><label>조치상태</label><select name="prcsSttsCd" class="input">${mgmtOptions(proc,'code','name',r.prcsSttsCd)}</select></div>
     <div class="mgmt-field history-compact"><label>조치자</label><div class="mgmt-readonly">${mgmtE((window.CURRENT_USER&&(CURRENT_USER.userNm||CURRENT_USER.userId))||done?.actorName||temp?.actorName||'-')}</div></div>
     <div class="mgmt-field history-compact"><label>최종 조치일시</label><div class="mgmt-readonly">${mgmtDt((a.length?a[a.length-1].actnDt:null))}</div></div>
     <div class="mgmt-field history-compact"><label>관리메모</label><input class="input" name="mgmtMemoCn" value="${mgmtE(r.mgmtMemoCn||'')}" placeholder="관리메모를 입력해 주세요."></div>
+    </div>
+    <div class="mgmt-form history-action-result">
     <div class="mgmt-field"><label>향후대책</label><textarea name="plan" placeholder="완료조치 시 필요한 향후대책을 입력해 주세요.">${mgmtE(done?.plan||'')}</textarea></div>
     <div class="mgmt-field"><label>조치결과</label><textarea name="result" placeholder="완료조치 결과를 입력해 주세요.">${mgmtE(done?.result||'')}</textarea></div>
    </div>
@@ -139,6 +145,6 @@ async function openHistoryEdit(no){
  </div>`);
  }catch(e){showToast(e.message,true);}
 }
-async function saveHistoryEdit(){const f=document.getElementById('historyEditForm');if(!f)return;try{await mgmtPost('/fault/history-save.ajax',Object.fromEntries(new FormData(f).entries()));closeModal();showToast('장애 조치 정보를 저장했습니다.');loadHistory();}catch(e){showToast(e.message,true);}}
+async function saveHistoryEdit(){const f=document.getElementById('historyEditForm');if(!f||!f.reportValidity())return;try{await mgmtPost('/fault/history-save.ajax',Object.fromEntries(new FormData(f).entries()));closeModal();showToast('장애 조치 정보를 저장했습니다.');loadHistory();}catch(e){showToast(e.message,true);}}
 async function downloadHistoryExcel(){try{const p=HIST_DATA._filters||historyFilters(),q=new URLSearchParams();Object.keys(p).forEach(k=>{if(p[k])q.append(k,p[k]);});const res=await fetch(CONTEXT_PATH+'/fault/history-excel.do?'+q.toString(),{credentials:'same-origin'});if(!res.ok)throw new Error('Excel 다운로드에 실패했습니다.');const blob=await res.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TNMS_장애이력조치.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),500);showToast('Excel 다운로드가 완료되었습니다.');}catch(e){showToast(e.message,true);}}
 window.TNMS_PAGE_INIT=loadHistory;

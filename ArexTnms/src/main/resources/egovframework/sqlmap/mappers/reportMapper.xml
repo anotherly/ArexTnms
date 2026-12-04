@@ -12,7 +12,7 @@
      (SELECT 'GW-A' AS source_kind,event_seq,event_grade,event_yn,event_dt,
              CASE WHEN event_yn=0 AND action_dt &gt;= event_dt THEN action_dt END AS event_edt,
              event_msg,ems_id,device_id,event_type,NULL AS end_reason_cd
-        FROM raw_event_action
+        FROM vw_tnms_gateway_fault_effective
       UNION ALL
       SELECT 'WEB-P' AS source_kind,PERF_EVENT_SN AS event_seq,
              CAST(EVENT_GRADE AS CHAR) AS event_grade,1 AS event_yn,
@@ -21,7 +21,7 @@
                     ' 사용률 ',LAST_VALUE,'% 임계치 초과') AS event_msg,
              EMS_ID AS ems_id,DEVICE_ID AS device_id,
              CONCAT('WEB ',CASE PERF_IDCT_CD WHEN 'CPU_USGRT' THEN 'CPU' WHEN 'MMRY_USGRT' THEN 'MEMORY' ELSE PERF_IDCT_CD END,' 임계치') AS event_type,END_REASON_CD AS end_reason_cd
-        FROM web_perf_thrshld_event) D
+        FROM vw_tnms_web_threshold_fault_effective) D
   </sql>
   <sql id="baseJoins">
     LEFT JOIN com_device_info E ON E.ems_id=D.ems_id AND E.device_id=D.device_id

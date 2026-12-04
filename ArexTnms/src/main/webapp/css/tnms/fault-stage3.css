@@ -149,3 +149,26 @@ body.fault-stage3-realtime .fault-action-history-row:last-child{border-bottom:0}
 body.fault-stage3-realtime .fault-action-history-row>b,body.fault-stage3-realtime .fault-action-history-row>span{display:block;width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.5;font-size:12px;color:#31475f}
 body.fault-stage3-realtime .fault-action-history-row>span{color:#50677f}
 @media(max-width:760px){body.fault-stage3-realtime .fault-action-history-row{grid-template-columns:1fr;gap:5px}}
+
+/* Stage 4 addendum: keep Korean grade labels visible in the two fault lists only. */
+body.fault-stage3-realtime .fault-realtime-table th:nth-child(3),
+body.fault-stage3-history .history-table th:nth-child(3){width:88px}
+body.fault-stage3-realtime .fault-realtime-table td:nth-child(3),
+body.fault-stage3-history .history-table td:nth-child(3){padding-left:6px;padding-right:6px;text-overflow:clip;white-space:nowrap}
+body.fault-stage3-realtime .fault-realtime-table td:nth-child(3) .mgmt-badge,
+body.fault-stage3-history .history-table td:nth-child(3) .mgmt-badge{max-width:none;white-space:nowrap;overflow:visible;text-overflow:clip;flex-shrink:0}
+
+/* Only the history edit modal: separate grade, action state, and result groups. */
+body.fault-stage3-history .history-edit-modal .fault-grade-edit {gap:12px 20px;margin:0 0 18px;}
+body.fault-stage3-history .history-edit-modal .history-grade-title {margin-top:18px;}
+body.fault-stage3-history .history-edit-modal :is(.history-action-form,.history-action-meta,.history-action-result) {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;}
+body.fault-stage3-history .history-edit-modal .history-action-form > .mgmt-field {grid-column:auto;}
+body.fault-stage3-history .history-edit-modal .history-action-meta {margin-top:18px;padding-top:16px;border-top:1px solid #e2e9f1;}
+body.fault-stage3-history .history-edit-modal .history-action-result {margin-top:18px;}
+body.fault-stage3-history .history-edit-modal :is(.history-action-meta,.history-action-result) .mgmt-field label {margin-bottom:7px;}
+body.fault-stage3-history .history-edit-modal .history-action-meta :is(.input,.mgmt-readonly) {min-height:38px;}
+body.fault-stage3-history .history-edit-modal .mgmt-note {margin-top:18px;}
+@media(max-width:680px){body.fault-stage3-history .history-edit-modal :is(.history-action-form,.history-action-meta,.history-action-result,.fault-grade-edit){grid-template-columns:1fr;}}
+
+/* 실시간 장애 > 장비 상세: 링크형 수정 버튼의 텍스트 수직/수평 중앙 정렬 */
+body.fault-stage3-realtime .fault-stage3-dialog .mgmt-modal-actions a.btn.primary{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1.2;text-decoration:none;padding:0 14px;min-height:34px}

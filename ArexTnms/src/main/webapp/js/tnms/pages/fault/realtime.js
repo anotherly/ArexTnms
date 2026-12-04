@@ -70,7 +70,6 @@ function realtimeScreen() {
     const manage = '<div class="fault-row-actions">' +
       (r.emsId!=null&&(r.souEqpmntId||r.deviceId||r.gatewayDeviceId)?'<button class="btn sm" onclick="openEquipmentDetail(\'' + mgmtE(r.dsbltyNo) + '\')">장비</button>':'') +
       (canModify ? '<button class="btn sm" onclick="openFaultEdit(\'' + mgmtE(r.dsbltyNo) + '\')">수정</button>' : '') +
-      '<button class="btn sm" onclick="openFaultDetail(\'' + mgmtE(r.dsbltyNo) + '\')">상세</button>' +
       '</div>';
 
     return '<tr>' +
@@ -265,6 +264,7 @@ async function openFaultEdit(no) {
         '<h3 class="fault-section-title">장애 내용 및 판단</h3>' +
         '<div class="mgmt-form">' +
           fieldReadonly('수신된 장애내용', r.dsbltyOcrnCn || '-', true) +
+          faultGradeEditFields(r, FAULT_DATA.gradeCodes) +
           '<div class="mgmt-field"><label>장애 판단</label><select class="input" name="dsbltyJgmtCd">' + judgmentOptions(r.dsbltyJgmtCd) + '</select></div>' +
           fieldReadonly('발생·복구 상태', faultRecoveryName(r)) +
         '</div>' +
@@ -298,7 +298,7 @@ function judgmentOptions(selected) {
 
 async function saveFaultEdit() {
   const form = document.getElementById('faultEditForm');
-  if (!form) return;
+  if (!form || !form.reportValidity()) return;
   const params = Object.fromEntries(new FormData(form).entries());
   try {
     await mgmtPost('/fault/save.ajax', params);

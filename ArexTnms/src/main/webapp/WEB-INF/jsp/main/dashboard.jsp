@@ -8,7 +8,7 @@ request.setAttribute("pageDescription", "");
 <html lang="ko">
 <head>
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
-  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/dashboard-theme.css?v=20261015.1" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/dashboard-theme.css?v=20261203.11" />
 </head>
 <body>
 <div class="app">

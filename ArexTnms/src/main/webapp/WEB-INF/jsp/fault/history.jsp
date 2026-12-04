@@ -10,7 +10,7 @@ request.setAttribute("pageDescription", "발생·해제된 장애와 장비 및 
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/management-screen.css?v=20261106.4" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/figma-management-20261203.css?v=20261203.2" />
-  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/fault-stage3.css?v=20261203.1" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/fault-stage3.css?v=20261203.11" />
 </head>
 <body class="figma-management fault-stage3 fault-stage3-history">
 <div class="app">
@@ -28,6 +28,7 @@ request.setAttribute("pageDescription", "발생·해제된 장애와 장비 및 
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
 <script src="<%=request.getContextPath()%>/js/tnms/pages/management-common.js?v=20261106.4"></script>
-<script src="<%=request.getContextPath()%>/js/tnms/pages/fault/history.js?v=20261203.8"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/fault/grade-edit.js?v=20261203.11"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/fault/history.js?v=20261203.11"></script>
 </body>
 </html>

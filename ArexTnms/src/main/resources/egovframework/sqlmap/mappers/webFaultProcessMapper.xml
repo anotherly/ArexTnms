@@ -68,7 +68,7 @@
     CONCAT(T.THRSHLD_PROFILE_NM,' / ',CASE WHEN P.PERF_IDCT_CD='CPU_USGRT' THEN 'CPU' ELSE 'MEMORY' END) AS dsbltyTypeNm,
     CONCAT(CASE WHEN P.PERF_IDCT_CD='CPU_USGRT' THEN 'CPU' ELSE 'MEMORY' END,
            ' 사용률 ',P.LAST_VALUE,'% 임계치 초과') AS dsbltyOcrnCn,
-    CAST(P.EVENT_GRADE AS CHAR) AS gatewayGrade, P.EVENT_DT AS dsbltyOcrnDt,
+    CAST(P.original_event_grade AS CHAR) AS gatewayGrade, P.EVENT_DT AS dsbltyOcrnDt,
     P.EVENT_YN AS eventYn, P.EVENT_EDT AS dsbltyEndDt, P.END_REASON_CD AS endReasonCd,
     CASE P.EVENT_GRADE WHEN 1 THEN 'EMERGENCY' WHEN 2 THEN 'HIGH' WHEN 3 THEN 'LOW'
       WHEN 4 THEN 'WARNING' WHEN 5 THEN 'INFO' ELSE 'CLEAR' END AS dsbltyGrdCd,
@@ -106,7 +106,7 @@
  </sql>
  <select id="selectWebThresholdFaults" parameterType="map" resultType="map">
     SELECT <include refid="thresholdSelect"/>
-    FROM web_perf_thrshld_event P <include refid="thresholdJoin"/>
+    FROM vw_tnms_web_threshold_fault_effective P <include refid="thresholdJoin"/>
     WHERE P.EVENT_YN=1 <include refid="webThresholdExceptionNow"/> <include refid="thresholdFilter"/>
     <if test="physicalOnly != true">AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F
       WHERE F.FAULT_KEY=CONCAT('WEB-P-',P.PERF_EVENT_SN) AND F.PRCS_STTS_CD IN ('CONFIRMED','COMPLETED'))</if>
@@ -114,7 +114,7 @@
  </select>
  <select id="selectWebThresholdHistory" parameterType="map" resultType="map">
     SELECT <include refid="thresholdSelect"/>
-    FROM web_perf_thrshld_event P <include refid="thresholdJoin"/>
+    FROM vw_tnms_web_threshold_fault_effective P <include refid="thresholdJoin"/>
     WHERE P.EVENT_GRADE IN (1,2,3,4,5) <include refid="webThresholdExceptionAtEvent"/> <include refid="thresholdFilter"/>
     <if test="prcsSttsCd != null and prcsSttsCd != ''">
       AND COALESCE((SELECT F.PRCS_STTS_CD FROM web_fault_process_info F
@@ -125,19 +125,26 @@
  </select>
  <select id="selectWebThresholdDetail" parameterType="map" resultType="map">
     SELECT <include refid="thresholdSelect"/>
-    FROM web_perf_thrshld_event P <include refid="thresholdJoin"/>
+    FROM vw_tnms_web_threshold_fault_effective P <include refid="thresholdJoin"/>
     WHERE P.PERF_EVENT_SN=#{eventSeq}
       AND P.EMS_ID IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
  </select>
  <select id="selectState" parameterType="string" resultType="map">
-    SELECT FAULT_KEY AS faultKey,DSBLTY_JGMT_CD AS dsbltyJgmtCd,
+    SELECT FAULT_KEY AS faultKey,OVERRIDE_EVENT_GRADE AS overrideEventGrade,DSBLTY_JGMT_CD AS dsbltyJgmtCd,
       PRCS_STTS_CD AS prcsSttsCd,DSBLTY_TYPE_NM AS dsbltyTypeNm,
       DSBLTY_OCRN_CN AS dsbltyOcrnCn,DSBLTY_OCRN_PLC_NM AS dsbltyOcrnPlcNm,
       IDNTY_USER_ID AS idntyUserId,MGMT_MEMO_CN AS mgmtMemoCn,TEMP_ACTION_YN AS tempActionYn,COMPLETE_YN AS completeYn
     FROM web_fault_process_info WHERE FAULT_KEY=#{_parameter}
  </select>
+ <select id="selectStateForUpdate" parameterType="string" resultType="map" useCache="false" flushCache="true">
+    SELECT FAULT_KEY AS faultKey,OVERRIDE_EVENT_GRADE AS overrideEventGrade,DSBLTY_JGMT_CD AS dsbltyJgmtCd,
+      PRCS_STTS_CD AS prcsSttsCd,DSBLTY_TYPE_NM AS dsbltyTypeNm,
+      DSBLTY_OCRN_CN AS dsbltyOcrnCn,DSBLTY_OCRN_PLC_NM AS dsbltyOcrnPlcNm,
+      IDNTY_USER_ID AS idntyUserId,MGMT_MEMO_CN AS mgmtMemoCn,TEMP_ACTION_YN AS tempActionYn,COMPLETE_YN AS completeYn
+    FROM web_fault_process_info WHERE FAULT_KEY=#{_parameter} FOR UPDATE
+ </select>
  <select id="selectStates" parameterType="map" resultType="map">
-   SELECT FAULT_KEY AS faultKey,DSBLTY_JGMT_CD AS dsbltyJgmtCd,
+   SELECT FAULT_KEY AS faultKey,OVERRIDE_EVENT_GRADE AS overrideEventGrade,DSBLTY_JGMT_CD AS dsbltyJgmtCd,
       PRCS_STTS_CD AS prcsSttsCd,DSBLTY_TYPE_NM AS dsbltyTypeNm,
       DSBLTY_OCRN_CN AS dsbltyOcrnCn,DSBLTY_OCRN_PLC_NM AS dsbltyOcrnPlcNm,
       TEMP_ACTION_YN AS tempActionYn,COMPLETE_YN AS completeYn
@@ -159,19 +166,22 @@
       <if test="mgmtMemoCn != null">MGMT_MEMO_CN=#{mgmtMemoCn},</if>
       <if test="tempActionYn != null">TEMP_ACTION_YN=#{tempActionYn},</if>
       <if test="completeYn != null">COMPLETE_YN=#{completeYn},</if>
+      <if test="updateOverrideGrade == true">OVERRIDE_EVENT_GRADE=#{overrideEventGrade,jdbcType=TINYINT},</if>
       MDFCN_DT=NOW()
     </set>
     WHERE FAULT_KEY=#{faultKey}
  </update>
  <insert id="insertAction" parameterType="map">
    INSERT INTO web_fault_process_action
-     (FAULT_KEY,ACTN_SE_CD,ACTN_CN,SYMPTOM,REASON,RESULT_CN,PLAN,ACTOR_ID,ACTOR_NAME,ACTN_DT)
-   VALUES (#{faultKey},#{actnSeCd},#{actnCn},#{symptom},#{reason},#{result},#{plan},#{actorId},#{actorName},NOW())
+     (FAULT_KEY,ACTN_SE_CD,ACTN_CN,SYMPTOM,REASON,RESULT_CN,PLAN,ACTOR_ID,ACTOR_NAME,ACTN_DT,EVENT_GRADE_BEFORE,EVENT_GRADE_AFTER,OVERRIDE_GRADE_BEFORE,OVERRIDE_GRADE_AFTER)
+   VALUES (#{faultKey},#{actnSeCd},#{actnCn},#{symptom},#{reason},#{result},#{plan},#{actorId},#{actorName},NOW(),#{gradeBefore,jdbcType=TINYINT},#{gradeAfter,jdbcType=TINYINT},#{overrideBefore,jdbcType=TINYINT},#{overrideAfter,jdbcType=TINYINT})
  </insert>
  <select id="selectActions" parameterType="string" resultType="map">
    SELECT ACTION_SN AS actnSn,ACTN_SE_CD AS actnSeCd,ACTN_CN AS actnCn,
      SYMPTOM AS symptom,REASON AS reason,RESULT_CN AS result,PLAN AS plan,
-     ACTOR_ID AS actorId,ACTOR_NAME AS actorName,ACTN_DT AS actnDt
+     ACTOR_ID AS actorId,ACTOR_NAME AS actorName,ACTN_DT AS actnDt,
+     EVENT_GRADE_BEFORE AS gradeBefore,EVENT_GRADE_AFTER AS gradeAfter,
+     OVERRIDE_GRADE_BEFORE AS overrideBefore,OVERRIDE_GRADE_AFTER AS overrideAfter
      FROM web_fault_process_action WHERE FAULT_KEY=#{_parameter} ORDER BY ACTN_DT,ACTION_SN
  </select>
 
@@ -180,7 +190,7 @@
    SELECT dsbltyNo,eventSeq,emsId,souEqpmntId,eqpmntNm,eqpmntMngNo,ipAddr,eqpmntSeCd,instlPlcNm,dsbltyOcrnPlcNm,dsbltyTypeNm,dsbltyOcrnCn,gatewayGrade,dsbltyOcrnDt,eventYn,dsbltyGrdCd,dsbltyGrdNm,linkSysCd,linkSysNm,stnCd,stnNm,prcsSttsCd,prcsSttsNm,dataSource,tempActionYn,elapsedSec,dsbltyEndDt,endReasonCd FROM (
      SELECT <include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.faultSelect"/>,
        CASE WHEN D.event_yn=0 AND D.action_dt &gt;= D.event_dt THEN D.action_dt END AS dsbltyEndDt, NULL AS endReasonCd
-       FROM raw_event_action D <include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.faultJoins"/>
+       FROM vw_tnms_gateway_fault_effective D <include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.faultJoins"/>
        WHERE D.event_grade IN ('1','2','3','4','5')
        <choose><when test="live == true">AND D.event_yn=1 <include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.webExceptionNow"/></when>
        <otherwise><include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.webExceptionAtEvent"/></otherwise></choose>
@@ -192,7 +202,7 @@
    ) G
    UNION ALL
    SELECT dsbltyNo,eventSeq,emsId,souEqpmntId,eqpmntNm,eqpmntMngNo,ipAddr,eqpmntSeCd,instlPlcNm,dsbltyOcrnPlcNm,dsbltyTypeNm,dsbltyOcrnCn,gatewayGrade,dsbltyOcrnDt,eventYn,dsbltyGrdCd,dsbltyGrdNm,linkSysCd,linkSysNm,stnCd,stnNm,prcsSttsCd,prcsSttsNm,dataSource,tempActionYn,elapsedSec,dsbltyEndDt,endReasonCd FROM (
-     SELECT <include refid="thresholdSelect"/> FROM web_perf_thrshld_event P <include refid="thresholdJoin"/>
+     SELECT <include refid="thresholdSelect"/> FROM vw_tnms_web_threshold_fault_effective P <include refid="thresholdJoin"/>
      WHERE P.EVENT_GRADE IN (1,2,3,4,5)
      <choose><when test="live == true">AND P.EVENT_YN=1 <include refid="webThresholdExceptionNow"/></when>
      <otherwise><include refid="webThresholdExceptionAtEvent"/></otherwise></choose>

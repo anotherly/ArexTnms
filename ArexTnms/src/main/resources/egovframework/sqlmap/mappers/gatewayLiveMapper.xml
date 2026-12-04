@@ -197,7 +197,7 @@
     D.device_id AS eqpmntMngNo,E.device_ip AS ipAddr,E.device_type AS eqpmntSeCd,
     E.device_station AS instlPlcNm,D.event_loc AS dsbltyOcrnPlcNm,
     D.event_type AS dsbltyTypeNm,D.event_msg AS dsbltyOcrnCn,
-    D.event_grade AS gatewayGrade,D.event_dt AS dsbltyOcrnDt,
+    D.original_event_grade AS gatewayGrade,D.event_dt AS dsbltyOcrnDt,
     D.event_yn AS eventYn,
     CASE D.event_grade WHEN '1' THEN 'EMERGENCY' WHEN '2' THEN 'HIGH'
       WHEN '3' THEN 'LOW' WHEN '4' THEN 'WARNING' WHEN '5' THEN 'INFO'
@@ -281,7 +281,7 @@
       COALESCE(SUM(D.event_grade='3'),0) AS lowCount,
       COALESCE(SUM(D.event_grade='4'),0) AS warningCount,
       COALESCE(SUM(D.event_grade='5'),0) AS infoCount
-    FROM raw_event_action D <include refid="faultJoins"/>
+    FROM vw_tnms_gateway_fault_effective D <include refid="faultJoins"/>
     WHERE D.event_yn=1 AND D.event_grade IN ('1','2','3','4','5')
       <include refid="webExceptionNow"/>
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
@@ -290,7 +290,7 @@
   <select id="selectRealtimeFaults" parameterType="map" resultType="map">
     SELECT <include refid="faultSelect"/>,
            CASE WHEN D.event_yn=0 AND D.action_dt &gt;= D.event_dt THEN D.action_dt END AS dsbltyEndDt
-    FROM raw_event_action D <include refid="faultJoins"/>
+    FROM vw_tnms_gateway_fault_effective D <include refid="faultJoins"/>
     WHERE D.event_yn=1 AND D.event_grade IN ('1','2','3','4','5')
       <include refid="webExceptionNow"/>
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
@@ -302,7 +302,7 @@
   <select id="selectFaultHistory" parameterType="map" resultType="map">
     SELECT <include refid="faultSelect"/>,
            CASE WHEN D.event_yn=0 AND D.action_dt &gt;= D.event_dt THEN D.action_dt END AS dsbltyEndDt
-    FROM raw_event_action D <include refid="faultJoins"/>
+    FROM vw_tnms_gateway_fault_effective D <include refid="faultJoins"/>
     WHERE D.event_grade IN ('1','2','3','4','5') <include refid="webExceptionAtEvent"/> AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
       <if test="startDt != null and startDt != ''">AND D.event_dt &gt;= CONCAT(#{startDt},' 00:00:00')</if>
       <if test="endDt != null and endDt != ''">AND D.event_dt &lt; DATE_ADD(CONCAT(#{endDt},' 00:00:00'),INTERVAL 1 DAY)</if>
@@ -317,7 +317,7 @@
   <select id="selectFaultDetail" parameterType="map" resultType="map">
     SELECT <include refid="faultSelect"/>,
            CASE WHEN D.event_yn=0 AND D.action_dt &gt;= D.event_dt THEN D.action_dt END AS dsbltyEndDt
-    FROM raw_event_action D <include refid="faultJoins"/>
+    FROM vw_tnms_gateway_fault_effective D <include refid="faultJoins"/>
     WHERE D.event_seq=#{eventSeq}
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
   </select>
@@ -365,7 +365,7 @@
   <select id="selectFaultLogDetail" parameterType="map" resultType="map">
     SELECT <include refid="faultSelect"/>,
            D.event_edt AS dsbltyEndDt
-    FROM raw_event_log D <include refid="faultJoins"/>
+    FROM (SELECT R.*,R.event_grade AS original_event_grade FROM raw_event_log R) D <include refid="faultJoins"/>
     WHERE D.event_seq=#{eventSeq}
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
   </select>
