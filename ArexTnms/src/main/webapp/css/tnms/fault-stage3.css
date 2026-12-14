@@ -172,3 +172,10 @@ body.fault-stage3-history .history-edit-modal .mgmt-note {margin-top:18px;}
 
 /* 실시간 장애 > 장비 상세: 링크형 수정 버튼의 텍스트 수직/수평 중앙 정렬 */
 body.fault-stage3-realtime .fault-stage3-dialog .mgmt-modal-actions a.btn.primary{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1.2;text-decoration:none;padding:0 14px;min-height:34px}
+
+/* Realtime faults only: enlarged clock between title and account controls. */
+body.fault-stage3-realtime .topbar:has(> .realtime-header-clock){display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+body.fault-stage3-realtime .topbar > .realtime-header-clock{display:block;width:min(580px,44vw);min-width:0;font-size:clamp(18px,2.35vw,45px);line-height:1.15;font-weight:700;color:#fff;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+body.fault-stage3-realtime .topbar > .top-right{justify-self:end}
+@media(max-width:1450px){body.fault-stage3-realtime .topbar > .realtime-header-clock{font-size:clamp(18px,2.05vw,36px)}}
+@media(max-width:1100px){body.fault-stage3-realtime .topbar:has(> .realtime-header-clock){grid-template-columns:minmax(0,1fr) auto;height:auto;min-height:78px;flex-basis:auto;gap:4px 10px;padding-top:6px;padding-bottom:6px}body.fault-stage3-realtime .topbar > .realtime-header-clock{grid-column:1/-1;grid-row:2;width:100%;font-size:clamp(18px,3vw,28px)}body.fault-stage3-realtime .topbar > .top-right{grid-column:2;grid-row:1}}

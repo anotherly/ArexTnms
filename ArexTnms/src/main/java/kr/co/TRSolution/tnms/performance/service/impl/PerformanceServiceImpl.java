@@ -50,6 +50,10 @@ public class PerformanceServiceImpl implements PerformanceService {
         }
         if(params.get("page")==null) result.put("equipmentTotal",equipmentRows.size());
         if (!"Y".equals(String.valueOf(params.get("pageOnly")))) {
+            // Overview cards: aggregate original samples across the selected period, not the current page.
+            if (blank(params.get("eqpmntSn")) && params.get("page") != null) {
+                result.put("periodSummary", gatewayLiveService.periodSummary(params));
+            }
             result.put("trend", gatewayLiveService.trend(params));
             if (blank(params.get("topIndicator"))) params.put("topIndicator", "CPU_USGRT");
             result.put("top5", gatewayLiveService.top5(params));

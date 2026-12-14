@@ -35,9 +35,9 @@
    * @returns {string} DB 색상(#RRGGBB), 데이터 미수신 시 현재 DB 정의의 기본 색상
    */
   function statusColor(type) {
-    const codes={normal:'NORMAL',warn:'CAUTION',bad:'CRITICAL',off:'UNKNOWN'};
+    const codes={normal:'NORMAL',warn:'CAUTION',bad:'CRITICAL',off:'OFFLINE'};
     const defaults={normal:'#3F9E00',warn:'#DB8B00',bad:'#FF0000',off:'#A1A1A1'};
-    const code=codes[type]||'UNKNOWN';
+    const code=codes[type]||'OFFLINE';
     const item=(currentData.statusCodes||[]).find(x=>normalizeStatusCode(x.comCd)===code);
     const hex=String(item && item.ext1Cn || '').trim();
     return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : defaults[type]||defaults.off;
@@ -60,32 +60,42 @@
   function deviceStatusText(item) {
     const code=normalizeStatusCode(item && item.sttsCd);
     if(code==='OFFLINE')return '통신단절';
-    if(code==='UNKNOWN')return '미확인';
     return statusLabel(item);
   }
 
   function n(value) { return Number(value || 0); }
   function safe(value, fallback) { return global.escapeHtml(value == null || value === '' ? (fallback == null ? '-' : fallback) : value); }
   function normalizeStatusCode(code) {
-    code = String(code || 'UNKNOWN').toUpperCase();
+    code = String(code || 'UNKNOWN').trim().toUpperCase();
     if (code === 'WARNING') return 'CAUTION';
-    if (code === 'NO_DATA') return 'UNKNOWN';
+    // 설비 운영상태는 4종만 사용. 원본 수집코드는 변경하지 않는다.
+    if (['UNKNOWN','NO_DATA','OFFLINE',''].includes(code)) return 'OFFLINE';
     return code;
   }
   function statusType(code) {
     code = normalizeStatusCode(code);
     if (code === 'CRITICAL') return 'bad';
     if (code === 'CAUTION') return 'warn';
-    if (code === 'OFFLINE' || code === 'UNKNOWN') return 'off';
+    if (code === 'OFFLINE') return 'off';
     return 'normal';
   }
   function codeLabel(code) {
     const normalized = normalizeStatusCode(code);
+    if (normalized === 'OFFLINE') return '통신단절';
     const item = (currentData.statusCodes || []).find(x => normalizeStatusCode(x.comCd) === normalized);
     if (item && item.comCdNm) return item.comCdNm;
-    return {NORMAL:'정상', CAUTION:'주의', CRITICAL:'장애', OFFLINE:'PING 실패', UNKNOWN:'상태 미확인'}[normalized] || normalized;
+    return {NORMAL:'정상', CAUTION:'주의', CRITICAL:'장애', OFFLINE:'통신단절'}[normalized] || normalized;
   }
-  function statusLabel(item) { return (item && item.sttsNm) || codeLabel(item && item.sttsCd); }
+  function statusLabel(item) {
+    if (normalizeStatusCode(item && item.sttsCd) === 'OFFLINE') return '통신단절';
+    return (item && item.sttsNm) || codeLabel(item && item.sttsCd);
+  }
+  function disconnectedCount(summary) { return n(summary.offlineNocs)+n(summary.unknownNocs); }
+  function statusExplanation(item) {
+    // 실제 장애 메시지는 별도 유지하고 운영상태 설명만 통합한다.
+    if (normalizeStatusCode(item.sttsCd) === 'OFFLINE') return '통신단절';
+    return item.sttsExpln;
+  }
   function stationName() {
     if (!currentStation) return '전체 역사';
     const station = (currentData.stations || []).find(x => x.stnCd === currentStation);
@@ -98,10 +108,9 @@
     const s = currentData.summary || {};
     if (n(s.criticalNocs) > 0) return 'CRITICAL';
     if (n(s.cautionNocs) > 0) return 'CAUTION';
-    if (n(s.offlineNocs)>0) return 'OFFLINE';
-    if (n(s.unknownNocs)>0) return 'UNKNOWN';
+    if (disconnectedCount(s)>0) return 'OFFLINE';
     if (n(s.normalNocs) > 0) return 'NORMAL';
-    return 'UNKNOWN';
+    return 'OFFLINE';
   }
   function percent(part, total) { return total ? Math.round((part / total) * 1000) / 10 : 0; }
   function avgPing(list) {
@@ -153,7 +162,7 @@
     const parts=[];
     if(critical>0) parts.push(`장애 ${critical}`);
     if(caution>0) parts.push(`주의 ${caution}`);
-    return {type, alert:parts.join(' · '), description:codeLabel(status)};
+    return {type, alert:parts.join(' · '), description:n(station.totalNocs)===0?'등록 장비 없음':codeLabel(status)};
   }
 
   /**
@@ -214,12 +223,11 @@
     const station = currentStationData();
     const status = station ? station.sttsCd : summaryStatus();
     const s = currentData.summary || {};
-    const critical = n(s.criticalNocs), caution = n(s.cautionNocs), unknown = n(s.unknownNocs)+n(s.offlineNocs);
+    const critical = n(s.criticalNocs), caution = n(s.cautionNocs), offline = disconnectedCount(s);
     const alertParts = [];
     if (critical) alertParts.push(`장애 ${critical}건`);
     if (caution) alertParts.push(`주의 ${caution}건`);
-    if (n(s.offlineNocs)) alertParts.push(`PING 실패 ${n(s.offlineNocs)}대`);
-    if (n(s.unknownNocs)) alertParts.push(`미확인·수집 지연 ${n(s.unknownNocs)}대`);
+    if (offline) alertParts.push(`통신단절 ${offline}대`);
     const alertMarkup = alertParts.length
       ? `<span class="facility-alert-pill ${critical?'bad':caution?'warn':'off'}">${safe(alertParts.join(' · '))}</span>`
       : (n(s.totalNocs)>0?`<span class="facility-alert-pill normal">정상</span>`:`<span class="facility-alert-pill off">등록 장비 없음</span>`);
@@ -238,8 +246,7 @@
     const code = normalizeStatusCode(e.sttsCd);
     if (code === 'CRITICAL') return {cls:'bad', label:'장애'};
     if (code === 'CAUTION') return {cls:'warn', label:'주의'};
-    if (code === 'OFFLINE') return {cls:'off', label:'PING 실패'};
-    if (code === 'UNKNOWN') return {cls:'off', label:'미확인'};
+    if (code === 'OFFLINE') return {cls:'off', label:'통신단절'};
     return {cls:'normal', label:'정상'};
   }
   function compactDate(value){
@@ -270,7 +277,7 @@
     const ping = avgPing(list);
     return `<div class="facility-summary-grid">
       ${metricCard('장비 운영 상태', `${normal} / ${total}`, `정상 ${normal} · 주의 ${n(s.cautionNocs)} · 장애 ${n(s.criticalNocs)}`, statusType(summaryStatus()))}
-      ${metricCard('PING 상태', `${normal} / ${total}`, `PING 실패 ${n(s.offlineNocs)} · 미확인 ${n(s.unknownNocs)}`, n(s.offlineNocs)+n(s.unknownNocs)?'off':'normal')}
+      ${metricCard('PING 상태', `${normal} / ${total}`, `통신단절 ${disconnectedCount(s)}대`, disconnectedCount(s)?'off':'normal')}
       ${metricCard('정상 장비 비율', `${percent(normal,total)}%`, '장비 상태 기준 · 전송 성공률이 아님', percent(normal,total) >= 90?'normal':'warn')}
     </div>`;
   }
@@ -280,7 +287,7 @@
       <div><span class="dot normal"></span><label>정상</label><b>${n(s.normalNocs)}</b></div>
       <div><span class="dot warn"></span><label>주의</label><b>${n(s.cautionNocs)}</b></div>
       <div><span class="dot bad"></span><label>장애</label><b>${n(s.criticalNocs)}</b></div>
-      <div><span class="dot off"></span><label>통신단절</label><b>${n(s.unknownNocs)+n(s.offlineNocs)}</b></div>
+      <div><span class="dot off"></span><label>통신단절</label><b>${disconnectedCount(s)}</b></div>
     </div>`;
   }
   function topologyNodes(limit) {
@@ -299,14 +306,14 @@
   }
   function transmissionOverview() {
     const s=currentData.summary||{}, list=currentData.equipments||[];
-    const total=n(s.totalNocs), normal=n(s.normalNocs), off=n(s.offlineNocs), unknown=n(s.unknownNocs);
+    const total=n(s.totalNocs), normal=n(s.normalNocs), off=disconnectedCount(s);
     const freshPerf=list.filter(x=>x.usageFreshYn==='Y').length;
     const cpu=s.cpuUsgrt==null?null:Number(s.cpuUsgrt), mmry=s.mmryUsgrt==null?null:Number(s.mmryUsgrt);
     const faultBody=`<div class="metric-big"><strong>${n(s.criticalNocs)+n(s.cautionNocs)}</strong><small>대</small></div>
       <div class="metric-split-tags"><span class="mini-tag ok">정상 ${normal}대</span><span class="mini-tag bad">장애 ${n(s.criticalNocs)}대</span><span class="mini-tag warn">주의 ${n(s.cautionNocs)}대</span></div>`;
     const pingBody=`<div class="metric-big blue"><strong>${normal+n(s.criticalNocs)+n(s.cautionNocs)}</strong><small>/ ${total}</small></div>
       <div class="metric-legend-col">${overviewLegendItem('normal','최근 PING 성공', (normal+n(s.criticalNocs)+n(s.cautionNocs))+'대')}
-      ${overviewLegendItem('bad','최근 PING 실패',off+'대')}${overviewLegendItem('warn','미확인·수집지연',unknown+'대')}</div>`;
+      ${overviewLegendItem('off','통신단절',off+'대')}</div>`;
     const perfBody=`<div class="metric-percent"><strong>${freshPerf}<small> / ${total}대</small></strong><small>최근 5분 성능 수집 장비</small></div>
       <div class="metric-list">${metricInlineStat('CPU 평균 (최근)',cpu==null?'-':cpu.toFixed(1)+' %')}
       ${metricInlineStat('메모리 평균 (최근)',mmry==null?'-':mmry.toFixed(1)+' %')}
@@ -339,14 +346,14 @@
    */
   function transmissionKpi() {
     const summary=currentData.summary||{}, devices=currentData.equipments||[];
-    const total=n(summary.totalNocs), bad=n(summary.criticalNocs), caution=n(summary.cautionNocs), normal=n(summary.normalNocs), offline=n(summary.offlineNocs), unknown=n(summary.unknownNocs);
+    const total=n(summary.totalNocs), bad=n(summary.criticalNocs), caution=n(summary.cautionNocs), normal=n(summary.normalNocs), offline=disconnectedCount(summary);
     const cpu=summary.cpuUsgrt==null?null:Number(summary.cpuUsgrt), memory=summary.mmryUsgrt==null?null:Number(summary.mmryUsgrt);
     const countBadge=(cls,label,value)=>`<span class="tnms-tx-count-pill ${cls}">${label} ${value}대</span>`;
     return `<div class="tnms-tx-kpi-grid">
       <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol">▤</span><div><h3>전체 장비</h3><div class="tnms-tx-kpi-number">${total}<small>대</small></div><p>현재 선택된 역사 기준</p></div></div>
       <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol alert">!</span><div><h3>장비 상태</h3><div class="tnms-tx-kpi-number alert">${bad+caution}<small>장애·주의 장비</small></div><p class="tnms-tx-pills">
         ${countBadge('bad','장애',bad)}${countBadge('warn','주의',caution)}${countBadge('normal','정상',normal)}
-        ${countBadge('off','통신단절',offline)}${unknown?countBadge('off','미확인',unknown):''}</p></div></div>
+        ${countBadge('off','통신단절',offline)}</p></div></div>
       <div class="tnms-tx-kpi"><span class="tnms-tx-kpi-symbol perf">⌁</span><div><h3>성능 현황</h3><div class="tnms-tx-performance"><span>CPU 평균 <strong>${Number.isFinite(cpu)?cpu.toFixed(1)+'%':'-'}</strong></span><span>Memory 평균 <strong>${Number.isFinite(memory)?memory.toFixed(1)+'%':'-'}</strong></span></div><p>최근 수집된 성능 데이터 기준</p></div></div>
     </div>`;
   }
@@ -386,15 +393,14 @@
     const type=stationRouteStatus(station).type;
     const total=n(station.totalNocs),normal=n(station.normalNocs);
     const caution=n(station.cautionNocs),critical=n(station.criticalNocs);
-    const offline=n(station.offlineNocs),unknown=n(station.unknownNocs);
-    let primary='상태 미확인';
+    const offline=disconnectedCount(station);
+    let primary=total===0?'등록 장비 없음':'통신단절';
     if(critical>0)primary=`장애 ${critical} · 주의 ${caution}`;
     else if(caution>0)primary=`주의 ${caution}`;
     else if(offline>0)primary=`통신단절 ${offline}`;
-    else if(unknown>0 || total===0)primary='상태 미확인';
     else if(normal>0)primary=`정상 ${normal}`;
     const detail=total>0
-      ? `등록 ${total}대 · 정상 ${normal} · 단절 ${offline} · 미확인 ${unknown}`
+      ? `등록 ${total}대 · 정상 ${normal} · 통신단절 ${offline}`
       : '등록된 장비 없음';
     const title=transmissionRingName(station);
     return `<button type="button" class="tnms-tx-ring-station ${type}" ${statusColorAttr(type)}
@@ -490,14 +496,14 @@
     const lse=(currentData.lseCandidates||[]).filter(x=>!currentStation||x.stnCd===currentStation);
     const platform=list.filter(x=>pidsAreaOf(x)==='PLATFORM'), lobby=list.filter(x=>pidsAreaOf(x)==='LOBBY');
     const unknown=list.filter(x=>pidsAreaOf(x)==='ETC').length;
-    const zone=(name,items,area)=>`<button type="button" class="fig-pids-zone js-pids-zone ${pidsArea===area?'selected':''}" onclick="setPidsArea('${area}')"><div class="fig-pids-zone-head"><strong>${name} [${safe(currentStation?stationName():'전체')}]</strong><b>장비 ${items.length}대</b></div><small>WEB 등록 분류 기준 · LSE 연결 등록 ${items.filter(e=>e.pidsLseIds&&e.pidsLseIds.length).length}대</small><div class="fig-pids-counts">${[['CRITICAL','장애','bad'],['CAUTION','주의','warn'],['NORMAL','정상','normal'],['UNKNOWN','통신단절·미확인','off']].map(([code,label,cls])=>`<span class="${cls}"><i></i>${label} ${items.filter(e=>code==='UNKNOWN'?['UNKNOWN','OFFLINE'].includes(normalizeStatusCode(e.sttsCd)):normalizeStatusCode(e.sttsCd)===code).length}</span>`).join('')}</div></button>`;
+    const zone=(name,items,area)=>`<button type="button" class="fig-pids-zone js-pids-zone ${pidsArea===area?'selected':''}" onclick="setPidsArea('${area}')"><div class="fig-pids-zone-head"><strong>${name} [${safe(currentStation?stationName():'전체')}]</strong><b>장비 ${items.length}대</b></div><small>WEB 등록 분류 기준 · LSE 연결 등록 ${items.filter(e=>e.pidsLseIds&&e.pidsLseIds.length).length}대</small><div class="fig-pids-counts">${[['CRITICAL','장애','bad'],['CAUTION','주의','warn'],['NORMAL','정상','normal'],['OFFLINE','통신단절','off']].map(([code,label,cls])=>`<span class="${cls}"><i></i>${label} ${calcStateCount(items,code)}</span>`).join('')}</div></button>`;
     const hseNodes=hse.length?hse.map(e=>`<div class="fig-pids-server js-pids-hse"><strong>${safe(e.eqpmntNm)}</strong><small>${safe(e.stnNm)} · ${safe(deviceStatusText(e))}</small></div>`).join(''):'<div class="fig-pids-server js-pids-hse"><strong>HSE</strong><small>등록된 서버 없음</small></div>';
     const alarms=recentAlarmError?'<div class="planner-empty compact">장애 조회 실패</div>':recentAlarmRows.length?recentAlarmRows.map(r=>`<div class="fig-pids-alarm-row"><i class="fig-alarm-dot ${alarmGradeClass(r)}"></i><div><strong>${safe(compactDate(r.dsbltyOcrnDt))} · ${safe(r.eqpmntNm||r.souEqpmntId)}</strong><small>${safe(r.dsbltyOcrnCn)}</small></div></div>`).join(''):'<div class="planner-empty compact">현재 발생 중인 장애가 없습니다.</div>';
-    return `<section class="planner-card fig-pids-card"><div class="planner-card-head"><h3>${safe(currentStation?stationName():'전체')} 논리적 구성도</h3><small>논리 구성 기준 · 실제 연결 LSE는 등록정보로 표시</small></div><div class="fig-pids-layout"><div class="fig-pids-graph js-topology" data-topology="pids"><svg class="facility-connector-layer" aria-hidden="true"></svg><div class="fig-pids-tnms js-pids-tnms">TNMS</div><div class="fig-pids-hse-row">${hseNodes}</div><div class="fig-pids-lse js-pids-lse"><strong>${currentStation?'역사':'전체'} LSE</strong><small>등록 서버 ${lse.length}대${lse.length===1?' · '+safe(deviceStatusText(lse[0])):''}</small></div><div class="fig-pids-zone-row">${zone('승강장 표시장치',platform,'PLATFORM')}${zone('대합실 표시장치',lobby,'LOBBY')}</div></div><aside class="fig-pids-alarm"><div class="planner-card-head"><h3>실시간 장애 메시지</h3></div><div class="fig-pids-alarm-body">${alarms}</div><div class="manual-alarm-footer"><button class="btn sm" onclick="openFacilityAlarmHistory()">전체 이력 보기</button></div></aside></div>${unknown?`<div class="fig-pids-unclassified">미분류 장비 ${unknown}대 · 상세목록에서 분류를 등록할 수 있습니다. <button class="btn sm" onclick="setPidsArea('ETC')">미분류 조회</button></div>`:''}</section>`;
+    return `<section class="planner-card fig-pids-card"><div class="planner-card-head"><h3>${safe(currentStation?stationName():'전체')} 논리적 구성도</h3><small>논리 구성 기준 · 실제 연결 LSE는 등록정보로 표시</small></div><div class="fig-pids-layout"><div class="fig-pids-graph js-topology" data-topology="pids"><svg class="facility-connector-layer" aria-hidden="true"></svg><div class="fig-pids-tnms js-pids-tnms">CATS</div><div class="fig-pids-hse-row">${hseNodes}</div><div class="fig-pids-lse js-pids-lse"><strong>${currentStation?'역사':'전체'} LSE</strong><small>등록 서버 ${lse.length}대${lse.length===1?' · '+safe(deviceStatusText(lse[0])):''}</small></div><div class="fig-pids-zone-row">${zone('승강장 표시장치',platform,'PLATFORM')}${zone('대합실 표시장치',lobby,'LOBBY')}</div></div><aside class="fig-pids-alarm"><div class="planner-card-head"><h3>실시간 장애 메시지</h3></div><div class="fig-pids-alarm-body">${alarms}</div><div class="manual-alarm-footer"><button class="btn sm" onclick="openFacilityAlarmHistory()">전체 이력 보기</button></div></aside></div>${unknown?`<div class="fig-pids-unclassified">미분류 장비 ${unknown}대 · 상세목록에서 분류를 등록할 수 있습니다. <button class="btn sm" onclick="setPidsArea('ETC')">미분류 조회</button></div>`:''}</section>`;
   }
   function equipmentKey(e){return String(e.emsId)+':'+String(e.gatewayDeviceId||e.souEqpmntId||e.deviceId||'');}
   function activeFault(e){return activeFaultByDevice.get(equipmentKey(e));}
-  function faultText(e){const r=activeFault(e);return r?r.dsbltyOcrnCn:e.sttsExpln;}
+  function faultText(e){const r=activeFault(e);return r?r.dsbltyOcrnCn:statusExplanation(e);}
   function faultDate(e){const r=activeFault(e);return r?compactDate(r.dsbltyOcrnDt):'-';}
   function faultProcess(e){const r=activeFault(e);return r?alarmProcess(r):'-';}
   function pbxKindLabel(e){return ({EXCHANGE:'교환설비',CONTROL:'관제전화설비'})[e.pbxKind]||'미분류';}
@@ -507,8 +513,8 @@
   function alarmGradeClass(r){const g=String(r.dsbltyGrdCd||'');return ['EMERGENCY','HIGH'].includes(g)?'bad':['LOW','WARNING'].includes(g)?'warn':'off';}
   function actualType(e){return String(e.eqpmntSeCd||e.eqpmntClsfNm||'');}
   function actualStateCards(list){
-    const labels=[['CRITICAL','장애','bad'],['CAUTION','주의','warn'],['NORMAL','정상','normal'],['UNKNOWN','통신단절·미확인','off']];
-    return '<div class="manual-state-tiles">'+labels.map(([code,label,cls])=>`<div class="manual-state-tile ${cls}"><span>${label}</span><b>${list.filter(e=>code==='UNKNOWN'?['UNKNOWN','OFFLINE'].includes(normalizeStatusCode(e.sttsCd)):normalizeStatusCode(e.sttsCd)===code).length}</b></div>`).join('')+'</div>';
+    const labels=[['CRITICAL','장애','bad'],['CAUTION','주의','warn'],['NORMAL','정상','normal'],['OFFLINE','통신단절','off']];
+    return '<div class="manual-state-tiles">'+labels.map(([code,label,cls])=>`<div class="manual-state-tile ${cls}"><span>${label}</span><b>${calcStateCount(list,code)}</b></div>`).join('')+'</div>';
   }
   function perfMeter(label,v){const value=v==null||v===''?null:Number(v);const valid=value!==null&&Number.isFinite(value);return `<div class="manual-perf-meter"><span>${label}</span><b>${valid?safe(value.toFixed(1))+'%':'미수신'}</b><div class="manual-meter-track">${valid?`<i style="width:${Math.max(0,Math.min(100,value))}%"></i>`:''}</div></div>`;}
   function manualAlarmPanel(){
@@ -525,12 +531,12 @@
     const list=currentData.equipments||[],s=currentData.summary||{};
     const group=(kind,label)=>{const rows=list.filter(e=>e.pbxKind===kind);return `<div class="fig-pbx-ems"><b>${safe(label)}</b><span>EMS ID <strong>${safe([...new Set(rows.map(e=>e.emsId).filter(x=>x!=null))].join(', '))}</strong></span><span>장비 <strong>${rows.length}대</strong></span><span>장애 <strong>${calcStateCount(rows,'CRITICAL')}대</strong></span></div>`;};
     const cell=(label,value)=>`<div class="fig-pbx-perf-cell"><span>${label}</span><b>${safe(value)}</b></div>`;
-    return `<div class="manual-facility-overview fig-pbx-overview"><section class="planner-card manual-operations"><div class="planner-card-head"><h3>전화교환설비 운영 현황</h3></div><div class="manual-state-tiles">${stateTile('전체 장비',list.length,'total')}${stateTile('정상',calcStateCount(list,'NORMAL'),'normal')}${stateTile('주의',calcStateCount(list,'CAUTION'),'warn')}${stateTile('장애',calcStateCount(list,'CRITICAL'),'bad')}</div><div class="fig-pbx-ems-strip">${group('EXCHANGE','교환설비 EMS')}${group('CONTROL','관제전화설비 EMS')}</div><small class="fig-overview-note">통신단절·미확인 ${calcStateCount(list,'OFFLINE')+calcStateCount(list,'UNKNOWN')}대 · 설비구분 미등록 ${list.filter(e=>!e.pbxKind).length}대 · EMS 자체 연결 상태 미수집</small></section><section class="planner-card manual-operations"><div class="planner-card-head"><h3>성능 현황</h3></div><div class="fig-pbx-perf-grid">${cell('CPU 평균',detailReading(s.cpuUsgrt))}${cell('Memory 평균',detailReading(s.mmryUsgrt))}${cell('CPU 수집 장비',list.filter(e=>actualFresh(e,'cpuUsgrt')).length+'대')}${cell('Memory 수집 장비',list.filter(e=>actualFresh(e,'mmryUsgrt')).length+'대')}</div><small class="fig-overview-note">최근 실제 수집값 기준</small></section></div>`;
+    return `<div class="manual-facility-overview fig-pbx-overview"><section class="planner-card manual-operations"><div class="planner-card-head"><h3>전화교환설비 운영 현황</h3></div><div class="manual-state-tiles">${stateTile('전체 장비',list.length,'total')}${stateTile('정상',calcStateCount(list,'NORMAL'),'normal')}${stateTile('주의',calcStateCount(list,'CAUTION'),'warn')}${stateTile('장애',calcStateCount(list,'CRITICAL'),'bad')}</div><div class="fig-pbx-ems-strip">${group('EXCHANGE','교환설비 EMS')}${group('CONTROL','관제전화설비 EMS')}</div><small class="fig-overview-note">통신단절 ${calcStateCount(list,'OFFLINE')}대 · 설비구분 미등록 ${list.filter(e=>!e.pbxKind).length}대 · EMS 자체 연결 상태 미수집</small></section><section class="planner-card manual-operations"><div class="planner-card-head"><h3>성능 현황</h3></div><div class="fig-pbx-perf-grid">${cell('CPU 평균',detailReading(s.cpuUsgrt))}${cell('Memory 평균',detailReading(s.mmryUsgrt))}${cell('CPU 수집 장비',list.filter(e=>actualFresh(e,'cpuUsgrt')).length+'대')}${cell('Memory 수집 장비',list.filter(e=>actualFresh(e,'mmryUsgrt')).length+'대')}</div><small class="fig-overview-note">최근 실제 수집값 기준</small></section></div>`;
   }
   function cctvOverview(){
     const list=currentData.equipments||[];
     const types=[...new Set(list.map(actualType))].sort((a,b)=>a.localeCompare(b,'ko'));
-    const tile=(type,label,items)=>`<button type="button" class="manual-device-tile ${facilityType===type?'selected':''}" data-device-type="${safe(type,'')}" onclick="setFacilityType(this.dataset.deviceType)"><span>${safe(label)}</span><b>${items.length}<small>대</small></b><small><i>정상 ${calcStateCount(items,'NORMAL')}</i><em>장애 ${calcStateCount(items,'CRITICAL')} · 주의 ${calcStateCount(items,'CAUTION')}</em></small><small>통신단절·미확인 ${calcStateCount(items,'OFFLINE')+calcStateCount(items,'UNKNOWN')}</small></button>`;
+    const tile=(type,label,items)=>`<button type="button" class="manual-device-tile ${facilityType===type?'selected':''}" data-device-type="${safe(type,'')}" onclick="setFacilityType(this.dataset.deviceType)"><span>${safe(label)}</span><b>${items.length}<small>대</small></b><small><i>정상 ${calcStateCount(items,'NORMAL')}</i><em>장애 ${calcStateCount(items,'CRITICAL')} · 주의 ${calcStateCount(items,'CAUTION')}</em></small><small>통신단절 ${calcStateCount(items,'OFFLINE')}</small></button>`;
     return `<div class="manual-facility-overview ${alarmExpanded?'':'alarm-collapsed'}"><section class="planner-card manual-operations fig-cctv-operations"><div class="planner-card-head"><div><h3>영상감시설비 운영 현황</h3><p>장비 종류를 선택하면 아래 목록에서 해당 장비를 확인할 수 있습니다.</p></div></div><div class="manual-device-tiles">${tile('','전체 장비',list)}${types.map(t=>tile(t||'__UNCLASSIFIED__',t||'미분류',list.filter(e=>actualType(e)===t))).join('')}</div></section>${manualAlarmPanel()}</div>`;
   }
   global.setFacilityType=function(type){facilityType=type||'';currentPage=1;render();};
@@ -586,7 +592,7 @@
     }
     if (PAGE_KEY==='equipment') {
       const fault=activeFault(e);
-      return `<tr><td class="center"><input type="checkbox" class="facility-row-check" value="${e.eqpmntSn}"></td><td>${idx}</td><td>${status}</td><td>${safe(e.stnNm)}</td><td class="equipment-name"><button type="button" onclick="openEquipmentDetail('${safe(e.eqpmntSn)}')">${safe(e.eqpmntNm)}</button></td><td>${safe([pidsAreaOf(e)==='PLATFORM'?'승강장':pidsAreaOf(e)==='LOBBY'?'대합실':'',e.instlPlcNm].filter(Boolean).join(' / '))}</td><td title="${safe(e.lseEqpmntNms,'')}">${safe(e.lseEqpmntNms,'미등록')}</td><td>${safe(e.eqpmntIpAddr)}</td><td class="alarm-text ${normalizeStatusCode(e.sttsCd)!=='NORMAL'?'active':''}">${safe(fault?fault.dsbltyOcrnCn:e.sttsExpln)}</td><td>${safe(e.prcsSttsNm||(fault?alarmProcess(fault):null))}</td><td>${safe(compactDate(e.lastRspnsDt||e.clctDt))}</td><td>${commonManage}</td></tr>`;
+      return `<tr><td class="center"><input type="checkbox" class="facility-row-check" value="${e.eqpmntSn}"></td><td>${idx}</td><td>${status}</td><td>${safe(e.stnNm)}</td><td class="equipment-name"><button type="button" onclick="openEquipmentDetail('${safe(e.eqpmntSn)}')">${safe(e.eqpmntNm)}</button></td><td>${safe([pidsAreaOf(e)==='PLATFORM'?'승강장':pidsAreaOf(e)==='LOBBY'?'대합실':'',e.instlPlcNm].filter(Boolean).join(' / '))}</td><td title="${safe(e.lseEqpmntNms,'')}">${safe(e.lseEqpmntNms,'미등록')}</td><td>${safe(e.eqpmntIpAddr)}</td><td class="alarm-text ${normalizeStatusCode(e.sttsCd)!=='NORMAL'?'active':''}">${safe(fault?fault.dsbltyOcrnCn:statusExplanation(e))}</td><td>${safe(e.prcsSttsNm||(fault?alarmProcess(fault):null))}</td><td>${safe(compactDate(e.lastRspnsDt||e.clctDt))}</td><td>${commonManage}</td></tr>`;
     }
     if(['scada','switch','cctv'].includes(PAGE_KEY)){
       const r=activeFault(e),name=`<button type="button" class="fig-device-link" title="${safe(e.eqpmntNm,'')}" onclick="openEquipmentDetail(${Number(e.eqpmntSn)})">${safe(e.eqpmntNm)}</button>`,proc=`<span class="fig-process ${r&&r.prcsSttsCd==='COMPLETED'?'done':r&&r.prcsSttsCd==='TEMP_ACTN'?'warn':''}">${safe(faultProcess(e))}</span>`, alarm=`<span class="alarm-text ${r?'active':''}">${safe(faultText(e))}</span>`,c=(v)=>`<td title="${safe(v,'')}">${safe(v)}</td>`,raw=v=>`<td>${v}</td>`;
@@ -596,7 +602,7 @@
       else cells=[c(e.stnNm),c(actualType(e)),c(e.gatewayDeviceId||e.eqpmntMngNo),raw(name),c(e.eqpmntIpAddr),raw(alarm),c(r?r.dsbltyGrdNm:'-'),c(faultDate(e)),c(actualFresh(e,'cpuUsgrt')?detailReading(e.cpuUsgrt):'-'),c(actualFresh(e,'mmryUsgrt')?detailReading(e.mmryUsgrt):'-'),c(compactDate(e.lastRspnsDt||e.clctDt)),c(e.eqpmntExpln),raw(proc)];
       return `<tr><td class="center"><input type="checkbox" class="facility-row-check" value="${Number(e.eqpmntSn)}"></td><td>${idx}</td><td>${status}</td>${cells.join('')}<td>${commonManage}</td></tr>`;
     }
-    return `<tr><td class="center"><input type="checkbox" class="facility-row-check" value="${e.eqpmntSn}" ></td><td>${idx}</td><td>${status}</td><td title="${safe(place)}">${safe(place)}</td><td>${safe(e.eqpmntClsfNm||e.eqpmntSeCd)}</td><td>${safe(e.eqpmntMngNo)}</td><td class="equipment-name"><button type="button" onclick="openEquipmentDetail('${safe(e.eqpmntSn)}')">${safe(e.eqpmntNm)}</button></td><td>${safe(e.eqpmntIpAddr)}</td><td class="alarm-text ${normalizeStatusCode(e.sttsCd)!=='NORMAL'?'active':''}">${safe(e.sttsExpln||'-')}</td><td>${e.cpuUsgrt==null?'-':safe(Number(e.cpuUsgrt).toFixed(1))}</td><td>${e.mmryUsgrt==null?'-':safe(Number(e.mmryUsgrt).toFixed(1))}</td><td>${safe(compactDate(e.lastRspnsDt||e.clctDt))}</td><td title="${safe(e.eqpmntExpln||'등록 메모 확인 영역','')}">${safe(e.eqpmntExpln||'등록 메모 확인 영역')}</td><td>${commonManage}</td></tr>`;
+    return `<tr><td class="center"><input type="checkbox" class="facility-row-check" value="${e.eqpmntSn}" ></td><td>${idx}</td><td>${status}</td><td title="${safe(place)}">${safe(place)}</td><td>${safe(e.eqpmntClsfNm||e.eqpmntSeCd)}</td><td>${safe(e.eqpmntMngNo)}</td><td class="equipment-name"><button type="button" onclick="openEquipmentDetail('${safe(e.eqpmntSn)}')">${safe(e.eqpmntNm)}</button></td><td>${safe(e.eqpmntIpAddr)}</td><td class="alarm-text ${normalizeStatusCode(e.sttsCd)!=='NORMAL'?'active':''}">${safe(statusExplanation(e)||'-')}</td><td>${e.cpuUsgrt==null?'-':safe(Number(e.cpuUsgrt).toFixed(1))}</td><td>${e.mmryUsgrt==null?'-':safe(Number(e.mmryUsgrt).toFixed(1))}</td><td>${safe(compactDate(e.lastRspnsDt||e.clctDt))}</td><td title="${safe(e.eqpmntExpln||'등록 메모 확인 영역','')}">${safe(e.eqpmntExpln||'등록 메모 확인 영역')}</td><td>${commonManage}</td></tr>`;
   }
   
   function pagination(total) {
@@ -620,7 +626,7 @@
     const processFilter=PAGE_KEY==='scada'?`<select id="facilityProcessFilter" class="input compact" onchange="applyFacilityFilters()" aria-label="처리상태"><option value="">전체 처리상태</option>${[['UNCONFIRMED','미확인'],['TEMP_ACTN','임시조치'],['CONFIRMED','이관'],['COMPLETED','완료'],['NONE','현재 장애 없음']].map(([v,t])=>`<option value="${v}" ${facilityProcess===v?'selected':''}>${t}</option>`).join('')}</select>`:'';
     return `<section class="planner-card facility-list-card">
       <div class="planner-card-head list-title-row"><div><h3>상세목록</h3></div></div>
-      <div class="facility-list-toolbar">${pidsTabs}<div class="list-filter-inline">${stationFilter}${typeFilter}<select id="facilityStatusFilter" class="input compact" onchange="applyFacilityFilters()"><option value="">상태 전체</option><option value="NORMAL" ${facilityStatus==='NORMAL'?'selected':''}>정상</option><option value="CAUTION" ${facilityStatus==='CAUTION'?'selected':''}>주의</option><option value="CRITICAL" ${facilityStatus==='CRITICAL'?'selected':''}>장애</option><option value="OFFLINE" ${facilityStatus==='OFFLINE'?'selected':''}>PING 실패</option><option value="UNKNOWN" ${facilityStatus==='UNKNOWN'?'selected':''}>미확인·수집지연</option></select>${processFilter}<input id="facilityKeyword" class="input search-input" placeholder="역사 / 위치 / 장비명 / IP 검색" value="${safe(facilityKeyword,'')}"><button class="btn primary search-btn" onclick="searchFacilityList()">검색</button>${PAGE_KEY==='systems'?'<button class="btn excel" onclick="exportTransmissionList()">Excel</button>':'<button class="btn excel" onclick="exportFacilityList()">Excel</button>'}</div></div>
+      <div class="facility-list-toolbar">${pidsTabs}<div class="list-filter-inline">${stationFilter}${typeFilter}<select id="facilityStatusFilter" class="input compact" onchange="applyFacilityFilters()"><option value="">상태 전체</option><option value="NORMAL" ${facilityStatus==='NORMAL'?'selected':''}>정상</option><option value="CAUTION" ${facilityStatus==='CAUTION'?'selected':''}>주의</option><option value="CRITICAL" ${facilityStatus==='CRITICAL'?'selected':''}>장애</option><option value="OFFLINE" ${facilityStatus==='OFFLINE'?'selected':''}>통신단절</option></select>${processFilter}<input id="facilityKeyword" class="input search-input" placeholder="역사 / 위치 / 장비명 / IP 검색" value="${safe(facilityKeyword,'')}"><button class="btn primary search-btn" onclick="searchFacilityList()">검색</button>${PAGE_KEY==='systems'?'<button class="btn excel" onclick="exportTransmissionList()">Excel</button>':'<button class="btn excel" onclick="exportFacilityList()">Excel</button>'}</div></div>
       <div class="planner-table-meta"><span>총 <b>${list.length}</b>건</span><span class="table-sort-hint">최신순⌄</span></div>
       <div class="table-scroll"><table class="planner-table facility-table ${PAGE_KEY==='cctv'?'cctv-data-table':''}"><thead><tr>${tableColumns().map((c,i)=>`<th class="${i===0?'center':''}">${i===0?'<input type="checkbox" aria-label="현재 페이지 전체 선택" onchange="toggleFacilityChecks(this.checked)">':safe(c)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((item,idx)=>equipmentRow(item,start+idx+1)).join(''):`<tr><td colspan="${tableColumns().length}" class="empty-row">조회된 장비가 없습니다.</td></tr>`}</tbody></table></div>
       <div class="facility-bottom-bar"><div class="facility-list-actions">${addBtn}${delBtn}</div>${pagination(list.length)}</div>
@@ -743,7 +749,7 @@
     }
     global.showModal(`${facilityDetailHeader('전송설비 장비 상세',e)}
       ${detailGrid('기본정보',[['설비',config.name],['역사 / 위치',[e.stnNm,e.instlPlcNm].filter(Boolean).join(' / ')],['장비구분',e.eqpmntSeCd],['모델명',e.eqpmntMdlNm],['등록방법',monitorMethodLabels[e.deviceCheck]],['관리 IP',e.eqpmntIpAddr],['장비명',e.eqpmntNm,true],['장비 ID',e.gatewayDeviceId||e.eqpmntMngNo,true]])}
-      ${protocol}${detailGrid('운영 현황',[['현재 알람',e.sttsExpln],['최근 수신일시',compactDate(e.lastRspnsDt||e.clctDt)],['CPU 사용률',detailReading(e.cpuUsgrt)],['Memory 사용률',detailReading(e.mmryUsgrt)],['DISK 사용률',detailReading(e.diskUsgrt)]])}${detailMemo(e)}${detailActions(sn)}`);
+      ${protocol}${detailGrid('운영 현황',[['현재 알람',statusExplanation(e)],['최근 수신일시',compactDate(e.lastRspnsDt||e.clctDt)],['CPU 사용률',detailReading(e.cpuUsgrt)],['Memory 사용률',detailReading(e.mmryUsgrt)],['DISK 사용률',detailReading(e.diskUsgrt)]])}${detailMemo(e)}${detailActions(sn)}`);
     document.querySelector('.modal-panel').classList.add('system-equipment-modal','facility-tx-detail','facility-read-modal');
   }
   function pidsDisplayDetail(e,sn){
@@ -752,7 +758,7 @@
     const latest=faults.sort((a,b)=>time(b)-time(a))[0];
     const cells=[['역사',e.stnNm],['위치구분',({PLATFORM:'승강장',LOBBY:'대합실'})[e.pidsArea]||'미분류'],['장비구분',e.eqpmntSeCd],['IP',e.eqpmntIpAddr],['연결 LSE',e.lseEqpmntNms||'미등록'],['최근응답',compactDate(e.lastRspnsDt||e.clctDt)],['알림 발생일시',latest?compactDate(latest.dsbltyOcrnDt):'-'],['처리상태',latest?alarmProcess(latest):'-'],['장비 ID',e.gatewayDeviceId||e.eqpmntMngNo],['장비번호',e.pidsDeviceNo]];
     const links=[['CCTV',e.pidsCctvLink],['시계',e.pidsClockLink],['화재경보기',e.pidsFireLink],['열차 진출입 정보',e.pidsTrainLink]];
-    global.showModal(`${detailHeader('장비 상세','장비의 상세 정보와 현재 상태를 확인합니다.')}<div class="pids-detail-banner"><div><small>장비명</small><strong>${safe(e.eqpmntNm)}</strong></div><div><small>현재 알림</small><strong>${safe(latest?latest.dsbltyOcrnCn:e.sttsExpln)}</strong></div><span class="planner-status ${statusType(e.sttsCd)}"><i></i>${safe(statusLabel(e))}</span></div><dl class="pids-detail-table">${cells.map(([k,v])=>`<div><dt>${safe(k)}</dt><dd>${safe(v)}</dd></div>`).join('')}</dl><h3 class="system-form-section">하부 연동정보</h3><div class="pids-detail-links">${links.map(([k,v])=>`<div><b>${safe(k)}</b><span>${safe(v,'미등록')}</span></div>`).join('')}</div><p class="system-form-note">등록된 연결 대상만 표시합니다. 하부 장비의 실시간 상태는 수집하지 않습니다.</p>${detailMemo(e)}${detailActions(sn)}`);
+    global.showModal(`${detailHeader('장비 상세','장비의 상세 정보와 현재 상태를 확인합니다.')}<div class="pids-detail-banner"><div><small>장비명</small><strong>${safe(e.eqpmntNm)}</strong></div><div><small>현재 알림</small><strong>${safe(latest?latest.dsbltyOcrnCn:statusExplanation(e))}</strong></div><span class="planner-status ${statusType(e.sttsCd)}"><i></i>${safe(statusLabel(e))}</span></div><dl class="pids-detail-table">${cells.map(([k,v])=>`<div><dt>${safe(k)}</dt><dd>${safe(v)}</dd></div>`).join('')}</dl><h3 class="system-form-section">하부 연동정보</h3><div class="pids-detail-links">${links.map(([k,v])=>`<div><b>${safe(k)}</b><span>${safe(v,'미등록')}</span></div>`).join('')}</div><p class="system-form-note">등록된 연결 대상만 표시합니다. 하부 장비의 실시간 상태는 수집하지 않습니다.</p>${detailMemo(e)}${detailActions(sn)}`);
     document.querySelector('.modal-panel').classList.add('system-equipment-modal','facility-pids-detail');
   }
 
@@ -760,7 +766,7 @@
     const r=activeFault(e),scada=PAGE_KEY==='scada',pbx=PAGE_KEY==='switch';
     const place=[e.stnNm,e.instlPlcNm].filter(Boolean).join(' / '),id=e.gatewayDeviceId||e.eqpmntMngNo;
     const cpu=facilityPerf(e,'cpuUsgrt'),memory=facilityPerf(e,'mmryUsgrt');
-    const alarmText=r?r.dsbltyOcrnCn:(e.sttsExpln||'현재 수집된 장애 없음');
+    const alarmText=r?r.dsbltyOcrnCn:(statusExplanation(e)||'현재 수집된 장애 없음');
     const fields=scada?[
       ['위치유형',({STATION:'역사',TRACK:'선로구간'})[e.locationKind]||'미분류'],['역사 / 구간',e.locationKind==='TRACK'?e.trackSection:e.stnNm],
       ['출입구역',e.accessZone],['장비 ID',id],['장비명',e.eqpmntNm],['장비구분',actualType(e)],['장비 IP',e.eqpmntIpAddr]
@@ -808,7 +814,7 @@
       if(PAGE_KEY==='switch') items.push(detailPair('설비 구분 (WEB)',safe(({EXCHANGE:'교환설비',CONTROL:'관제전화설비'})[e.pbxKind],'미분류')));
       if(PAGE_KEY==='scada'){items.push(detailPair('위치 유형',safe(({STATION:'역사',TRACK:'선로구간'})[e.locationKind],'미분류')));items.push(detailPair('선로구간',safe(e.trackSection)));items.push(detailPair('출입구역',safe(e.accessZone)));}
       if(PAGE_KEY==='equipment') [['CCTV','pidsCctvLink'],['시계','pidsClockLink'],['화재경보기','pidsFireLink'],['열차 진출입','pidsTrainLink']].forEach(([label,key])=>items.push(detailPair(label+' (등록 구성)',safe(e[key],'미등록'))));
-      items.push(detailPair('현재 장애', `<span class="detail-alarm ${normalizeStatusCode(e.sttsCd)!=='NORMAL'?'active':''}">${safe(e.sttsExpln||'-')}</span>`));
+      items.push(detailPair('현재 장애', `<span class="detail-alarm ${normalizeStatusCode(e.sttsCd)!=='NORMAL'?'active':''}">${safe(statusExplanation(e)||'-')}</span>`));
       const statusFields=items.filter(x=>/최근 수신일시|CPU \/ Memory|DISK|현재 장애/.test(x));
       const basicFields=items.filter(x=>!statusFields.includes(x));
       global.showModal(`<div class="system-form-head"><div><h2>장비 상세 <span class="planner-status ${statusType(e.sttsCd)}"><i></i>${safe(statusLabel(e))}</span></h2><p>${safe(config.name)}</p></div><button class="modal-close" onclick="closeModal()" aria-label="닫기">×</button></div><h3 class="system-form-section">기본정보</h3><div class="system-detail-grid">${basicFields.join('')}</div><h3 class="system-form-section">운영 및 수집 현황</h3><div class="system-detail-grid">${statusFields.join('')}</div><div class="equipment-memo-block"><label>관리 메모</label><div>${safe(e.eqpmntExpln||'등록된 관리 메모가 없습니다.')}</div></div><div class="system-form-actions">${global.hasPermission(PAGE_KEY,'delAuthrtYn')?`<button class="btn system-delete" onclick="deleteSingleEquipment(${Number(eqpmntSn)})">삭제</button>`:''}<div><button class="btn" onclick="closeModal()">닫기</button>${global.hasPermission(PAGE_KEY,'mdfcnAuthrtYn')?`<button class="btn primary" onclick="closeModal();openEquipmentModal(${Number(eqpmntSn)})">수정</button>`:''}</div></div>`);

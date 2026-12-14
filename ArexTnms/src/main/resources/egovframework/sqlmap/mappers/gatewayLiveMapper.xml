@@ -151,6 +151,7 @@
        <if test="deviceId != null and deviceId != ''">AND D.device_id=#{deviceId}</if>
        <if test="eqpmntSn != null and eqpmntSn != ''">AND SHA2(CONCAT(D.ems_id,':',D.device_id),256)=#{eqpmntSn}</if>
        <if test="emsId != null">AND D.ems_id=#{emsId}</if>
+       <if test="keyword != null and keyword != ''">AND (D.device_nm LIKE CONCAT('%',#{keyword},'%') OR D.device_id LIKE CONCAT('%',#{keyword},'%') OR D.device_ip LIKE CONCAT('%',#{keyword},'%'))</if>
   </select>
   <select id="selectPerformanceTop5" parameterType="map" resultType="map">
     SELECT D.ems_id AS emsId,D.device_id AS gatewayDeviceId,

@@ -5,6 +5,7 @@
 String headerPageTitle = (String) request.getAttribute("pageTitle");
 if (headerPageTitle == null) headerPageTitle = "AREX TNMS";
 String headerPageKey = (String) request.getAttribute("pageKey");
+boolean headerLargeClock = "dashboard".equals(headerPageKey) || "faults".equals(headerPageKey);
 UserVO headerLoginUser = (UserVO) session.getAttribute("loginUser");
 String headerUserName = headerLoginUser == null ? "사용자"
         : (headerLoginUser.getUserNm() == null ? headerLoginUser.getUserId() : headerLoginUser.getUserNm());
@@ -23,8 +24,8 @@ String headerUserName = headerLoginUser == null ? "사용자"
     </div>
     <% } %>
   </div>
-  <% if ("dashboard".equals(headerPageKey)) { %>
-  <span class="header-clock dashboard-header-clock" id="headerClock"></span>
+  <% if (headerLargeClock) { %>
+  <span class="header-clock <%= "faults".equals(headerPageKey) ? "realtime-header-clock" : "dashboard-header-clock" %>" id="headerClock"></span>
   <% } %>
   <div class="top-right">
     <button class="header-icon notification-trigger" id="notificationTrigger" type="button" title="알림" aria-label="알림" aria-expanded="false">
@@ -36,7 +37,7 @@ String headerUserName = headerLoginUser == null ? "사용자"
     </button>
     <div class="user"><b id="headerUserName"><%=HtmlUtils.htmlEscape(headerUserName)%></b></div>
     <span class="header-divider"></span>
-    <% if (!"dashboard".equals(headerPageKey)) { %>
+    <% if (!headerLargeClock) { %>
     <span class="header-clock" id="headerClock"></span>
     <% } %>
     <button class="header-action-icon fullscreen-icon" type="button" onclick="toggleFullscreen()" title="전체화면" aria-label="전체화면">

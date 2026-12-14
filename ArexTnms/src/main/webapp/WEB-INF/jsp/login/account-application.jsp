@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TNMS 2026 - 계정 신청</title>
-  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/planner-account-application.css?v=20261202.5">
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/planner-account-application.css?v=20261204.1">
 </head>
 <body>
   <header class="application-header">
@@ -18,7 +18,7 @@
   <main class="application-main">
     <section class="application-card" aria-labelledby="application-title">
       <div class="section-heading">
-        <h2 id="application-title">기본정보</h2>
+        <h2 id="application-title">계정신청 정보입력</h2>
         <p>계정 사용을 위해 아래 정보를 입력해 주세요.</p>
       </div>
 
@@ -116,14 +116,14 @@
 
         <p class="form-message" id="formMessage" role="alert" aria-live="polite"></p>
         <div class="form-actions">
-          <button class="submit-button" id="submitButton" type="submit">계정신청하기</button>
           <a class="back-button" href="<%=request.getContextPath()%>/login/login.do">뒤로가기</a>
+          <button class="submit-button" id="submitButton" type="submit">계정신청</button>
         </div>
       </form>
     </section>
   </main>
 
   <script>window.TNMS_CONTEXT_PATH = '<%=request.getContextPath()%>';</script>
-  <script src="<%=request.getContextPath()%>/js/tnms/pages/login/account-application.js?v=20261202.5"></script>
+  <script src="<%=request.getContextPath()%>/js/tnms/pages/login/account-application.js?v=20261204.1"></script>
 </body>
 </html>

@@ -1,3 +1,16 @@
+// Stage 6: confirmation dialogs do not dismiss on backdrop click.
+function stage6Confirm(title,message,description,danger){
+  return new Promise(resolve=>{
+    const overlay=document.createElement('div');overlay.className='stage6-confirm-overlay';
+    const previous=document.activeElement;
+    overlay.innerHTML=`<section class="stage6-confirm" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}"><h2>${escapeHtml(title)}</h2><p class="stage6-confirm-message">${escapeHtml(message)}</p><p class="stage6-confirm-description">${escapeHtml(description||'')}</p><div class="stage6-confirm-actions"><button type="button" class="btn" data-no>취소</button><button type="button" class="btn ${danger?'danger':'primary'}" data-yes>확인</button></div></section>`;
+    document.body.appendChild(overlay);
+    const finish=value=>{overlay.remove();if(previous&&previous.isConnected)previous.focus();resolve(value);};
+    overlay.querySelector('[data-no]').addEventListener('click',()=>finish(false));overlay.querySelector('[data-yes]').addEventListener('click',()=>finish(true));
+    overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();finish(false);}if(e.key==='Tab'){e.preventDefault();overlay.querySelector(document.activeElement.hasAttribute('data-no')?'[data-yes]':'[data-no]').focus();}});
+    overlay.querySelector('[data-no]').focus();
+  });
+}
 const APPLICATION_STATUS_LABELS={WAITING:'승인대기',APPROVED:'승인완료',REJECTED:'반려'};
 const APPLICATION_USER_TYPE_LABELS={INTERNAL:'내부',EXTERNAL:'외부'};
 window.APPLICATION_AUTH_LIST=window.APPLICATION_AUTH_LIST||[];
@@ -7,13 +20,12 @@ let APPLICATION_PAGE_SIZE=20;
 
 function applicationsScreen(){
   return `<section class="planner-card account-section application-section">
-    <div class="planner-card-head"><div><h3>계정 신청 목록</h3><p>신규 계정 신청을 확인하고 권한을 지정하여 승인 또는 반려합니다.</p></div><small id="applicationCount">조회 중</small></div>
-    <div class="planner-filter-row account-filter"><select id="applicationStatusFilter" class="input"><option value="">전체 상태</option><option value="WAITING" selected>승인 대기</option><option value="APPROVED">승인 완료</option><option value="REJECTED">반려</option></select><input id="applicationKeyword" class="input wide" placeholder="사용자명 / 아이디 / 소속"><button class="btn primary" type="button" onclick="loadApplications()">검색</button></div>
+    <div class="stage6-toolbar"><div class="stage6-heading"><h3>계정 신청 목록</h3><small id="applicationCount">조회 중</small></div><div class="planner-filter-row account-filter"><select id="applicationStatusFilter" class="input"><option value="">전체 신청 상태</option><option value="WAITING">승인 대기</option><option value="APPROVED">승인 완료</option><option value="REJECTED">반려</option></select><input id="applicationKeyword" class="input wide" placeholder="사용자명 / 아이디 / 소속"><button class="btn primary" type="button" onclick="loadApplications()">검색</button></div></div>
     <div class="table-scroll"><table class="planner-table account-table"><thead><tr><th>No.</th><th>상태</th><th>사용자 아이디</th><th>사용자명</th><th>소속</th><th>부서</th><th>전화번호</th><th>이메일</th><th>신청일자</th><th>권한</th><th>처리</th></tr></thead><tbody id="applicationRows"><tr><td colspan="11" class="empty-row">조회 중입니다.</td></tr></tbody></table></div><div id="applicationPager" class="planner-pager account-pager"></div>
   </section>`;
 }
 function applicationAffiliation(a){
-  if(a.userSeCd==='INTERNAL') return a.ogdpBzentyNm||'공항철도';
+  if(a.userSeCd==='INTERNAL') return a.ogdpBzentyNm||'-';
   return a.ogdpBzentyNm||'-';
 }
 function applicationStatusChip(code){
@@ -22,7 +34,7 @@ function applicationStatusChip(code){
   if(code==='REJECTED')return `<span class="planner-state rejected">${escapeHtml(label)}</span>`;
   return `<span class="planner-state approved">${escapeHtml(label)}</span>`;
 }
-function applicationActionNo(aplyNo){return JSON.stringify(String(aplyNo||''));}
+function applicationActionNo(aplyNo){return escapeHtml(JSON.stringify(String(aplyNo||'')));}
 function applicationAuthSelect(a){
   const list=(window.APPLICATION_AUTH_LIST||[]);
   if(a.aplySttsCd!=='WAITING')return escapeHtml(a.dmndAuthrtNm||a.dmndAuthrtCd||'-');
@@ -44,7 +56,7 @@ function renderApplications(){
 }
 window.changeApplicationPage=function(page){APPLICATION_PAGE=Math.max(1,page);renderApplications();};
 async function loadApplications(){
-  try{const params=new URLSearchParams(),status=document.getElementById('applicationStatusFilter'),keyword=document.getElementById('applicationKeyword');if(status&&status.value)params.set('aplySttsCd',status.value);if(keyword&&keyword.value.trim())params.set('searchKeyword',keyword.value.trim());APPLICATION_DATA=await api('/user/applications/list.ajax?'+params.toString())||[];APPLICATION_PAGE=1;APPLICATION_PAGE_SIZE=getListPageSize();const count=document.getElementById('applicationCount');if(count)count.textContent=`총 ${APPLICATION_DATA.length}건`;renderApplications();}catch(error){const rows=document.getElementById('applicationRows');if(rows)rows.innerHTML='<tr><td class="empty-row" colspan="11">계정 신청 목록을 불러오지 못했습니다.</td></tr>';showToast(error.message,true);}
+  try{const params=new URLSearchParams(),status=document.getElementById('applicationStatusFilter'),keyword=document.getElementById('applicationKeyword');if(status&&status.value)params.set('aplySttsCd',status.value);if(keyword&&keyword.value.trim())params.set('searchKeyword',keyword.value.trim());APPLICATION_DATA=await api('/user/applications/list.ajax?'+params.toString())||[];APPLICATION_PAGE=1;APPLICATION_PAGE_SIZE=getListPageSize();const count=document.getElementById('applicationCount');if(count){const waiting=APPLICATION_DATA.filter(a=>a.aplySttsCd==='WAITING').length;const approved=APPLICATION_DATA.filter(a=>a.aplySttsCd==='APPROVED').length;const rejected=APPLICATION_DATA.filter(a=>a.aplySttsCd==='REJECTED').length;count.textContent=`조회 ${APPLICATION_DATA.length}건 | 승인대기 ${waiting}건 | 승인완료 ${approved}건 | 반려 ${rejected}건`;}renderApplications();}catch(error){const rows=document.getElementById('applicationRows');if(rows)rows.innerHTML='<tr><td class="empty-row" colspan="11">계정 신청 목록을 불러오지 못했습니다.</td></tr>';showToast(error.message,true);}
 }
 async function openApplicationDetail(aplyNo){
   try{
@@ -59,13 +71,13 @@ async function approveApplication(aplyNo){
   const select=document.getElementById('applicationAuth_'+aplyNo);
   const authrtCd=select?select.value:'';
   const authName=select&&select.selectedOptions.length?select.selectedOptions[0].textContent:'신청 권한';
-  if(!confirm(`선택한 계정 신청을 승인하시겠습니까?\n승인 권한: ${authName}\n승인 즉시 사용자 계정이 생성됩니다.`))return;
+  if(!await stage6Confirm('계정 신청','선택한 계정 신청을 승인하시겠습니까?',`승인 권한: ${authName} / 승인 즉시 사용자 계정이 생성됩니다.`,false))return;
   try{
     const body=new URLSearchParams({aplyNo:String(aplyNo)});if(authrtCd)body.set('authrtCd',authrtCd);
     await api('/user/applications/approve.ajax',{method:'POST',body:body});showToast('계정 신청을 승인했습니다.');await Promise.all([loadApplications(),typeof loadUsers==='function'?loadUsers():Promise.resolve()]);
   }catch(error){showToast(error.message,true);}
 }
 function openRejectApplicationModal(aplyNo){
-  showModal(`<div class="modal-head"><div><h2>계정 신청 반려</h2><p>반려 사유는 신청 이력에 저장됩니다.</p></div><button class="modal-close" onclick="closeModal()">×</button></div><form id="applicationRejectForm"><div class="planner-form-stack"><label>반려 사유 *</label><textarea id="rfslRsn" name="rfslRsn" class="form-control textarea" maxlength="4000" rows="6" placeholder="반려 사유를 입력해 주세요." required></textarea></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">취소</button><button type="submit" class="btn danger">반려</button></div></form>`);
+  showModal(`<div class="stage6-reject-modal"><div class="modal-head"><div><h2>계정 신청 반려</h2><p>반려 사유는 신청 이력에 저장됩니다.</p></div><button class="modal-close" onclick="closeModal()">×</button></div><form id="applicationRejectForm"><div class="planner-form-stack"><label>반려 사유 *</label><textarea id="rfslRsn" name="rfslRsn" class="form-control textarea" maxlength="4000" rows="6" placeholder="반려 사유를 입력해 주세요." required></textarea></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">취소</button><button type="submit" class="btn danger">반려</button></div></form></div>`);
   document.getElementById('applicationRejectForm').addEventListener('submit',async function(event){event.preventDefault();const reason=document.getElementById('rfslRsn').value.trim();if(!reason){showToast('반려 사유를 입력해 주세요.',true);return;}try{await api('/user/applications/reject.ajax',{method:'POST',body:new URLSearchParams({aplyNo:String(aplyNo),rfslRsn:reason})});closeModal();showToast('계정 신청을 반려했습니다.');await loadApplications();}catch(error){showToast(error.message,true);}});
 }

@@ -9,8 +9,9 @@ request.setAttribute("pageDescription", "사용자 계정 사용 신청을 검�
 <head>
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/figma-management-20261203.css?v=20261203.2" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/operations-stage6.css?v=20261204.1" />
 </head>
-<body class="figma-management">
+<body class="figma-management stage6-users">
 <div class="app">
   <jsp:include page="/WEB-INF/jsp/common/menu.jsp" />
   <main class="main">
@@ -25,6 +26,6 @@ request.setAttribute("pageDescription", "사용자 계정 사용 신청을 검�
   </main>
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
-<script src="<%=request.getContextPath()%>/js/tnms/pages/user/applications.js?v=20260910.1"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/user/applications.js?v=20261204.1"></script>
 </body>
 </html>

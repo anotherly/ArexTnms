@@ -1,0 +1,41 @@
+/* Stage 6, account and audit pages only. Common styles unchanged. */
+.stage6-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.stage6-users .content>.heading:has(.stage6-sr-only){margin:0;min-height:0}
+.stage6-users .content>.heading:has(.stage6-sr-only):not(:has(.page-actions:not(:empty))){display:none}
+:is(.stage6-users,.stage6-audit) .stage6-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+:is(.stage6-users,.stage6-audit) .stage6-heading{min-width:150px;display:grid;gap:10px;padding:3px 0}
+:is(.stage6-users,.stage6-audit) .stage6-heading h3{margin:0;font-size:15px;color:#1b2b43}
+:is(.stage6-users,.stage6-audit) .stage6-heading small{font-size:11px;color:#657c99}
+:is(.stage6-users,.stage6-audit) .stage6-toolbar .planner-filter-row{margin:0;padding:0;border:0;gap:8px;justify-content:flex-end;flex:1;min-width:0;flex-wrap:wrap}
+.stage6-users .account-planner-page{gap:14px}.stage6-users .account-section,.stage6-audit .audit-section{padding:18px 16px;min-height:0}
+.stage6-users .account-table{min-width:1120px}.stage6-audit .audit-table{min-width:1200px}
+:is(.stage6-users,.stage6-audit) .planner-table th{height:40px;background:#eef3f8;color:#354c67;white-space:nowrap}
+:is(.stage6-users,.stage6-audit) .planner-table td{height:43px;background:white;padding:6px 8px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+:is(.stage6-users,.stage6-audit) .planner-table tbody tr:nth-child(even) td{background:#fff}
+:is(.stage6-users,.stage6-audit) .planner-table tbody tr:hover td{background:#f2f7ff}
+:is(.stage6-users,.stage6-audit) .planner-state{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;border-radius:999px}
+:is(.stage6-users,.stage6-audit) .planner-state:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+:is(.stage6-users,.stage6-audit) .btn{display:inline-flex;align-items:center;justify-content:center;line-height:1.2;text-decoration:none;white-space:nowrap}
+.stage6-users .account-bottom-actions{margin-top:18px;padding-top:12px;border-top:1px solid #e1e8f0}
+.stage6-users .stage6-user-panel{width:min(840px,94vw)}
+.stage6-users .stage6-user-edit{display:grid;grid-template-columns:120px minmax(0,1fr) 120px minmax(0,1fr)}
+.stage6-users .stage6-user-edit>label,.stage6-users .stage6-user-edit>div{min-width:0;padding:10px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.stage6-users .stage6-user-edit .form-control{width:100%;min-width:0;min-height:36px}.stage6-users .stage6-user-edit .inline-field-action{flex-wrap:wrap}
+.stage6-users .stage6-user-panel .modal-actions{margin-top:16px;border-top:1px solid #dfe6ef;padding-top:14px}.stage6-users .stage6-user-panel .modal-actions .danger{margin-right:auto}
+.stage6-users .stage6-confirm-overlay{position:fixed;inset:0;background:rgba(13,30,52,.46);z-index:10000;display:grid;place-items:center;padding:16px}
+.stage6-users .stage6-confirm{width:min(620px,100%);background:#fff;color:#1b2b43;border-radius:18px;padding:42px 34px;text-align:center;box-shadow:0 15px 40px #0002}
+.stage6-users .stage6-confirm h2{font-size:22px;margin:0 0 28px}.stage6-users .stage6-confirm-message{font-size:16px;font-weight:700;white-space:pre-wrap;margin:0 0 12px}.stage6-users .stage6-confirm-description{font-size:13px;color:#63758b;white-space:pre-wrap}
+.stage6-users .stage6-confirm-actions{display:flex;justify-content:center;gap:12px;margin-top:32px}.stage6-users .stage6-confirm-actions .btn{min-width:150px;min-height:48px}
+.stage6-users .stage6-reject-modal .modal-actions{margin-top:20px;padding-top:12px;border-top:1px solid #e1e8f0}
+.stage6-audit .stage6-log-panel{width:min(900px,94vw);padding:26px 34px}
+.stage6-audit .stage6-log-summary{display:grid;grid-template-columns:1.25fr .9fr 1.5fr;gap:0;padding:14px;background:#f4f7fa;border:1px solid #e2e8f0;border-radius:9px}
+.stage6-audit .stage6-log-summary>div{padding:0 16px;min-width:0;overflow-wrap:anywhere}.stage6-audit .stage6-log-summary>div+div{border-left:1px solid #dfe7ef}.stage6-audit .stage6-log-summary small{display:block;color:#657c99;margin-bottom:7px;font-size:12px}.stage6-audit .stage6-log-summary b{font-size:14px}
+.stage6-audit .stage6-log-detail{grid-template-columns:140px minmax(0,1fr) 140px minmax(0,1fr);margin-top:20px}.stage6-audit .stage6-log-detail>div,.stage6-audit .stage6-log-detail>label{min-height:48px;font-size:12px;padding:12px}.stage6-audit .stage6-log-long{grid-column:span 3;white-space:pre-wrap;overflow-wrap:anywhere}
+.stage6-audit .stage6-log-panel .modal-actions{margin-top:20px;border-top:1px solid #e1e8f0;padding-top:14px}
+@media(max-width:900px){.stage6-users .stage6-user-edit,.stage6-audit .stage6-log-detail{grid-template-columns:115px minmax(0,1fr)}.stage6-audit .stage6-log-long{grid-column:span 1}.stage6-users .stage6-confirm-actions .btn{min-width:100px}}
+
+/* Right-aligned compact Figma search controls. */
+.stage6-users .stage6-toolbar .account-filter .wide{flex:0 1 350px;min-width:180px;max-width:350px}
+.stage6-audit .stage6-toolbar .audit-filter .wide{flex:0 1 320px;min-width:180px;max-width:320px}
+.stage6-users .stage6-toolbar .account-filter select,.stage6-audit .stage6-toolbar .audit-filter select{flex:0 1 150px;min-width:125px;max-width:180px}
+.stage6-audit .stage6-toolbar .audit-filter .date-range{flex:0 0 auto}

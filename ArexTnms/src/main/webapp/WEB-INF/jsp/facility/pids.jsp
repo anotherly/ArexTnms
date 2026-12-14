@@ -23,6 +23,6 @@ request.setAttribute("pageDescription", "");
   </main>
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
-<script src="<%=request.getContextPath()%>/js/tnms/pages/facility/facility.js?v=20261203.10"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/facility/facility.js?v=20261204.2"></script>
 </body>
 </html>

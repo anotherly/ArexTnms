@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TNMS 2026 - 로그인</title>
-  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/planner-login.css?v=20260902.3">
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/planner-login.css?v=20261204.1">
 </head>
 <body>
   <main class="screen" aria-label="TNMS 2026 로그인">
@@ -83,6 +83,16 @@
       loginCard.style.setProperty('--card-scale', String(scale));
     }
 
+    try {
+      const applicationResult = sessionStorage.getItem('tnmsApplicationResult');
+      if (applicationResult) {
+        sessionStorage.removeItem('tnmsApplicationResult');
+        const toast = document.createElement('div');
+        toast.className = 'login-result-toast'; toast.setAttribute('role','status');
+        toast.textContent = applicationResult; document.body.appendChild(toast);
+        setTimeout(function(){toast.remove();}, 2800);
+      }
+    } catch (ignored) { /* Storage disabled: login remains available. */ }
     fitLoginCard();
     window.addEventListener('resize', fitLoginCard, {passive:true});
     if ('ResizeObserver' in window) new ResizeObserver(fitLoginCard).observe(loginCardShell);

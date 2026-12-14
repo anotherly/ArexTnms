@@ -355,3 +355,9 @@ button{appearance:none;-webkit-appearance:none}
 @media (max-height:620px){
   .login-card-shell{width:min(44vw,calc((100svh - 20px) * .70225))}
 }
+
+/* Stage 6: Figma action alignment; no client-side credential persistence. */
+.login-btn,.signup-btn{display:flex;justify-content:center;align-items:center;gap:24px}
+.login-btn span,.signup-btn span,.login-svg,.signup-svg{position:static;transform:none}
+.login-btn{top:641px}.signup-btn{top:739px}
+.login-result-toast{position:fixed;z-index:10;bottom:28px;right:28px;max-width:calc(100vw - 56px);border-radius:30px;background:#182e40;color:#fff;padding:15px 24px;font-size:14px;box-shadow:0 6px 20px #0002}

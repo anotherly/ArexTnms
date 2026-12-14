@@ -63,7 +63,7 @@ public class PerformanceController extends BaseController {
         Workbook wb = new XSSFWorkbook();
         try {
             Sheet sheet = wb.createSheet("성능현황");
-            String[] headers = {"시스템","역사","장비명","장비 ID","IP","시스템 연동방식","CPU(%)","MEMORY(%)","DISK(%)","상태","마지막 수집"};
+            String[] headers = {"시스템","역사","장비명","장비 ID","IP","시스템 연동방식","CPU(%)","MEMORY(%)","DISK(%)","마지막 수집"};
             Row hr = sheet.createRow(0);
             for (int i=0;i<headers.length;i++) hr.createCell(i).setCellValue(headers[i]);
             int r=1;
@@ -72,7 +72,7 @@ public class PerformanceController extends BaseController {
                     Row row=sheet.createRow(r++);
                     set(row,0,x.get("linkSysNm")); set(row,1,x.get("stnNm")); set(row,2,x.get("eqpmntNm"));
                     set(row,3,x.get("eqpmntMngNo")); set(row,4,x.get("ipAddr")); set(row,5,x.get("protclCd"));
-                    set(row,6,x.get("cpuUsgrt")); set(row,7,x.get("mmryUsgrt")); set(row,8,x.get("diskUsgrt")); set(row,9,x.get("sttsCd")); set(row,10,x.get("lastClctDt"));
+                    set(row,6,x.get("cpuUsgrt")); set(row,7,x.get("mmryUsgrt")); set(row,8,x.get("diskUsgrt")); set(row,9,x.get("lastClctDt"));
                 }
             }
             writeWorkbook(response, wb, sheet, headers.length, "TNMS_성능현황.xlsx");
