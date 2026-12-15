@@ -179,3 +179,27 @@ body.fault-stage3-realtime .topbar > .realtime-header-clock{display:block;width:
 body.fault-stage3-realtime .topbar > .top-right{justify-self:end}
 @media(max-width:1450px){body.fault-stage3-realtime .topbar > .realtime-header-clock{font-size:clamp(18px,2.05vw,36px)}}
 @media(max-width:1100px){body.fault-stage3-realtime .topbar:has(> .realtime-header-clock){grid-template-columns:minmax(0,1fr) auto;height:auto;min-height:78px;flex-basis:auto;gap:4px 10px;padding-top:6px;padding-bottom:6px}body.fault-stage3-realtime .topbar > .realtime-header-clock{grid-column:1/-1;grid-row:2;width:100%;font-size:clamp(18px,3vw,28px)}body.fault-stage3-realtime .topbar > .top-right{grid-column:2;grid-row:1}}
+
+/* Exception group type: name, type, description, enabled status. */
+body.fault-stage3-exceptions .exception-basic-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.4fr) minmax(0,.65fr)}
+@media(max-width:900px){body.fault-stage3-exceptions .exception-basic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){body.fault-stage3-exceptions .exception-basic-grid{grid-template-columns:1fr}}
+
+/* 20261214.3: dedicated exception flag and compact realtime search */
+body.fault-stage3 .fault-stage3-list-head .mgmt-filter :is(#faultKeyword,#histKeyword){flex:1 1 180px;min-width:120px;max-width:340px}
+body.fault-stage3-realtime .fault-exception-toggle{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;flex:0 0 auto}
+body.fault-stage3-realtime .fault-realtime-table th:nth-child(2){width:36px}
+body.fault-stage3-realtime .fault-realtime-table th:nth-child(6){width:108px}
+body.fault-stage3-realtime .fault-realtime-table th:nth-child(11){width:180px}
+body.fault-stage3-realtime .fault-realtime-table th:nth-child(15){width:58px}
+body.fault-stage3-realtime .fault-realtime-table th:last-child{width:108px}
+body.fault-stage3-exceptions .exception-group-actions{flex-wrap:wrap}
+body.fault-stage3-exceptions .exception-group-row small{font-size:11px;font-weight:400}
+body.fault-stage3-exceptions .exception-schedule-modal .mgmt-table-wrap{max-height:420px;overflow:auto}
+
+/* 20261214 v4: single-system exception group form */
+body.fault-stage3-exceptions .exception-basic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.fault-stage3-exceptions .exception-basic-grid .exception-group-description{grid-column:span 2}
+body.fault-stage3-exceptions .exception-equip-filter{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto}
+@media(max-width:900px){body.fault-stage3-exceptions .exception-basic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.fault-stage3-exceptions .exception-basic-grid .exception-group-description{grid-column:auto}}
+@media(max-width:680px){body.fault-stage3-exceptions :is(.exception-basic-grid,.exception-equip-filter){grid-template-columns:1fr}}

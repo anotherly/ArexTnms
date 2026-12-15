@@ -95,12 +95,12 @@ public class GatewayLiveService {
         return mapper.selectFaultHistory(scope(params));
     }
     public Map<String,Object> faultDetail(String dsbltyNo) {
-        long seq=seq(dsbltyNo);Map<String,Object> args=new HashMap<String,Object>();args.put("eventSeq",Long.valueOf(seq));
+        long seq=seq(dsbltyNo);Map<String,Object> args=new HashMap<String,Object>();args.put("eventSeq",Long.valueOf(seq));args.put("legacyFaultKey",dsbltyNo.startsWith("GW-A-"));
         return dsbltyNo.startsWith("GW-H-") ? mapper.selectFaultLogDetail(scope(args)) : mapper.selectFaultDetail(scope(args));
     }
     public List<Map<String,Object>> faultActions(String dsbltyNo) {
         if(dsbltyNo.startsWith("GW-H-"))return new ArrayList<Map<String,Object>>();
-        long seq=seq(dsbltyNo);Map<String,Object> args=new HashMap<String,Object>();args.put("eventSeq",Long.valueOf(seq));
+        long seq=seq(dsbltyNo);Map<String,Object> args=new HashMap<String,Object>();args.put("eventSeq",Long.valueOf(seq));args.put("legacyFaultKey",dsbltyNo.startsWith("GW-A-"));
         List<Map<String,Object>> result=new ArrayList<Map<String,Object>>();
         Set<List<Object>> seen=new java.util.HashSet<List<Object>>();
         for(Map<String,Object> row:mapper.selectFaultAction(scope(args))){
@@ -111,7 +111,7 @@ public class GatewayLiveService {
         return result;
     }
     private long seq(String no) {
-        if(no==null || !no.matches("GW-[AH]-[0-9]{1,18}"))throw new IllegalArgumentException("유효하지 않은 게이트웨이 장애번호입니다.");
-        return Long.parseLong(no.substring(5));
+        if(no==null || !no.matches("(GW-[AH]|WEB-D)-[0-9]{1,18}"))throw new IllegalArgumentException("유효하지 않은 게이트웨이 장애번호입니다.");
+        return Long.parseLong(no.substring(no.lastIndexOf('-')+1));
     }
 }

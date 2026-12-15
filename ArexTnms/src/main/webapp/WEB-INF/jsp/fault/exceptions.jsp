@@ -2,7 +2,7 @@
 <%
 request.setAttribute("pageKey", "exceptions");
 request.setAttribute("pageTitle", "장애 예외설정");
-request.setAttribute("pageDescription", "정기점검 등 계획된 시간에는 선택 장비의 장애 이벤트를 억제합니다.");
+request.setAttribute("pageDescription", "예외 그룹의 제외유형에 따라 장애 또는 통신단절 표출을 제외합니다.");
 %>
 <!doctype html>
 <html lang="ko">
@@ -10,7 +10,7 @@ request.setAttribute("pageDescription", "정기점검 등 계획된 시간에는
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/management-screen.css?v=20261106.4" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/figma-management-20261203.css?v=20261203.2" />
-  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/fault-stage3.css?v=20261203.1" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/fault-stage3.css?v=20261214.4" />
 </head>
 <body class="figma-management fault-stage3 fault-stage3-exceptions">
 <div class="app">
@@ -19,7 +19,7 @@ request.setAttribute("pageDescription", "정기점검 등 계획된 시간에는
     <jsp:include page="/WEB-INF/jsp/common/header.jsp" />
     <section class="content">
       <div class="heading">
-        <div><h1>장애 예외설정</h1><p>정기점검 등 계획된 시간에는 선택 장비의 장애 이벤트를 억제합니다.</p></div>
+        <div><h1>장애 예외설정</h1><p>예외 그룹의 제외유형에 따라 장애 또는 통신단절 표출을 제외합니다.</p></div>
         <div class="actions page-actions" id="pageActions"></div>
       </div>
       <div id="pageBody"></div>
@@ -28,6 +28,6 @@ request.setAttribute("pageDescription", "정기점검 등 계획된 시간에는
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
 <script src="<%=request.getContextPath()%>/js/tnms/pages/management-common.js?v=20261106.4"></script>
-<script src="<%=request.getContextPath()%>/js/tnms/pages/fault/exceptions.js?v=20261203.8"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/fault/exceptions.js?v=20261214.4"></script>
 </body>
 </html>

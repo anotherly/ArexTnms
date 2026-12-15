@@ -4,6 +4,7 @@ import kr.co.TRSolution.tnms.common.security.SystemDataScope;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -78,16 +79,14 @@ public class PerformanceServiceImpl implements PerformanceService {
     @Transactional(readOnly=true)
     public Map<String, Object> selectRawData(Map<String, Object> params) {
         Map<String,Object> result = common();
-        Map<String,Object> summaryScope=gatewayLiveService.scope(null);
-        result.put("retention", performanceMapper.selectRawRetentionSummary(summaryScope));
         Map<String,Object> args=gatewayLiveService.scope(params);
         int size=positiveInt(params.get("pageSize"),20,100);
         int page=positiveInt(params.get("page"),1,1000000);
-        long total=rawCount(args);
-        long last=Math.max(1,(total+size-1)/size);
-        page=(int)Math.min(page,last);
-        args.put("pageSize",size);args.put("offset",(long)(page-1)*size);
-        result.put("rows",rawRows(args));result.put("total",total);result.put("page",page);result.put("pageSize",size);
+        args.put("pageSize",size+1);args.put("offset",(long)(page-1)*size);
+        List<Map<String,Object>> rows=rawRows(args);
+        boolean hasMore=rows.size()>size;
+        result.put("rows",hasMore?new ArrayList<Map<String,Object>>(rows.subList(0,size)):rows);
+        result.put("hasMore",hasMore);result.put("page",page);result.put("pageSize",size);
         return result;
     }
     private long rawCount(Map<String,Object> args){return "interface".equalsIgnoreCase(value(args.get("tab")))?performanceMapper.selectInterfaceRawCount(args):gatewayLiveService.rawUsageCount(args);}

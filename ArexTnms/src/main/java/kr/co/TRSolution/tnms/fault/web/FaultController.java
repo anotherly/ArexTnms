@@ -48,7 +48,7 @@ public class FaultController extends BaseController {
         SXSSFWorkbook wb = new SXSSFWorkbook(100);
         try {
             Sheet sheet = wb.createSheet("실시간장애");
-            String[] headers = {"NO.","등급","설비","역사/시설","장비명","IP","장비종류","발생위치","장애유형","장애내용","발생시각","장애판단","임시조치"};
+            String[] headers = {"NO.","등급","설비","역사/시설","장비명","IP","장비종류","발생위치","장애유형","장애내용","발생시각","장애판단","임시조치","예외여부"};
             Row hr = sheet.createRow(0);
             for (int i=0;i<headers.length;i++) hr.createCell(i).setCellValue(headers[i]);
             int rowNo = 1;
@@ -70,6 +70,7 @@ public class FaultController extends BaseController {
                     String j = String.valueOf(x.get("dsbltyJgmtCd") == null ? "" : x.get("dsbltyJgmtCd"));
                     setCell(row,11,"SERVICE".equals(j)?"서비스장애":"STATUS".equals(j)?"상태장애":"INFO".equals(j)?"정보":"미판단");
                     setCell(row,12,"Y".equals(String.valueOf(x.get("tempActionYn")))?"입력완료":"미입력");
+                    setCell(row,13,"Y".equals(String.valueOf(x.get("exceptionYn")))?"예외":"-");
                 }
             }
             for (int i=0;i<headers.length;i++) sheet.setColumnWidth(i,Math.min(255, i==9?42:20)*256);
@@ -134,14 +135,10 @@ public class FaultController extends BaseController {
     public ModelAndView exceptionEquipment(@RequestParam Map<String,String> p){try{return success(faultService.searchExceptionEquipment(copy(p)));}catch(Exception e){return fail(msg(e));}}
     @RequestMapping(value="/fault/exception-group-save.ajax", method=RequestMethod.POST)
     public ModelAndView groupSave(@RequestParam Map<String,String> p,HttpServletRequest r){UserVO a=loginUser(r);try{Long sn=faultService.saveExceptionGroup(copy(p),id(a));audit(a,r,"장애 예외설정","MDFCN",String.valueOf(sn),"예외그룹 저장");return success("예외그룹을 저장했습니다.",sn);}catch(Exception e){return fail(msg(e));}}
+    @RequestMapping(value="/fault/exception-types-save.ajax", method=RequestMethod.POST)
+    public ModelAndView exceptionTypesSave(@RequestParam Map<String,String> p,HttpServletRequest r){UserVO a=loginUser(r);try{faultService.saveExceptionTypes(copy(p));audit(a,r,"장애 예외설정","MDFCN",p.get("groupSn"),"제외 장애유형 저장");return success("제외 장애유형을 저장했습니다.",null);}catch(Exception e){return fail(msg(e));}}
     @RequestMapping(value="/fault/exception-group-delete.ajax", method=RequestMethod.POST)
     public ModelAndView groupDelete(@RequestParam("groupSn") Long sn,HttpServletRequest r){UserVO a=loginUser(r);try{faultService.deleteExceptionGroup(sn);audit(a,r,"장애 예외설정","DEL",String.valueOf(sn),"예외그룹 삭제");return success("예외그룹을 삭제했습니다.",null);}catch(Exception e){return fail(msg(e));}}
-    @RequestMapping(value="/fault/exception-schedule-detail.ajax", method=RequestMethod.GET)
-    public ModelAndView scheduleDetail(@RequestParam("scheduleSn") Long sn){try{return success(faultService.selectExceptionSchedule(sn));}catch(Exception e){return fail(msg(e));}}
-    @RequestMapping(value="/fault/exception-schedule-save.ajax", method=RequestMethod.POST)
-    public ModelAndView scheduleSave(@RequestParam Map<String,String> p,HttpServletRequest r){UserVO a=loginUser(r);try{Long sn=faultService.saveExceptionSchedule(copy(p),id(a));audit(a,r,"장애 예외설정","MDFCN",String.valueOf(sn),"예외일정 저장");return success("예외일정을 저장했습니다.",sn);}catch(Exception e){return fail(msg(e));}}
-    @RequestMapping(value="/fault/exception-schedule-delete.ajax", method=RequestMethod.POST)
-    public ModelAndView scheduleDelete(@RequestParam("scheduleSn") Long sn,HttpServletRequest r){UserVO a=loginUser(r);try{faultService.deleteExceptionSchedule(sn);audit(a,r,"장애 예외설정","DEL",String.valueOf(sn),"예외일정 삭제");return success("예외일정을 삭제했습니다.",null);}catch(Exception e){return fail(msg(e));}}
 
     private void setCell(Row row, int idx, Object value) { Cell cell=row.createCell(idx); cell.setCellValue(value==null?"":String.valueOf(value)); }
     private Map<String,Object> paged(Map<String,String> p){Map<String,Object> q=copy(p);q.remove("facilityRecent");if(!q.containsKey("page"))q.put("page",1);return q;}

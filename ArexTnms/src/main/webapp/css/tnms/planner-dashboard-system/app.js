@@ -258,18 +258,15 @@
   function renderDetail(station,data,error){
     const conf=panelConfig[currentSystemCode], label=stationLabel(station);
     $('detailStation').textContent=label;$('detailMeta').textContent='선택 시스템 · '+currentSystem;
-    $('configTitle').textContent=currentSystem+' 구성 요약';$('deviceTitle').textContent=conf.deviceTitle;$('monitorTitle').textContent=conf.monitorTitle;
+    $('configTitle').textContent=currentSystem+' 구성 요약';$('deviceTitle').textContent='장비 상태';$('monitorTitle').textContent=conf.monitorTitle;
     $('detailCollectedAt').textContent='마지막 수집 · '+(station.lastClctDt||'수집 정보 없음');
     const chip=$('detailStatusChip');chip.textContent=station.loaded?statusLabel(station):'조회 중';chip.className='status-chip '+statusTone(station.status==='danger'?'CRITICAL':station.status==='warning'?'CAUTION':station.status==='normal'?'NORMAL':'UNKNOWN');
     $('detailButton').textContent=label+' '+currentSystem+' 상세 보기';$('detailButton').disabled=!station.stnCd;
     if(!data){const msg=error?'조회 실패':station.loaded&&!station.stnCd?'역사 정보 없음':'조회 중';['detailSummaryCards','detailDevices','detailMonitor','detailFaults'].forEach(id=>replace(id,[empty(msg)]));$('detailFaultCount').textContent='';return;}
     const devices=Array.isArray(data.devices)?data.devices:[], faults=Array.isArray(data.faults)?data.faults:[];
     const normal=devices.filter(d=>d.sttsCd==='NORMAL').length, bad=devices.filter(d=>['CRITICAL','CAUTION','WARNING'].includes(d.sttsCd)).length, unknown=devices.length-normal-bad;
-    const groups=new Map();devices.forEach(d=>{const type=d.eqpmntClsfNm||d.eqpmntSeCd||'미분류';if(!groups.has(type))groups.set(type,[]);groups.get(type).push(d);});
-    if(currentSystemCode==='EMS_TX')replace('detailSummaryCards',[summaryCard('전체 장비',devices.length,'대'),summaryCard('정상',normal,'대','normal'),summaryCard('장애',bad,'대',bad?'danger':''),summaryCard('수집 없음',unknown,'대','unknown')]);
-    else if(currentSystemCode==='EMS_PIDS'){const countType=pattern=>devices.filter(d=>pattern.test(d.eqpmntSeCd||d.eqpmntClsfNm||'')).length;replace('detailSummaryCards',[summaryCard('EMS ID',data.emsId==null?'-':data.emsId,''),summaryCard('전체 표시기',countType(/^TDI$/i),'대'),summaryCard('역사 LSE',countType(/^LSE/i),'대'),summaryCard('HSE 등록',countType(/^HSE/i),'대')]);}
-    else replace('detailSummaryCards',[summaryCard('EMS ID',data.emsId==null?'-':data.emsId,''),summaryCard('구성 유형',groups.size,'종'),summaryCard('현재 장애',faults.length,'건',faults.length?'warning':'normal'),summaryCard('수집 없음',unknown,'대','unknown')]);
-    const cards=currentSystemCode==='EMS_TX'?devices.map(d=>deviceCard(d.eqpmntNm||d.gatewayDeviceId||'미등록 장비',d.eqpmntIpAddr||'IP 정보 없음',statusPalette[normalizeStatusCode(d.sttsCd)]?.label||statusPalette.UNKNOWN.label,statusTone(d.sttsCd))):Array.from(groups,([type,rows])=>{const state=rows.some(d=>d.sttsCd==='CRITICAL')?'CRITICAL':rows.some(d=>['CAUTION','WARNING'].includes(d.sttsCd))?'CAUTION':rows.some(d=>d.sttsCd!=='NORMAL')?'UNKNOWN':'NORMAL';return deviceCard(type,'등록 '+rows.length+'대 · 정상 '+rows.filter(d=>d.sttsCd==='NORMAL').length+'대',statusPalette[state].label,statusTone(state));});
+    replace('detailSummaryCards',[summaryCard('전체 장비',devices.length,'대'),summaryCard('정상',normal,'대','normal'),summaryCard('장애',bad,'대',bad?'danger':''),summaryCard('수집 없음',unknown,'대','unknown')]);
+    const cards=devices.map(d=>deviceCard(d.eqpmntNm||d.gatewayDeviceId||'미등록 장비',d.eqpmntIpAddr||'IP 정보 없음',statusPalette[normalizeStatusCode(d.sttsCd)]?.label||statusPalette.UNKNOWN.label,statusTone(d.sttsCd)));
     replace('detailDevices',cards.length?cards:[empty('등록된 장비 없음')]);
     const ping=devices.filter(d=>Number(d.pingAlive)===1).length, checked=devices.filter(d=>d.pingAlive!=null&&[1,-1].includes(Number(d.pingAlive))).length, fresh=devices.filter(d=>d.usageFreshYn==='Y').length;
     const monitoring=currentSystemCode==='EMS_TX'?[monitorCard('회선 상태','미연동'),monitorCard('장비 Ping',checked?ping+'/'+checked+' 응답':'수집 없음'),monitorCard('성능 수집',fresh+'/'+devices.length+'대')]:[monitorCard('구성 정보',devices.length?devices.length+'대 등록':'등록 없음'),monitorCard('성능 수집',fresh+'/'+devices.length+'대'),monitorCard(currentSystemCode==='PBX'?'PING 감시':'장애 연동',currentSystemCode==='PBX'?(checked?ping+'/'+checked+' 응답':'수집 없음'):(faults.length?faults.length+'건 수신':'현재 장애 없음'))];

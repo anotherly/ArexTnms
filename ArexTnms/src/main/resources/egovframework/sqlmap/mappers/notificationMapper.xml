@@ -16,51 +16,23 @@
         <result property="readDt" column="READ_DT"/>
     </resultMap>
 
-    <sql id="exceptionFilterAtEvent">
-    AND NOT EXISTS (
-      SELECT 1 FROM web_dsblty_excp_group_eqpmnt_rel M
-      JOIN web_dsblty_excp_group_info G ON G.EXCP_GROUP_SN=M.EXCP_GROUP_SN AND G.USE_YN='Y'
-      JOIN web_dsblty_excp_schdl_info X ON X.EXCP_GROUP_SN=G.EXCP_GROUP_SN AND X.USE_YN='Y'
-      WHERE M.EMS_ID=D.ems_id AND M.DEVICE_ID=D.device_id
-        AND D.event_dt &gt;= X.BGNG_DT
-        AND (X.NO_END_YN='Y' OR X.END_DT IS NULL OR D.event_dt &lt;= X.END_DT)
-        AND (NOT EXISTS (SELECT 1 FROM web_dsblty_excp_schdl_grd_rel R WHERE R.EXCP_SCHDL_SN=X.EXCP_SCHDL_SN)
-             OR EXISTS (SELECT 1 FROM web_dsblty_excp_schdl_grd_rel R
-                  WHERE R.EXCP_SCHDL_SN=X.EXCP_SCHDL_SN
-                    AND R.DSBLTY_GRD_CD=CASE D.event_grade WHEN '1' THEN 'EMERGENCY'
-                    WHEN '2' THEN 'HIGH' WHEN '3' THEN 'LOW' WHEN '4' THEN 'WARNING' WHEN '5' THEN 'INFO' END))
-        AND (
-          X.REPT_CYCLE_CN='ONCE'
-          OR (X.REPT_CYCLE_CN LIKE 'REPEAT|%'
-            AND (X.REPT_CYCLE_CN LIKE 'REPEAT|DAILY|%'
-                 OR (X.REPT_CYCLE_CN LIKE 'REPEAT|WEEKLY|%'
-                    AND FIND_IN_SET(ELT(WEEKDAY(D.event_dt)+1,'MON','TUE','WED','THU','FRI','SAT','SUN'),
-                     SUBSTRING_INDEX(X.REPT_CYCLE_CN,'|',-1)) &gt; 0)
-                 OR (X.REPT_CYCLE_CN LIKE 'REPEAT|MONTHLY|%'
-                    AND DAYOFMONTH(D.event_dt)=DAYOFMONTH(X.BGNG_DT)))
-            AND (X.REPT_START_TM IS NULL OR X.REPT_END_TM IS NULL
-                 OR (X.REPT_START_TM &lt;= X.REPT_END_TM AND TIME(D.event_dt) BETWEEN X.REPT_START_TM AND X.REPT_END_TM)
-                 OR (X.REPT_START_TM &gt; X.REPT_END_TM
-                      AND (TIME(D.event_dt) &gt;= X.REPT_START_TM OR TIME(D.event_dt) &lt;= X.REPT_END_TM)))))
-        )
-    
-    </sql>
+    <sql id="exceptionFilterAtEvent"> <!-- notifications retain original events --> </sql>
     <sql id="notificationUnion">
-        SELECT CONCAT('FAULT:GW-A-',D.event_seq) AS NOTIFICATION_ID,
+        SELECT CONCAT('FAULT:',D.fault_key) AS NOTIFICATION_ID,
                'FAULT' AS CATEGORY_CD, '고장' AS CATEGORY_NM,
                CASE D.event_grade WHEN '1' THEN 'CRITICAL' WHEN '2' THEN 'CRITICAL'
                    WHEN '3' THEN 'CAUTION' WHEN '4' THEN 'CAUTION' ELSE 'INFO' END AS SEVERITY_CD,
                CONCAT(COALESCE(S.STN_NM,D.event_loc,D.device_id), ' 장애 알림') AS TITLE,
                D.event_msg AS MESSAGE,
                CONCAT(COALESCE(L.LINK_SYS_NM,'TNMS'),' · ',COALESCE(E.device_nm,D.device_id)) AS SOURCE_NAME,
-               CONCAT('GW-A-',D.event_seq) AS REF_KEY,
+               D.fault_key AS REF_KEY,
                D.event_dt AS EVENT_DT_RAW,
-               CASE WHEN D.event_yn=1 AND #{can_faults}=TRUE THEN '/fault/realtime.do?screen=faults' ELSE '/fault/history.do?screen=faultHistory' END AS TARGET_URL
-          FROM vw_tnms_gateway_fault_effective D
+               CASE WHEN D.event_yn=1 AND D.event_dt &gt;= CURDATE() AND D.event_dt &lt; CURDATE()+INTERVAL 1 DAY AND #{can_faults}=TRUE THEN '/fault/realtime.do?screen=faults' ELSE '/fault/history.do?screen=faultHistory' END AS TARGET_URL
+          FROM vw_tnms_web_fault_history_effective D
           LEFT JOIN com_device_info E ON E.ems_id=D.ems_id AND E.device_id=D.device_id
           LEFT JOIN com_stn_info S ON S.STN_CD=E.stn_cd
           LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=((SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=D.ems_id))
-         WHERE (#{can_faultHistory}=TRUE OR (#{can_faults}=TRUE AND D.event_yn=1)) AND D.event_grade IN ('1','2','3','4','5')
+         WHERE (#{can_faultHistory}=TRUE OR (#{can_faults}=TRUE AND D.event_yn=1 AND D.event_dt &gt;= CURDATE() AND D.event_dt &lt; CURDATE()+INTERVAL 1 DAY)) AND D.event_grade IN ('1','2','3','4','5')
            <include refid="exceptionFilterAtEvent"/>
            AND D.event_dt &gt;= DATE_SUB(NOW(),INTERVAL 7 DAY)
            AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
@@ -72,12 +44,12 @@
                CONCAT(CASE WHEN D.PERF_IDCT_CD='CPU_USGRT' THEN 'CPU' ELSE 'MEMORY' END,' 사용률 ',D.LAST_VALUE,'% 임계치 초과') AS MESSAGE,
                CONCAT(COALESCE(L.LINK_SYS_NM,'TNMS'),' · ',COALESCE(E.device_nm,D.DEVICE_ID)) AS SOURCE_NAME,
                CONCAT('WEB-P-',D.PERF_EVENT_SN) AS REF_KEY,D.EVENT_DT AS EVENT_DT_RAW,
-               CASE WHEN D.event_yn=1 AND #{can_faults}=TRUE THEN '/fault/realtime.do?screen=faults' ELSE '/fault/history.do?screen=faultHistory' END AS TARGET_URL
+               CASE WHEN D.event_yn=1 AND D.event_dt &gt;= CURDATE() AND D.event_dt &lt; CURDATE()+INTERVAL 1 DAY AND #{can_faults}=TRUE THEN '/fault/realtime.do?screen=faults' ELSE '/fault/history.do?screen=faultHistory' END AS TARGET_URL
           FROM vw_tnms_web_threshold_fault_effective D
           LEFT JOIN com_device_info E ON E.ems_id=D.EMS_ID AND E.device_id=D.DEVICE_ID
           LEFT JOIN com_stn_info S ON S.STN_CD=E.stn_cd
           LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=(SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=D.EMS_ID)
-         WHERE (#{can_faultHistory}=TRUE OR (#{can_faults}=TRUE AND D.EVENT_YN=1))
+         WHERE (#{can_faultHistory}=TRUE OR (#{can_faults}=TRUE AND D.EVENT_YN=1 AND D.EVENT_DT &gt;= CURDATE() AND D.EVENT_DT &lt; CURDATE()+INTERVAL 1 DAY))
            <include refid="exceptionFilterAtEvent"/>
            AND D.EVENT_DT &gt;= DATE_SUB(NOW(),INTERVAL 7 DAY)
            AND D.EMS_ID IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>

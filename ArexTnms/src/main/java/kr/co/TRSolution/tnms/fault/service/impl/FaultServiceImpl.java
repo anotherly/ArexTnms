@@ -3,8 +3,11 @@ package kr.co.TRSolution.tnms.fault.service.impl;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import javax.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,12 +28,13 @@ public class FaultServiceImpl implements FaultService {
   @Override @Transactional(readOnly=true) public Map<String,Object> selectHistory(Map<String,Object> p){return workflow(p,false);}
   /** Facility display includes physically active faults even if an operator transferred/completed them. */
   @Override @Transactional(readOnly=true) public List<Map<String,Object>> selectFacilityActive(Map<String,Object> p){
-    Map<String,Object> query=gatewayLiveService.scope(p);query.put("live",true);
+    Map<String,Object> query=gatewayLiveService.scope(p);query.put("live",true);query.put("todayOnly",false);
     return overlay(processMapper.selectFacilityActive(query));
   }
   private Map<String,Object> workflow(Map<String,Object> p,boolean live){
-    Map<String,Object> query=gatewayLiveService.scope(p);query.put("live",live);
+    Map<String,Object> query=gatewayLiveService.scope(p);query.put("live",live);query.put("todayOnly",live);
     query.remove("offset");query.remove("pageSize");
+    query.put("showExceptions",live && "Y".equals(value(query.get("showExceptions"))));
     if(live){query.remove("startDt");query.remove("endDt");}
     Map<String,Object> r=common();Map<String,Object> summary=processMapper.selectWorkflowSummary(query);
     long total=((Number)summary.get("totalCount")).longValue();
@@ -45,14 +49,14 @@ public class FaultServiceImpl implements FaultService {
     r.put("faults",rows);r.put("summary",summary);r.put("page",page);r.put("total",total);r.put("pageSize",size);return r;
   }
   @Override public Map<String,Object> selectFaultDetail(String no){
-    if(blank(no)||!no.matches("(GW-[AH]|WEB-P)-[0-9]{1,18}"))throw new IllegalArgumentException("장애 ID가 유효하지 않습니다.");
+    if(blank(no)||!no.matches("(GW-[AH]|WEB-[DP])-[0-9]{1,18}"))throw new IllegalArgumentException("장애 ID가 유효하지 않습니다.");
     Map<String,Object> row=getOriginal(no);
     if(row==null)throw new IllegalArgumentException("장애정보를 찾을 수 없거나 접근권한이 없습니다.");
     row.put("dsbltyNo",no);Map<String,Object> state=processMapper.selectState(no);
     applyWorkflowState(row,state);
     Map<String,Object> r=new HashMap<String,Object>();r.put("fault",row);
     List<Map<String,Object>> actions=new ArrayList<Map<String,Object>>();
-    if(no.startsWith("GW-"))actions.addAll(gatewayLiveService.faultActions(no));
+    if(no.startsWith("GW-")||no.startsWith("WEB-D-"))actions.addAll(gatewayLiveService.faultActions(no));
     actions.addAll(processMapper.selectActions(no));
     for(Map<String,Object> a:actions)a.put("actionSource","GATEWAY".equals(a.get("actnSeCd"))?"RAW":"WEB");
     sortByDate(actions,"actnDt",true);r.put("actions",actions);return r;
@@ -68,7 +72,7 @@ public class FaultServiceImpl implements FaultService {
       }
     });
   }
-  /** Gateway rows are filtered by SQL exception schedule BEFORE web workflow flags are layered. */
+  /** Overlay workflow state without changing the original event or its exception flag. */
   private List<Map<String,Object>> overlay(List<Map<String,Object>> rows){
     if(rows==null||rows.isEmpty())return rows==null?new ArrayList<Map<String,Object>>():rows;
     List<String> ids=new ArrayList<String>();for(Map<String,Object> row:rows)ids.add(value(row.get("dsbltyNo")));
@@ -96,7 +100,7 @@ public class FaultServiceImpl implements FaultService {
     return gatewayLiveService.faultDetail(no);
   }
   private void ensureAccess(String no){
-    if(blank(no)||!no.matches("(GW-A|WEB-P)-[0-9]{1,18}") || getOriginal(no)==null)
+    if(blank(no)||!no.matches("(GW-A|WEB-[DP])-[0-9]{1,18}") || getOriginal(no)==null)
       throw new IllegalArgumentException("장애정보가 없거나 조회권한이 없습니다.");
   }
   private void persistAction(String no,String type,String content,Map<String,Object> p,String actorId,String actorName){
@@ -220,8 +224,16 @@ public class FaultServiceImpl implements FaultService {
         Map<String, Object> result = common();
         List<Map<String,Object>> groups = faultMapper.selectExceptionGroups();
         result.put("groups", groups);
-        if (blank(params.get("groupSn")) && !groups.isEmpty()) params.put("groupSn", groups.get(0).get("groupSn"));
-        result.put("schedules", faultMapper.selectExceptionSchedules(params));
+        result.put("exceptionSystems", faultMapper.selectExceptionSystems());
+        Long sn=longValue(params==null?null:params.get("groupSn"));
+        if(sn==null && !groups.isEmpty()) sn=longValue(groups.get(0).get("groupSn"));
+        result.put("selectedGroupSn",sn);
+        Map<String,Object> selected=sn==null?null:faultMapper.selectExceptionGroup(sn);
+        if(selected!=null && "FAULT".equals(value(selected.get("excpTypeCd")))) {
+            result.put("types",faultMapper.selectExceptionTypes(sn));
+            if (Long.valueOf(1).equals(longValue(selected.get("systemCount"))))
+                result.put("typeCandidates",faultMapper.selectExceptionTypeCandidates(sn));
+        }
         return result;
     }
 
@@ -231,16 +243,37 @@ public class FaultServiceImpl implements FaultService {
         Map<String, Object> group = groupSn == null ? null : faultMapper.selectExceptionGroup(groupSn);
         result.put("group", group);
         result.put("members", groupSn == null ? new ArrayList<Map<String,Object>>() : faultMapper.selectExceptionGroupMembers(groupSn));
-        result.put("candidates", faultMapper.selectExceptionEquipmentCandidates(new HashMap<String,Object>()));
-        result.put("systems", faultMapper.selectLinkSystems());
+        result.put("systems", faultMapper.selectExceptionSystems());
         result.put("stations", faultMapper.selectStations());
         return result;
     }
 
+    /** Resolve the group system only from the active TNMS system mapping. */
+    private int requireExceptionSystem(Object input) {
+        Long ems = longValue(input);
+        if (ems == null) throw new IllegalArgumentException("대상 시스템을 선택해 주세요.");
+        for (Map<String,Object> row : faultMapper.selectExceptionSystems()) {
+            if (ems.equals(longValue(row.get("emsId")))) {
+                SystemDataScope.requireSystem(value(row.get("linkSysCd")));
+                return ems.intValue();
+            }
+        }
+        throw new IllegalArgumentException("유효한 대상 시스템이 아닙니다.");
+    }
+
+    private Set<Long> exceptionMemberSystems(List<Map<String,Object>> members) {
+        Set<Long> systems = new HashSet<Long>();
+        for (Map<String,Object> member : members) systems.add(longValue(member.get("emsId")));
+        return systems;
+    }
+
     @Override
     public Map<String, Object> searchExceptionEquipment(Map<String, Object> params) {
+        Map<String,Object> query = new HashMap<String,Object>();
+        if (params != null) query.putAll(params);
+        query.put("emsId", requireExceptionSystem(query.get("emsId")));
         Map<String,Object> result = new HashMap<String,Object>();
-        result.put("rows", faultMapper.selectExceptionEquipmentCandidates(params == null ? new HashMap<String,Object>() : params));
+        result.put("rows", faultMapper.selectExceptionEquipmentCandidates(query));
         return result;
     }
 
@@ -249,123 +282,96 @@ public class FaultServiceImpl implements FaultService {
     public Long saveExceptionGroup(Map<String, Object> params, String actorId) {
         String name = value(params.get("groupNm"));
         if (blank(name)) throw new IllegalArgumentException("그룹명을 입력해 주세요.");
+        String excpTypeCd = value(params.get("excpTypeCd"));
+        if (!"FAULT".equals(excpTypeCd) && !"OFFLINE".equals(excpTypeCd))
+            throw new IllegalArgumentException("제외유형을 선택해 주세요.");
+        params.put("excpTypeCd", excpTypeCd);
         if (SystemDataScope.isLimited()) throw new SecurityException("시스템별 예외설정 변경은 관리자 권한에서 처리해 주세요.");
+        int ems = requireExceptionSystem(params.get("emsId"));
         Long sn = longValue(params.get("groupSn"));
+        if (!blank(params.get("groupSn")) && sn == null) throw new IllegalArgumentException("예외그룹 번호가 잘못되었습니다.");
+        // Serialise group, membership and type writes using the same parent-row lock.
+        if (sn != null && faultMapper.lockExceptionGroup(sn) == null)
+            throw new IllegalArgumentException("예외그룹을 찾을 수 없습니다.");
+        List<Map<String,Object>> previous = sn == null ? new ArrayList<Map<String,Object>>() : faultMapper.selectExceptionGroupMembers(sn);
+        Set<Long> systems = exceptionMemberSystems(previous);
+        if (systems.size() > 1) throw new IllegalArgumentException("기존 혼합 그룹은 시스템별 새 그룹으로 분리한 후 삭제해 주세요.");
+        if (!systems.isEmpty() && !systems.contains(Long.valueOf(ems)))
+            throw new IllegalArgumentException("기존 그룹의 대상 시스템은 변경할 수 없습니다. 새 그룹을 등록해 주세요.");
+        if (sn != null && systems.isEmpty()) {
+            for (Map<String,Object> rule : faultMapper.selectExceptionTypes(sn)) {
+                if (!Long.valueOf(ems).equals(longValue(rule.get("emsId"))))
+                    throw new IllegalArgumentException("기존 장애유형과 대상 시스템이 다릅니다. 새 그룹을 등록해 주세요.");
+            }
+        }
+        Set<String> retained = new HashSet<String>();
+        for (Map<String,Object> member : previous) retained.add(String.valueOf(member.get("eqpmntSn")));
+        Set<String> validIds = new HashSet<String>(faultMapper.selectExceptionDeviceIds(ems));
+        Map<String,String> selected = new LinkedHashMap<String,String>();
+        String members = value(params.get("memberSns"));
+        if (blank(members)) throw new IllegalArgumentException("그룹에 포함할 장비를 선택해 주세요.");
+        for (String m : members.split(",",-1)) {
+            String[] parts = m.trim().split(":",2);
+            if (parts.length != 2 || blank(parts[1])) throw new IllegalArgumentException("장비 식별값이 잘못되었습니다.");
+            if (!Long.valueOf(ems).equals(longValue(parts[0]))) throw new IllegalArgumentException("한 그룹에는 동일 시스템 장비만 등록할 수 있습니다.");
+            String key = ems+":"+parts[1];
+            if (!retained.contains(key) && !validIds.contains(parts[1]))
+                throw new IllegalArgumentException("선택한 시스템에 등록된 사용 장비가 아닙니다. 다시 검색해 주세요.");
+            selected.put(key,parts[1]);
+        }
         params.put("rgtrId", actorId); params.put("mdfrId", actorId); params.put("useYn", "N".equals(value(params.get("useYn"))) ? "N" : "Y");
         if (sn == null) { faultMapper.insertExceptionGroup(params); sn = longValue(params.get("groupSn")); }
-        else { params.put("groupSn", sn); faultMapper.updateExceptionGroup(params); faultMapper.deleteExceptionGroupMemberIndicators(sn); faultMapper.deleteExceptionGroupMembers(sn); }
-        String members = value(params.get("memberSns"));
-        if (!blank(members)) for (String m : members.split(",")) {
-            String[] parts=m.trim().split(":",2);if(parts.length!=2 || blank(parts[1]))continue;
-            int ems;try{ems=Integer.parseInt(parts[0]);}catch(NumberFormatException invalid){continue;}
-            Map<String,Object> rel = new HashMap<String,Object>(); rel.put("groupSn", sn); rel.put("emsId", ems); rel.put("deviceId",parts[1]); rel.put("allIdctYn", "Y");
+        else { params.put("groupSn", sn); faultMapper.updateExceptionGroup(params); }
+        for (Map.Entry<String,String> member : selected.entrySet()) {
+            if (retained.contains(member.getKey())) continue;
+            Map<String,Object> rel = new HashMap<String,Object>(); rel.put("groupSn",sn); rel.put("emsId",ems); rel.put("deviceId",member.getValue()); rel.put("allIdctYn","Y");
             faultMapper.insertExceptionGroupMember(rel);
+        }
+        for (Map<String,Object> member : previous) {
+            if (selected.containsKey(String.valueOf(member.get("eqpmntSn")))) continue;
+            Map<String,Object> rel = new HashMap<String,Object>(); rel.put("groupSn",sn); rel.put("emsId",member.get("emsId")); rel.put("deviceId",member.get("gatewayDeviceId"));
+            faultMapper.deleteExceptionGroupMember(rel);
         }
         return sn;
     }
 
+    private String exceptionTypeKey(Map<String,Object> row) {
+        return value(row.get("emsId"))+"|"+value(row.get("sourceCd"))+"|"+value(row.get("eventType"));
+    }
+    @Override @Transactional(rollbackFor = Exception.class)
+    public void saveExceptionTypes(Map<String,Object> params) {
+        if(SystemDataScope.isLimited()) throw new SecurityException("시스템별 예외설정 변경은 관리자 권한에서 처리해 주세요.");
+        Long sn=longValue(params.get("groupSn"));
+        if(sn==null) throw new IllegalArgumentException("그룹을 선택해 주세요.");
+        Map<String,Object> group=faultMapper.lockExceptionGroup(sn);
+        if(group==null || !"FAULT".equals(value(group.get("excpTypeCd")))) throw new IllegalArgumentException("장애유형 제외 그룹만 설정할 수 있습니다.");
+        Set<Long> systems=exceptionMemberSystems(faultMapper.selectExceptionGroupMembers(sn));
+        if(systems.size()!=1) throw new IllegalArgumentException("장애유형은 단일 시스템 장비가 등록된 그룹에서만 설정할 수 있습니다.");
+        Long ems=systems.iterator().next();
+        requireExceptionSystem(ems);
+        Map<String,Map<String,Object>> allowed=new HashMap<String,Map<String,Object>>();
+        for(Map<String,Object> row:faultMapper.selectExceptionTypeCandidates(sn)) if(ems.equals(longValue(row.get("emsId")))) allowed.put(exceptionTypeKey(row),row);
+        for(Map<String,Object> row:faultMapper.selectExceptionTypes(sn)) if(ems.equals(longValue(row.get("emsId")))) allowed.put(exceptionTypeKey(row),row);
+        Set<String> keys=new HashSet<String>();
+        String input=value(params.get("typeKeys"));
+        if(!blank(input)) for(String key:input.split("\\n",-1)) {
+            if(!allowed.containsKey(key)) throw new IllegalArgumentException("선택할 수 없는 장애유형입니다. 다시 조회해 주세요.");
+            keys.add(key);
+        }
+        if(keys.isEmpty() && !"Y".equals(value(params.get("confirmAll")))) throw new IllegalArgumentException("모든 장애유형 제외를 확인해 주세요.");
+        faultMapper.deleteExceptionTypes(sn);
+        for(String key:keys){Map<String,Object> row=new HashMap<String,Object>(allowed.get(key));row.put("groupSn",sn);faultMapper.insertExceptionType(row);}
+    }
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteExceptionGroup(Long groupSn) {
         if (SystemDataScope.isLimited()) throw new SecurityException("시스템별 예외설정 변경은 관리자 권한에서 처리해 주세요.");
         if (groupSn == null) throw new IllegalArgumentException("삭제할 그룹을 선택해 주세요.");
-        // Figma 3_3_4: never cascade-delete linked exception schedules.
-        Map<String,Object> lookup = new HashMap<String,Object>();
-        lookup.put("groupSn", groupSn);
-        if (!faultMapper.selectExceptionSchedules(lookup).isEmpty())
-            throw new IllegalArgumentException("연결된 예외 일정이 있습니다. 해당 그룹의 예외 일정을 먼저 삭제해 주세요.");
+        if (faultMapper.lockExceptionGroup(groupSn) == null) throw new IllegalArgumentException("예외그룹을 찾을 수 없습니다.");
+        faultMapper.deleteExceptionTypes(groupSn);
         faultMapper.deleteExceptionGroupMemberIndicators(groupSn);
         faultMapper.deleteExceptionGroupMembers(groupSn);
         if (faultMapper.deleteExceptionGroup(groupSn) != 1) throw new IllegalArgumentException("예외그룹을 찾을 수 없습니다.");
-    }
-
-    @Override
-    public Map<String, Object> selectExceptionSchedule(Long scheduleSn) {
-        if (scheduleSn == null) throw new IllegalArgumentException("일정을 선택해 주세요.");
-        Map<String,Object> result = new HashMap<String,Object>();
-        Map<String,Object> row = faultMapper.selectExceptionSchedule(scheduleSn);
-        if (row == null) throw new IllegalArgumentException("예외일정을 찾을 수 없습니다.");
-        result.put("schedule", row);
-        result.put("grades", faultMapper.selectExceptionScheduleGrades(scheduleSn));
-        result.put("members", faultMapper.selectExceptionGroupMembers(longValue(row.get("groupSn"))));
-        return result;
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Long saveExceptionSchedule(Map<String, Object> params, String actorId) {
-        if (SystemDataScope.isLimited()) throw new SecurityException("시스템별 예외설정 변경은 관리자 권한에서 처리해 주세요.");
-        Long groupSn = longValue(params.get("groupSn"));
-        if (groupSn == null) throw new IllegalArgumentException("예외그룹을 선택해 주세요.");
-        if (blank(params.get("beginDt"))) throw new IllegalArgumentException("시작일시를 입력해 주세요.");
-        if (blank(params.get("reason"))) throw new IllegalArgumentException("설명을 입력해 주세요.");
-
-        Map<String,Object> group = faultMapper.selectExceptionGroup(groupSn);
-        if (group == null) throw new IllegalArgumentException("선택한 예외그룹을 찾을 수 없습니다.");
-        String scheduleNm = value(params.get("scheduleNm"));
-        if (blank(scheduleNm)) {
-            Long existingSn = longValue(params.get("scheduleSn"));
-            if (existingSn != null) {
-                Map<String,Object> existing = faultMapper.selectExceptionSchedule(existingSn);
-                if (existing != null) scheduleNm = value(existing.get("scheduleNm"));
-            }
-        }
-        if (blank(scheduleNm)) {
-            String groupNm = valueOr(group.get("groupNm"), "장애 예외");
-            String start = value(params.get("beginDt")).replace('T', ' ');
-            String kind = "REPEAT".equalsIgnoreCase(value(params.get("runType"))) ? "반복" : "1회";
-            scheduleNm = groupNm + " " + kind + " " + start;
-        }
-        if (scheduleNm.length() > 100) scheduleNm = scheduleNm.substring(0, 100);
-        params.put("scheduleNm", scheduleNm);
-
-        String runType = valueOr(params.get("runType"), "ONCE").toUpperCase();
-        if (!("ONCE".equals(runType) || "REPEAT".equals(runType))) throw new IllegalArgumentException("실행구분을 확인해 주세요.");
-        String noEndYn = "Y".equalsIgnoreCase(value(params.get("noEndYn"))) ? "Y" : "N";
-        if ("ONCE".equals(runType)) noEndYn = "N";
-        if ("N".equals(noEndYn) && blank(params.get("endDt"))) throw new IllegalArgumentException("종료일시를 입력하거나 종료일 제외를 선택해 주세요.");
-
-        String repeatCycle = null;
-        String repeatDays = null;
-        if ("REPEAT".equals(runType)) {
-            repeatCycle = valueOr(params.get("repeatCycle"), "DAILY").toUpperCase();
-            if (!("DAILY".equals(repeatCycle) || "WEEKLY".equals(repeatCycle) || "MONTHLY".equals(repeatCycle)))
-                throw new IllegalArgumentException("반복주기를 확인해 주세요.");
-            repeatDays = value(params.get("repeatDays"));
-            if ("WEEKLY".equals(repeatCycle) && blank(repeatDays)) throw new IllegalArgumentException("반복 요일을 하나 이상 선택해 주세요.");
-            if (blank(params.get("startTime")) || blank(params.get("endTime"))) throw new IllegalArgumentException("반복 시작/종료 시간을 입력해 주세요.");
-        }
-
-        params.put("runType", runType);
-        params.put("noEndYn", noEndYn);
-        params.put("repeatCycle", repeatCycle);
-        params.put("repeatDays", repeatDays);
-        params.put("bgngDt", dateTimeValue(params.get("beginDt")));
-        params.put("endDt", "Y".equals(noEndYn) ? null : dateTimeValue(params.get("endDt")));
-        params.put("startTime", timeValue(params.get("startTime"), params.get("beginDt")));
-        params.put("endTime", timeValue(params.get("endTime"), params.get("endDt")));
-        params.put("reptCycleCn", "REPEAT".equals(runType) ? "REPEAT|" + repeatCycle + "|" + valueOr(repeatDays, "") : "ONCE");
-        params.put("excpRsn", value(params.get("reason")));
-        Long sn = longValue(params.get("scheduleSn"));
-        params.put("rgtrId", actorId); params.put("mdfrId", actorId); params.put("useYn", "Y");
-        if (sn == null) { faultMapper.insertExceptionSchedule(params); sn = longValue(params.get("scheduleSn")); }
-        else { params.put("scheduleSn", sn); faultMapper.updateExceptionSchedule(params); faultMapper.deleteExceptionScheduleGrades(sn); }
-        String grades=value(params.get("grades"));
-        if (!blank(grades)) for(String gr:grades.split(",")){
-            String grade=gr.trim(); if(!java.util.Arrays.asList("EMERGENCY","HIGH","LOW","WARNING","INFO").contains(grade))continue;
-            Map<String,Object> row=new HashMap<String,Object>();row.put("scheduleSn",sn);row.put("grade",grade);
-            faultMapper.insertExceptionScheduleGrade(row);
-        }
-        return sn;
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void deleteExceptionSchedule(Long scheduleSn) {
-        if (SystemDataScope.isLimited()) throw new SecurityException("시스템별 예외설정 변경은 관리자 권한에서 처리해 주세요.");
-        if (scheduleSn == null) throw new IllegalArgumentException("삭제할 일정을 선택해 주세요.");
-        faultMapper.deleteExceptionScheduleGrades(scheduleSn);
-        if (faultMapper.deleteExceptionSchedule(scheduleSn) != 1) throw new IllegalArgumentException("예외일정을 찾을 수 없습니다.");
     }
 
   private Map<String,Object> common(){Map<String,Object>r=new HashMap<String,Object>();
@@ -381,10 +387,4 @@ public class FaultServiceImpl implements FaultService {
   private String value(Object v){return v==null?null:String.valueOf(v).trim();}
   private String valueOr(Object v,String def){String s=value(v);return blank(s)?def:s;}
   private Long longValue(Object v){try{return blank(v)?null:Long.valueOf(value(v));}catch(Exception x){return null;}}
-  private String dateTimeValue(Object v){String s=value(v);if(s==null)return null;s=s.replace('T',' ');return s.length()==16?s+":00":s;}
-  private String timeValue(Object explicit,Object dateTime){
-    String s=value(explicit);if(!blank(s))return s.length()==5?s+":00":s;
-    String dt=value(dateTime);if(blank(dt))return null;dt=dt.replace('T',' ');
-    int idx=dt.indexOf(' ');return idx>=0&&dt.length()>idx+5?dt.substring(idx+1,Math.min(idx+9,dt.length())):null;
-  }
 }

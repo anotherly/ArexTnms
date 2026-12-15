@@ -10,7 +10,7 @@ request.setAttribute("pageDescription", "발생·해제된 장애와 장비 및 
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/management-screen.css?v=20261106.4" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/figma-management-20261203.css?v=20261203.2" />
-  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/fault-stage3.css?v=20261203.11" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/fault-stage3.css?v=20261214.3" />
 </head>
 <body class="figma-management fault-stage3 fault-stage3-history">
 <div class="app">

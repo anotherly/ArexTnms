@@ -1,4 +1,4 @@
-const DASHBOARD_ASSET_VERSION = '20261202.4';
+const DASHBOARD_ASSET_VERSION = '20261214.1';
 let DASHBOARD_DATA = null;
 let DASHBOARD_REFRESH_TIMER = null;
 let DASHBOARD_ANALYTICS_TIMER = null;
@@ -94,9 +94,12 @@ window.addEventListener('message', function (event) {
     }).catch(function(error){const frame=document.getElementById('plannerDashboardFrame');if(frame&&frame.contentWindow===event.source)event.source.postMessage({source:'tnms-shell',type:'system-stations',linkSysCd:event.data.linkSysCd,data:[],error:true},location.origin);});
   }
 });
+let DASHBOARD_DATA_BUSY=false;
 async function refreshDashboardData(showError) {
+  if(DASHBOARD_DATA_BUSY)return;DASHBOARD_DATA_BUSY=true;
   try { DASHBOARD_DATA = await api('/main/dashboard-data.ajax'); sendDashboardState(document.getElementById('plannerDashboardFrame')); }
   catch (error) { if (showError) showToast(error.message, true); }
+  finally {DASHBOARD_DATA_BUSY=false;}
 }
 function startDashboardRefresh() {
   if (DASHBOARD_REFRESH_TIMER) clearInterval(DASHBOARD_REFRESH_TIMER);

@@ -69,11 +69,9 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
             String requestedAction = request.getParameter("_authAction");
             requirement = new Requirement("settings", "REG".equals(requestedAction) ? "REG" : "MDFCN");
         }
-        // 같은 그룹/일정 저장 주소는 등록과 수정 요청을 구분합니다.
+        // 예외 그룹 저장 주소는 등록과 수정 요청을 구분합니다.
         if ("/fault/exception-group-save.ajax".equals(path)) {
             requirement = new Requirement("exceptions", hasValue(request.getParameter("groupSn")) ? "MDFCN" : "REG");
-        } else if ("/fault/exception-schedule-save.ajax".equals(path)) {
-            requirement = new Requirement("exceptions", hasValue(request.getParameter("scheduleSn")) ? "MDFCN" : "REG");
         }
         // 장애 상세는 실시간 장애 및 장애이력 화면에서 함께 사용합니다.
         if ("/fault/detail.ajax".equals(path)) {
@@ -176,9 +174,8 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
         map.put("/fault/exceptions-data.ajax", new Requirement("exceptions", "LIST"));
         map.put("/fault/exception-group-detail.ajax", new Requirement("exceptions", "DTL"));
         map.put("/fault/exception-equipment.ajax", new Requirement("exceptions", "LIST"));
+        map.put("/fault/exception-types-save.ajax", new Requirement("exceptions", "MDFCN"));
         map.put("/fault/exception-group-delete.ajax", new Requirement("exceptions", "DEL"));
-        map.put("/fault/exception-schedule-detail.ajax", new Requirement("exceptions", "DTL"));
-        map.put("/fault/exception-schedule-delete.ajax", new Requirement("exceptions", "DEL"));
         map.put("/performance/overview.do", new Requirement("performance", "LIST"));
         map.put("/performance/cycle.do", new Requirement("cycle", "LIST"));
         map.put("/performance/threshold.do", new Requirement("threshold", "LIST"));

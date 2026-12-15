@@ -87,9 +87,10 @@ function realtimeScreen() {
       '<td>' + mgmtDt(r.dsbltyOcrnDt) + '</td>' +
       '<td>' + mgmtE(judgment) + '</td>' +
       '<td>' + mgmtE(temp) + '</td>' +
+      '<td>' + (r.exceptionYn==='Y'?mgmtBadge('예외','off'):'-') + '</td>' +
       '<td>' + manage + '</td>' +
       '</tr>';
-  }).join('') : '<tr><td colspan="15" class="center">현재 발생 중인 장애가 없습니다.</td></tr>';
+  }).join('') : '<tr><td colspan="16" class="center">현재 발생 중인 장애가 없습니다.</td></tr>';
 
   return '<div class="mgmt-page fault-realtime-page">' +
     '<div class="mgmt-summary six">' +
@@ -107,12 +108,13 @@ function realtimeScreen() {
         '<select id="faultSystem" class="input"><option value="">전체 설비</option>' + mgmtOptions(d.systems, 'linkSysCd', 'linkSysNm',FAULT_FILTER.linkSysCd) + '</select>' +
         '<select id="faultStation" class="input"><option value="">전체 역사</option>' + mgmtOptions(d.stations, 'stnCd', 'stnNm',FAULT_FILTER.stnCd) + '</select>' +
         '<select id="faultStatus" class="input">' + faultProcessOptions(d.processCodes,FAULT_FILTER.prcsSttsCd) + '</select>' +
-        '<input id="faultKeyword" class="input wide" value="' + mgmtE(FAULT_FILTER.keyword||'') + '" placeholder="검색어를 입력해 주세요" onkeydown="if(event.key===\'Enter\')loadRealtime()">' +
+        '<input id="faultKeyword" class="input wide" value="' + mgmtE(FAULT_FILTER.keyword||'') + '" placeholder="장애번호 / 장비명 / 장애내용" onkeydown="if(event.key===\'Enter\')loadRealtime()">' +
+        '<label class="fault-exception-toggle"><input id="faultShowExceptions" class="mgmt-checkbox" type="checkbox" '+(FAULT_FILTER.showExceptions==='Y'?'checked':'')+' onchange="loadRealtime()"> 예외처리된 장애 보기</label>' +
         '<button class="btn primary" onclick="loadRealtime()">검색</button><button class="btn" onclick="downloadRealtimeExcel()">Excel</button>' +
       '</div></div><div class="fault-stage3-list-meta">총 ' + total.toLocaleString() + '건 <span>최신순</span></div>' +
       '<div class="mgmt-table-wrap"><table class="mgmt-table fault-realtime-table"><thead><tr>' +
         '<th><input id="faultCheckAll" class="mgmt-checkbox" type="checkbox" onchange="toggleAllFaults(this.checked)"></th>' +
-        '<th>NO.</th><th>등급</th><th>설비</th><th>역사/시설</th><th>장비명</th><th>IP</th><th>장비종류</th><th>발생위치</th><th>장애유형</th><th>장애내용</th><th>발생시각</th><th>장애판단</th><th>임시조치</th><th>관리</th>' +
+        '<th>NO.</th><th>등급</th><th>설비</th><th>역사/시설</th><th>장비명</th><th>IP</th><th>장비종류</th><th>발생위치</th><th>장애유형</th><th>장애내용</th><th>발생시각</th><th>장애판단</th><th>임시조치</th><th>예외</th><th>관리</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="fault-bottom-toolbar">' +
         '<div class="mgmt-actions">' +
@@ -160,8 +162,10 @@ function updateRealtimeSelectionState() {
   }
 }
 
+let FAULT_LOADING=false;
 async function fetchRealtime(page,background){
-  const seq=++FAULT_REQ;try{const d=await mgmtGet('/fault/realtime-data.ajax',Object.assign({},FAULT_FILTER,{page:page,pageSize:FAULT_PAGE_SIZE}));if(seq!==FAULT_REQ||(background&&(document.getElementById('modalBackdrop')||checkedFaults().length||document.activeElement?.matches('input,select,textarea'))))return;FAULT_DATA=d;FAULT_PAGE=Number(d.page)||1;renderPage('faults',realtimeScreen(),'<button class="btn" onclick="loadRealtime()">새로고침</button>');updateRealtimeSelectionState();}catch(e){if(seq===FAULT_REQ)showToast(e.message,true);}
+  if(background&&FAULT_LOADING)return;FAULT_LOADING=true;
+  const seq=++FAULT_REQ;try{const d=await mgmtGet('/fault/realtime-data.ajax',Object.assign({},FAULT_FILTER,{page:page,pageSize:FAULT_PAGE_SIZE}));if(seq!==FAULT_REQ||(background&&(document.getElementById('modalBackdrop')||checkedFaults().length||document.activeElement?.matches('input,select,textarea'))))return;FAULT_DATA=d;FAULT_PAGE=Number(d.page)||1;renderPage('faults',realtimeScreen(),'<button class="btn" onclick="loadRealtime()">새로고침</button>');updateRealtimeSelectionState();}catch(e){if(seq===FAULT_REQ)showToast(e.message,true);}finally{if(seq===FAULT_REQ)FAULT_LOADING=false;}
 }
 async function loadRealtime(){FAULT_FILTER=currentRealtimeFilters();return fetchRealtime(1);}
 
@@ -171,6 +175,7 @@ function currentRealtimeFilters() {
     linkSysCd: document.getElementById('faultSystem') ? document.getElementById('faultSystem').value : '',
     stnCd: document.getElementById('faultStation') ? document.getElementById('faultStation').value : '',
     prcsSttsCd: document.getElementById('faultStatus') ? document.getElementById('faultStatus').value : '',
+    showExceptions: document.getElementById('faultShowExceptions')?.checked ? 'Y' : 'N',
     keyword: document.getElementById('faultKeyword') ? document.getElementById('faultKeyword').value : ''
   };
 }

@@ -18,7 +18,5 @@ public interface FaultService {
     Map<String, Object> searchExceptionEquipment(Map<String, Object> params);
     Long saveExceptionGroup(Map<String, Object> params, String actorId);
     void deleteExceptionGroup(Long groupSn);
-    Map<String, Object> selectExceptionSchedule(Long scheduleSn);
-    Long saveExceptionSchedule(Map<String, Object> params, String actorId);
-    void deleteExceptionSchedule(Long scheduleSn);
+    void saveExceptionTypes(Map<String,Object> params);
 }
