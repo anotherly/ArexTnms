@@ -202,9 +202,17 @@
     WHERE M.EMS_ID=#{emsId}
   </select>
   <select id="selectPidsLinks" parameterType="map" resultType="map">
-    SELECT L.DEVICE_ID AS deviceId,L.LSE_DEVICE_ID AS lseId,D.device_nm AS lseName
-    FROM web_pids_lse_link L JOIN com_device_info D ON D.ems_id=L.EMS_ID AND D.device_id=L.LSE_DEVICE_ID
-    WHERE L.EMS_ID=#{emsId} ORDER BY L.DEVICE_ID,D.device_nm,L.LSE_DEVICE_ID
+    SELECT P.device_id AS deviceId,L.device_id AS lseId,L.device_nm AS lseName
+    FROM com_device_info P
+    JOIN (SELECT ems_id,stn_cd,MIN(device_id) AS device_id
+          FROM com_device_info WHERE ems_id=#{emsId} AND device_type IN ('LSE','LSE서버')
+          GROUP BY ems_id,stn_cd HAVING COUNT(*)=1) X
+      ON X.ems_id=P.ems_id AND X.stn_cd=P.stn_cd
+    JOIN com_device_info L ON L.ems_id=X.ems_id AND L.device_id=X.device_id
+    JOIN com_stn_info S ON S.STN_CD=P.stn_cd AND S.USE_YN='Y'
+    WHERE P.ems_id=#{emsId} AND P.device_id != L.device_id
+      AND P.device_type NOT IN ('LSE','LSE서버','HSE','HSE서버')
+    ORDER BY P.device_id
   </select>
   <insert id="savePidsMetadata" parameterType="equipmentVO">
     INSERT INTO web_pids_device_info (EMS_ID,DEVICE_ID,AREA_CD,DEVICE_NO,REG_ID)
@@ -214,10 +222,6 @@
   <delete id="deletePidsLinks" parameterType="map">DELETE FROM web_pids_lse_link WHERE EMS_ID=#{emsId} AND DEVICE_ID=#{deviceId}</delete>
   <delete id="deletePidsTargetLinks" parameterType="map">DELETE FROM web_pids_lse_link WHERE EMS_ID=#{emsId} AND LSE_DEVICE_ID=#{deviceId}</delete>
   <delete id="deletePidsMetadata" parameterType="map">DELETE FROM web_pids_device_info WHERE EMS_ID=#{emsId} AND DEVICE_ID=#{deviceId}</delete>
-  <insert id="insertPidsLink" parameterType="map">INSERT INTO web_pids_lse_link (EMS_ID,DEVICE_ID,LSE_DEVICE_ID) VALUES (#{emsId},#{deviceId},#{lseId})</insert>
-  <select id="countPidsLse" parameterType="map" resultType="int">
-    SELECT COUNT(*) FROM com_device_info WHERE ems_id=#{emsId} AND device_id=#{lseId} AND device_type IN ('LSE','LSE서버')
-  </select>
   <select id="selectFacilityMetadata" parameterType="map" resultType="map">
     SELECT M.DEVICE_ID AS deviceId,M.LOCATION_KIND AS locationKind,M.TRACK_SECTION AS trackSection,M.ACCESS_ZONE AS accessZone,
            M.PBX_KIND AS pbxKind,M.PIDS_CCTV_LINK AS pidsCctvLink,M.PIDS_CLOCK_LINK AS pidsClockLink,

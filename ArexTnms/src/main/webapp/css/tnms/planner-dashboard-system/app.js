@@ -113,10 +113,12 @@
     return result.join("");
   }
 
+  function isFaultStation(station){return station.status==='danger'||station.status==='warning';}
+  function stationShapeStatus(station){return station.isMnls&&!isFaultStation(station)?'mnls':station.status;}
   function createNode(station){
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `station-node ${station.isMnls ? 'status-mnls' : `status-${station.status}`}`;
+    button.className = `station-node status-${stationShapeStatus(station)}`;
     button.dataset.station = station.name;
     button.style.setProperty("--x", `${columnPositions[station.col]}%`);
     button.style.setProperty("--y", `${rowPositions[station.row]}%`);
@@ -170,8 +172,8 @@
 
     stations.forEach(station => {
       const points = hexPoints(station);
-      const baseStyle = station.isMnls ? shapeStyles.mnls : (shapeStyles[station.status] || shapeStyles.unknown);
-      const style = station.name === selectedStation ? selectedStyle : baseStyle;
+      const baseStyle = shapeStyles[stationShapeStatus(station)] || shapeStyles.unknown;
+      const style = station.name === selectedStation && !isFaultStation(station) ? selectedStyle : baseStyle;
       const polygon = document.createElementNS(svgNamespace, "polygon");
       polygon.setAttribute("class", "network-hex-fill");
       polygon.setAttribute("points", points.map(point => point.join(",")).join(" "));
@@ -198,6 +200,20 @@
       line.setAttribute("stroke", edge.style.stroke);
       line.setAttribute("stroke-width", 1.5);
       shapeLayer.appendChild(line);
+    });
+    stations.filter(isFaultStation).sort((a,b)=>shapeStyles[a.status].priority-shapeStyles[b.status].priority).forEach(station=>{
+      const points=hexPoints(station);
+      const outline=document.createElementNS(svgNamespace,'polygon');
+      outline.setAttribute('points',points.map(p=>p.join(',')).join(' '));
+      outline.setAttribute('class','network-fault-outline'+(station.status==='danger'?' network-critical-outline':''));
+      outline.setAttribute('stroke',shapeStyles[station.status].stroke);
+      shapeLayer.appendChild(outline);
+      if(station.name===selectedStation){
+        const cx=points.reduce((v,p)=>v+p[0],0)/6,cy=points.reduce((v,p)=>v+p[1],0)/6;
+        const selected=document.createElementNS(svgNamespace,'polygon');
+        selected.setAttribute('points',points.map(p=>[cx+(p[0]-cx)*.87,cy+(p[1]-cy)*.87].join(',')).join(' '));
+        selected.setAttribute('class','network-fault-selection');shapeLayer.appendChild(selected);
+      }
     });
   }
 
@@ -302,7 +318,7 @@
     });
     currentSystem = tab.dataset.system;
     currentSystemCode = tab.dataset.systemCode;
-    stations.forEach(station=>{station.status="unknown";station.red=station.orange=station.gray=station.unknown=0;station.loaded=false;station.stnCd=null;station.lastClctDt="";const button=nodes.querySelector('[data-station="'+station.name+'"]');if(button)button.querySelector(".station-counts").textContent="";});
+    stations.forEach(station=>{station.status="unknown";station.red=station.orange=station.gray=station.unknown=0;station.loaded=false;station.stnCd=null;station.lastClctDt="";const button=nodes.querySelector('[data-station="'+station.name+'"]');if(button){button.className="station-node status-"+stationShapeStatus(station)+(station.name===selectedStation?" is-selected":"");button.querySelector(".station-counts").textContent="";}});
     renderNetworkShapes();
     parent.postMessage({source:'tnms-planner',type:'system-stations',linkSysCd:currentSystemCode},location.origin);
     const station = stations.find(item => item.name === selectedStation) || stations[5];
@@ -342,7 +358,7 @@
       station.lastClctDt=value.lastClctDt||'';
       station.isMnls = station.isMnls || value.mnlsStnYn === 'Y';
       const button=document.querySelector('.station-node[data-station="'+station.name+'"]');
-      if(button){button.className='station-node '+(station.isMnls ? 'status-mnls' : 'status-'+station.status)+(station.name===selectedStation?' is-selected':'');button.querySelector('.station-counts').innerHTML=countsMarkup(station)}
+      if(button){button.className='station-node '+('status-'+stationShapeStatus(station))+(station.name===selectedStation?' is-selected':'');button.querySelector('.station-counts').innerHTML=countsMarkup(station)}
     });
     renderNetworkShapes();
     const selected=stations.find(x=>x.name===selectedStation);if(selected)updateDetails(selected);

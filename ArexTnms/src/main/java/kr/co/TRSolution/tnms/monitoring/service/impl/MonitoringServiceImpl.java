@@ -197,17 +197,8 @@ public class MonitoringServiceImpl implements MonitoringService {
             if(no!=null && no.length()>50)throw new IllegalArgumentException("장비번호는 50자 이하입니다.");
             if(("PLATFORM".equals(area)||"LOBBY".equals(area)) && (isPidsLse(vo.getEqpmntSeCd())||"HSE서버".equals(vo.getEqpmntSeCd())||"HSE".equalsIgnoreCase(vo.getEqpmntSeCd())))
                 throw new IllegalArgumentException("HSE/LSE 서버는 표시장치로 분류할 수 없습니다.");
-            Map<String,Object> ref=snmpKey(ems,key);
+            // LSE is derived from the same station; no client-supplied linkage is stored.
             monitoringMapper.savePidsMetadata(vo);
-            monitoringMapper.deletePidsLinks(ref);
-            Set<String> distinct=new HashSet<String>();
-            if(vo.getPidsLseIds()!=null)for(String lse:vo.getPidsLseIds()){
-                if(blank(lse)||!distinct.add(lse))continue;
-                if(lse.equals(key))throw new IllegalArgumentException("자기 자신을 연결 LSE로 지정할 수 없습니다.");
-                ref.put("lseId",lse);
-                if(monitoringMapper.countPidsLse(ref)!=1)throw new IllegalArgumentException("등록된 LSE 서버만 연결할 수 있습니다.");
-                monitoringMapper.insertPidsLink(ref);
-            }
         }
         String sys=vo.getLinkSysCd();
         // Old clients do not submit the manual fields: preserve previously saved metadata.

@@ -249,11 +249,11 @@ function normalizeStatusCode(code){
 }
 function applyStatusClass(control, statusCode, fixedMnls){
   control.classList.remove('db-normal','db-warning','db-critical','db-offline','db-unknown','db-mnls');
-  if (fixedMnls) {
+  const code = normalizeStatusCode(statusCode);
+  if (fixedMnls && code !== 'CRITICAL' && code !== 'CAUTION') {
     control.classList.add('db-mnls');
     return;
   }
-  const code = normalizeStatusCode(statusCode);
   control.classList.add(code === 'CRITICAL' ? 'db-critical' : code === 'CAUTION' ? 'db-warning' : code === 'UNKNOWN' || code === 'NO_DATA' ? 'db-unknown' : 'db-normal');
 }
 function applyRouteStatus(name, statusCode){
@@ -261,6 +261,15 @@ function applyRouteStatus(name, statusCode){
   routeNodes.filter(node => node.dataset.node === name).forEach(function(node){
     node.classList.remove('db-normal','db-warning','db-critical','db-offline','db-unknown');
     node.classList.add(code === 'CRITICAL' ? 'db-critical' : code === 'CAUTION' ? 'db-warning' : code === 'UNKNOWN' || code === 'NO_DATA' ? 'db-unknown' : 'db-normal');
+    const group=node.closest('.station-hit');
+    if(group){
+      group.classList.toggle('tnms-critical-station',code==='CRITICAL');
+      if(!group.querySelector('.tnms-fault-core')){
+        const core=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        core.setAttribute('class','tnms-fault-core');core.setAttribute('r','6');core.setAttribute('aria-hidden','true');
+        node.after(core);
+      }
+    }
   });
 }
 const dashboardPalette={

@@ -128,3 +128,9 @@
 @media (max-width:1250px){.tnms-tx-ring-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media (max-width:980px){.tnms-tx-ring-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.tnms-tx-ring-branch header{flex-wrap:wrap;}}
 @media (max-width:730px){.tnms-tx-ring-branches{grid-template-columns:1fr;gap:24px;}.tnms-tx-ring-branches::before,.tnms-tx-ring-branch::before{display:none;}.tnms-tx-ring-hub{margin-bottom:23px;}.tnms-tx-ring-hub::after{height:21px;}.tnms-tx-ring-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* 20261214: diagram actions are popup buttons, not navigation tabs. */
+.tnms-transmission-page .tnms-tx-diagram-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
+.tnms-transmission-page .tnms-tx-diagram-actions .btn{min-width:112px;height:32px;border-radius:5px;background:#2563eb;color:#fff;border:1px solid #2563eb;font-weight:700;white-space:nowrap}
+.tnms-transmission-page .tnms-tx-diagram-actions .btn:hover{background:#1d4ed8}
+@media(max-width:900px){.tnms-transmission-page .tnms-tx-diagram-actions{flex-wrap:wrap;justify-content:flex-start}}

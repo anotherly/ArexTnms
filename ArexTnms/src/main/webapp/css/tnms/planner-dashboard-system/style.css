@@ -123,3 +123,13 @@ body.dashboard-dark .figma-summary-item,body.dashboard-dark .figma-monitor,body.
 
 /* Short iframe heights: keep the summary and current alarms readable; scroll only the detail body when necessary. */
 @media(max-height:740px){.station-detail.figma-detail{padding:9px 12px;gap:5px}.figma-detail-body{gap:5px}.figma-detail-meta{padding-bottom:4px}.figma-detail-meta p:first-child{margin-bottom:1px}.figma-detail-body h3{margin-bottom:4px}.figma-summary-item,.figma-monitor{padding:5px}.figma-summary-value{margin-top:3px}.figma-device-grid{gap:4px}.figma-device{padding:4px 5px}.figma-device>small{margin-top:2px}.figma-fault{min-height:25px;padding:4px 6px}.figma-fault-list{gap:4px}.figma-detail .detail-button{flex-basis:30px;height:30px}}
+
+/* 20261214: actual fault color wins over MNLS/selection; only critical outline pulses. */
+.station-network-shapes .network-fault-outline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.station-network-shapes .network-critical-outline{animation:tnmsHexFaultOutline 1.7s ease-in-out infinite}
+@keyframes tnmsHexFaultOutline{0%,100%{stroke-width:2;opacity:.85}50%{stroke-width:4;opacity:1}}
+.station-network-shapes .network-fault-selection{fill:none;stroke:#2474e5;stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
+body .station-node.is-selected:is(.status-danger,.status-warning) .station-node-content,
+body.dashboard-dark.dashboard-type-system .station-node.is-selected:is(.status-danger,.status-warning) .station-node-content{color:var(--text);text-shadow:none}
+body .station-node.is-selected:is(.status-danger,.status-warning) .station-counts{color:var(--text)}
+@media(prefers-reduced-motion:reduce){.station-network-shapes .network-critical-outline{animation:none;stroke-width:3}}
