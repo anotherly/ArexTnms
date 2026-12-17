@@ -26,7 +26,7 @@ import kr.co.TRSolution.tnms.setting.vo.UiSettingVO;
 @Service("monitoringService")
 public class MonitoringServiceImpl implements MonitoringService {
     private static final String STATION_STATUS_PRIORITY = "STATION_STATUS_PRIORITY";
-    private static final List<String> DEFAULT_STATUS_PRIORITY = Arrays.asList("CRITICAL", "CAUTION", "NORMAL");
+    private static final List<String> DEFAULT_STATUS_PRIORITY = Arrays.asList("CRITICAL", "CAUTION", "NORMAL", "UNKNOWN");
     @Resource(name = "monitoringMapper") private MonitoringMapper monitoringMapper;
     @Resource(name = "gatewayLiveService") private GatewayLiveService gatewayLiveService;
     @Resource(name = "systemCodeRegistry") private kr.co.TRSolution.tnms.gateway.service.SystemCodeRegistry systemCodes;
@@ -74,7 +74,7 @@ public class MonitoringServiceImpl implements MonitoringService {
             result.put("lseCandidates", lseCandidates);
             result.put("hseControllers", controllers);
         }
-        // One latest physically active alarm per device, including WEB thresholds and operator state.
+        // One latest unhandled active alarm per device, including WEB thresholds.
         Map<String,Object> faultArgs = new HashMap<String,Object>();
         faultArgs.put("linkSysCd",searchVO.getLinkSysCd());
         if(searchVO.getStnCd()!=null && !searchVO.getStnCd().trim().isEmpty()) faultArgs.put("stnCd",searchVO.getStnCd());
@@ -182,7 +182,7 @@ public class MonitoringServiceImpl implements MonitoringService {
         if (blank(vo.getStnCd())) vo.setStnCd("Unknown");
         if (vo.getDeviceCheck()==null) vo.setDeviceCheck(0);
         if (blank(vo.getTestYn())) vo.setTestYn("N");
-        if (blank(vo.getUseYn())) vo.setUseYn("Y");
+        vo.setUseYn("Y"); // New registration only; update SQL never changes use_yn.
         if (!"Y".equals(vo.getTestYn()) && !"N".equals(vo.getTestYn())) throw new IllegalArgumentException("테스트 장비 여부가 올바르지 않습니다.");
         vo.setRegId(actorId);vo.setModId(actorId);
         if (modify) {
@@ -228,7 +228,7 @@ public class MonitoringServiceImpl implements MonitoringService {
     }
 
     /**
-     * 기존 장비 기본정보와 해당 SNMP 접속정보를 함께 삭제한다(트랜잭션 원자성 유지).
+     * 장비 기본정보를 논리 삭제한다. SNMP, WEB 부가정보 및 장애 이력은 보존한다.
      * @param ems EMS ID @param key 장비 ID @param actorId 로그인 사용자 ID
      * @return 없음
      */
@@ -239,14 +239,7 @@ public class MonitoringServiceImpl implements MonitoringService {
         kr.co.TRSolution.tnms.common.security.SystemDataScope.requireSystem(sys);
         if (blank(key)) throw new IllegalArgumentException("장비 ID가 필요합니다.");
         Map<String,Object> q=new HashMap<String,Object>();q.put("emsId",ems);q.put("deviceId",key);
-        // SNMP 설정 먼저 삭제; 장비 기본정보 삭제 실패 시 함께 ROLLBACK된다.
-        monitoringMapper.deleteSnmpConfig(q);
-        if(hasFacilityMeta(sys))monitoringMapper.deleteFacilityMetadata(q);
-        if("EMS_PIDS".equals(sys)){
-            monitoringMapper.deletePidsLinks(q);
-            monitoringMapper.deletePidsTargetLinks(q);
-            monitoringMapper.deletePidsMetadata(q);
-        }
+        q.put("actorId",actorId);
         if (monitoringMapper.deleteGatewayDevice(q)!=1) throw new IllegalArgumentException("장비가 없거나 이미 삭제되었습니다.");
     }
 
@@ -375,7 +368,14 @@ public class MonitoringServiceImpl implements MonitoringService {
             else if ("CD_SYST_003".equals(id)) code.setComCd("NORMAL");
             else if ("CD_SYST_004".equals(id)) code.setComCd("UNKNOWN");
         }
+        final List<String> priority = loadStatusPriority();
+        codes.sort((a,b) -> Integer.compare(statusOrder(priority, a.getComCd()), statusOrder(priority, b.getComCd())));
         return codes;
+    }
+
+    private int statusOrder(List<String> priority, String code) {
+        int rank = priority.indexOf(normalizeStatusCode(code));
+        return rank < 0 ? priority.size() : rank;
     }
 
     private String trim(String value) { return value == null || value.trim().length() == 0 ? null : value.trim(); }
@@ -399,6 +399,8 @@ public class MonitoringServiceImpl implements MonitoringService {
             String code = normalizeStatusCode(value);
             if (DEFAULT_STATUS_PRIORITY.contains(code) && unique.add(code)) result.add(code);
         }
+        // 구버전 3개 설정은 저장된 순서를 보존하고 통신단절을 마지막에 추가.
+        if (result.size() == 3 && !unique.contains("UNKNOWN")) result.add("UNKNOWN");
         return result.size() == DEFAULT_STATUS_PRIORITY.size() ? result : DEFAULT_STATUS_PRIORITY;
     }
 
@@ -422,15 +424,13 @@ public class MonitoringServiceImpl implements MonitoringService {
     private String resolveStatus(Integer total, Integer normal, Integer caution, Integer critical,
                                  Integer offline, Integer unknown, List<String> priority) {
         if (!positive(total)) return "UNKNOWN";
-        // 실제 장애·주의가 있을 경우 우선 반영; 그 외에는 PING 실패 및 수집 지연을 정상으로 표시하지 않음.
-        if (positive(critical)) return "CRITICAL";
-        if (positive(caution)) return "CAUTION";
-        if (positive(offline)) return "OFFLINE";
-        if (positive(unknown)) return "UNKNOWN";
+        // 역사 대표색만 설정 우선순위로 결정. 개별 장비의 실제 장애 상태/건수는 변경하지 않는다.
         for (String code : priority) {
             if ("CRITICAL".equals(code) && positive(critical)) return code;
             if ("CAUTION".equals(code) && positive(caution)) return code;
             if ("NORMAL".equals(code) && positive(normal)) return code;
+            if ("UNKNOWN".equals(code) && (positive(offline) || positive(unknown)))
+                return positive(offline) ? "OFFLINE" : "UNKNOWN";
         }
         return "UNKNOWN";
     }

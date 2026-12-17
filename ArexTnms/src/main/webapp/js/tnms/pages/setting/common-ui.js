@@ -1,11 +1,11 @@
 (function(){
   let data={uiSettings:[],codeGroups:[],codes:[],severityCodes:[],faultGradeCodes:[],selectedGroupId:''};
   const settingOrder=['LIST_ROW_CNT','PSWD_CHG_NOTICE_DAY','DASHBOARD_REFRESH_SEC','ALRM_POPUP_GRD','ALRM_SOUND_GRD','DASHBOARD_55IN_USE_YN','DASHBOARD_OFFLINE_MIN'];
-  const severityCodes=['CD_SYST_003','CD_SYST_002','CD_SYST_001'];
+  const severityCodes=['CD_SYST_003','CD_SYST_002','CD_SYST_001','CD_SYST_004'];
   const statusIdToLegacy={CD_SYST_001:'CRITICAL',CD_SYST_002:'CAUTION',CD_SYST_003:'NORMAL',CD_SYST_004:'UNKNOWN'};
   const legacyToStatusId={CRITICAL:'CD_SYST_001',CAUTION:'CD_SYST_002',NORMAL:'CD_SYST_003',UNKNOWN:'CD_SYST_004'};
   function legacyStatus(id){return statusIdToLegacy[id]||id;}
-  const defaultStationPriority=['CRITICAL','CAUTION','NORMAL'];
+  const defaultStationPriority=['CRITICAL','CAUTION','NORMAL','UNKNOWN'];
   const mappingSettingCodes=['DASHBOARD_CRITICAL_GRADES','DASHBOARD_CAUTION_GRADES','DASHBOARD_NORMAL_GRADES'];
   const sourceGrades=[['EMERGENCY','긴급'],['HIGH','높음'],['LOW','낮음'],['WARNING','경고'],['INFO','정보'],['CLEAR','해제'],['UNKNOWN','통신단절']];
 
@@ -13,7 +13,8 @@
   function selectControl(x,options){return `<select class="form-control ui-setting-value" data-code="${escapeHtml(x.uiStngCd)}">${options.map(v=>option(v[0],v[1],x.uiStngVl)).join('')}</select>`}
   function stationPriorityCodes(){
     const setting=(data.uiSettings||[]).find(x=>x.uiStngCd==='STATION_STATUS_PRIORITY');
-    const values=String(setting&&setting.uiStngVl||'').split(',').map(v=>v.trim()).filter(v=>defaultStationPriority.includes(v));
+    const values=String(setting&&setting.uiStngVl||'').split(',').map(v=>v.trim()).map(v=>v==='OFFLINE'?'UNKNOWN':v==='WARNING'?'CAUTION':v).filter(v=>defaultStationPriority.includes(v));
+    if(values.length===3&&new Set(values).size===3&&!values.includes('UNKNOWN')) values.push('UNKNOWN');
     return values.length===defaultStationPriority.length&&new Set(values).size===defaultStationPriority.length?values:defaultStationPriority.slice();
   }
   function severityLabel(code){
@@ -92,7 +93,7 @@
     const rows=[...tbody.querySelectorAll('[data-severity-code]')];
     const index=rows.findIndex(row=>row.dataset.severityCode===code);
     const next=index+direction;
-    if(index<0||next<0||next>=rows.length)return;
+    if(index<0||next<0||next>=rows.length||!defaultStationPriority.includes(rows[index].dataset.severityCode)||!defaultStationPriority.includes(rows[next].dataset.severityCode))return;
     const row=rows[index], target=rows[next];
     if(direction<0)tbody.insertBefore(row,target);
     else tbody.insertBefore(target,row);

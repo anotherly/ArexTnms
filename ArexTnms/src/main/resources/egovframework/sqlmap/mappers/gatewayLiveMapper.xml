@@ -228,6 +228,8 @@
       COALESCE(SUM(D.event_grade='5'),0) AS infoCount
     FROM vw_tnms_gateway_fault_effective D <include refid="faultJoins"/>
     WHERE D.event_yn=1 AND D.event_grade IN ('1','2','3','4','5')
+      AND E.use_yn='Y'
+      AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F WHERE F.FAULT_KEY=D.fault_key AND F.PRCS_STTS_CD IN ('TEMP_ACTN','CONFIRMED','COMPLETED'))
       <include refid="webExceptionNow"/>
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
       <include refid="faultFilters"/>
@@ -237,11 +239,11 @@
            D.event_edt AS dsbltyEndDt
     FROM vw_tnms_gateway_fault_effective D <include refid="faultJoins"/>
     WHERE D.event_yn=1 AND D.event_grade IN ('1','2','3','4','5')
+      AND E.use_yn='Y'
+      AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F WHERE F.FAULT_KEY=D.fault_key AND F.PRCS_STTS_CD IN ('TEMP_ACTN','CONFIRMED','COMPLETED'))
       <include refid="webExceptionNow"/>
       AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
       <include refid="faultFilters"/>
-      <if test="workflowOnly == true">AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F
-        WHERE F.FAULT_KEY=D.fault_key AND F.PRCS_STTS_CD IN ('CONFIRMED','COMPLETED'))</if>
     ORDER BY D.event_dt DESC,D.event_seq DESC LIMIT 500
   </select>
   <select id="selectFaultHistory" parameterType="map" resultType="map">

@@ -125,16 +125,16 @@
     VALUES (#{emsId},#{eqpmntMngNo},#{eqpmntNm},#{eqpmntSeCd},#{eqpmntIpAddr},#{instlPlcNm},
        #{stnCd},#{deviceMaker},#{eqpmntMdlNm},#{serverIp},#{eqpmntExpln},#{deviceCheck},
        <if test="linkSysCd == 'EMS_TX'">#{pingLevel},</if>
-       #{testYn},#{useYn},#{regId})
+       #{testYn},'Y',#{regId})
   </insert>
   <update id="updateGatewayDevice" parameterType="equipmentVO">
     UPDATE com_device_info SET device_nm=#{eqpmntNm},device_type=#{eqpmntSeCd},device_ip=#{eqpmntIpAddr},
       device_station=#{instlPlcNm},stn_cd=#{stnCd},device_maker=#{deviceMaker},device_model=#{eqpmntMdlNm},
       server_ip=#{serverIp},device_desc=#{eqpmntExpln},device_check=#{deviceCheck},
       <if test="linkSysCd == 'EMS_TX'">ping_level=#{pingLevel},</if>
-      test_yn=#{testYn},use_yn=#{useYn},
+      test_yn=#{testYn},
       mod_dt=NOW(),mod_id=#{modId}
-    WHERE ems_id=#{emsId} AND device_id=#{gatewayDeviceId}
+    WHERE ems_id=#{emsId} AND device_id=#{gatewayDeviceId} AND use_yn='Y'
   </update>
 
   <!-- 내부 저장용 조회: 비밀번호가 응답 JSON에 직접 노출되지 않도록 서비스 전용. -->
@@ -190,9 +190,10 @@
   <delete id="deleteSnmpConfig" parameterType="map">
     DELETE FROM com_device_snmpinfo WHERE ems_id=#{emsId} AND device_id=#{deviceId}
   </delete>
-  <delete id="deleteGatewayDevice" parameterType="map">
-    DELETE FROM com_device_info WHERE ems_id=#{emsId} AND device_id=#{deviceId}
-  </delete>
+  <update id="deleteGatewayDevice" parameterType="map">
+    UPDATE com_device_info SET use_yn='N',mod_dt=NOW(),mod_id=#{actorId}
+    WHERE ems_id=#{emsId} AND device_id=#{deviceId} AND use_yn='Y'
+  </update>
   <select id="countGatewayDevice" parameterType="map" resultType="int">
     SELECT COUNT(*) FROM com_device_info WHERE ems_id=#{emsId} AND device_id=#{deviceId}
   </select>
@@ -205,7 +206,7 @@
     SELECT P.device_id AS deviceId,L.device_id AS lseId,L.device_nm AS lseName
     FROM com_device_info P
     JOIN (SELECT ems_id,stn_cd,MIN(device_id) AS device_id
-          FROM com_device_info WHERE ems_id=#{emsId} AND device_type IN ('LSE','LSE서버')
+          FROM com_device_info WHERE ems_id=#{emsId} AND use_yn='Y' AND device_type IN ('LSE','LSE서버')
           GROUP BY ems_id,stn_cd HAVING COUNT(*)=1) X
       ON X.ems_id=P.ems_id AND X.stn_cd=P.stn_cd
     JOIN com_device_info L ON L.ems_id=X.ems_id AND L.device_id=X.device_id

@@ -51,9 +51,8 @@
  <select id="selectWebThresholdFaults" parameterType="map" resultType="map">
     SELECT <include refid="thresholdSelect"/>
     FROM vw_tnms_web_threshold_fault_effective P <include refid="thresholdJoin"/>
-    WHERE P.EVENT_YN=1 <include refid="webThresholdExceptionNow"/> <include refid="thresholdFilter"/>
-    <if test="physicalOnly != true">AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F
-      WHERE F.FAULT_KEY=CONCAT('WEB-P-',P.PERF_EVENT_SN) AND F.PRCS_STTS_CD IN ('CONFIRMED','COMPLETED'))</if>
+    WHERE P.EVENT_YN=1 AND P.EVENT_GRADE IN (1,2,3,4,5) AND E.use_yn='Y' <include refid="webThresholdExceptionNow"/> <include refid="thresholdFilter"/>
+    AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F WHERE F.FAULT_KEY=CONVERT(CONCAT('WEB-P-',P.PERF_EVENT_SN) USING utf8mb4) COLLATE utf8mb4_unicode_ci AND F.PRCS_STTS_CD IN ('TEMP_ACTN','CONFIRMED','COMPLETED'))
     ORDER BY P.EVENT_DT DESC LIMIT 500
  </select>
  <select id="selectWebThresholdHistory" parameterType="map" resultType="map">
@@ -136,7 +135,7 @@
        D.event_edt AS dsbltyEndDt, NULL AS endReasonCd, CASE WHEN EXISTS (SELECT 1 FROM vw_tnms_fault_exception_rule X WHERE X.ems_id=D.ems_id AND X.device_id=CONVERT(D.device_id USING utf8mb4) COLLATE utf8mb4_unicode_ci AND (X.source_cd IS NULL OR (X.source_cd='GW' AND X.event_type=CONVERT(D.event_type USING utf8mb4) COLLATE utf8mb4_unicode_ci))) THEN 'Y' ELSE 'N' END AS exceptionYn
        FROM <choose><when test="live == true">vw_tnms_gateway_fault_effective</when><otherwise>vw_tnms_web_fault_history_effective</otherwise></choose> D <include refid="kr.co.TRSolution.tnms.gateway.mapper.GatewayLiveMapper.faultJoins"/>
        WHERE D.event_grade IN ('1','2','3','4','5')
-       <if test="live == true">AND D.event_yn=1</if>
+       <if test="live == true">AND D.event_yn=1 AND E.use_yn='Y'</if>
        AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
        <if test="todayOnly == true">AND D.history_seq IS NOT NULL AND D.event_dt &gt;= CURDATE() AND D.event_dt &lt; CURDATE() + INTERVAL 1 DAY</if>
        <if test="startDt != null and startDt != ''">AND D.event_dt &gt;= CONCAT(#{startDt},' 00:00:00')</if>
@@ -148,7 +147,7 @@
    SELECT dsbltyNo,eventSeq,emsId,souEqpmntId,eqpmntNm,eqpmntMngNo,ipAddr,eqpmntSeCd,instlPlcNm,dsbltyOcrnPlcNm,dsbltyTypeNm,dsbltyOcrnCn,gatewayGrade,dsbltyOcrnDt,eventYn,dsbltyGrdCd,dsbltyGrdNm,linkSysCd,linkSysNm,stnCd,stnNm,prcsSttsCd,prcsSttsNm,dataSource,tempActionYn,elapsedSec,dsbltyEndDt,endReasonCd,exceptionYn FROM (
      SELECT <include refid="thresholdSelect"/>, CASE WHEN EXISTS (SELECT 1 FROM vw_tnms_fault_exception_rule X WHERE X.ems_id=P.ems_id AND X.device_id=CONVERT(P.device_id USING utf8mb4) COLLATE utf8mb4_unicode_ci AND (X.source_cd IS NULL OR (X.source_cd='WEB' AND X.event_type=CONVERT(P.PERF_IDCT_CD USING utf8mb4) COLLATE utf8mb4_unicode_ci))) THEN 'Y' ELSE 'N' END AS exceptionYn FROM vw_tnms_web_threshold_fault_effective P <include refid="thresholdJoin"/>
      WHERE P.EVENT_GRADE IN (1,2,3,4,5)
-     <if test="live == true">AND P.EVENT_YN=1</if>
+     <if test="live == true">AND P.EVENT_YN=1 AND E.use_yn='Y'</if>
      <if test="todayOnly == true">AND P.EVENT_DT &gt;= CURDATE() AND P.EVENT_DT &lt; CURDATE() + INTERVAL 1 DAY</if>
      <include refid="thresholdFilter"/>
      <if test="eventYn != null and eventYn != ''">AND P.EVENT_YN=#{eventYn}</if>
@@ -169,11 +168,12 @@
    ORDER BY A.dsbltyOcrnDt DESC,A.dataSource,A.eventSeq DESC
    <if test="pageSize != null and offset != null">LIMIT #{pageSize} OFFSET #{offset}</if>
  </select>
- <!-- Facility-only: newest active fault per device; do not exclude transferred/completed physical faults. -->
+ <!-- Facility-only: newest unhandled active fault per device. -->
  <select id="selectFacilityActive" parameterType="map" resultType="map">
    SELECT R.* FROM (SELECT A.*, ROW_NUMBER() OVER(PARTITION BY A.emsId,A.souEqpmntId
        ORDER BY A.dsbltyOcrnDt DESC,A.dataSource,A.eventSeq DESC) AS facilityRank
-     FROM (<include refid="workflowSource"/>) A WHERE A.exceptionYn='N') R WHERE R.facilityRank=1
+     FROM (<include refid="workflowSource"/>) A
+     WHERE A.exceptionYn='N' AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F WHERE F.FAULT_KEY=A.dsbltyNo AND F.PRCS_STTS_CD IN ('TEMP_ACTN','CONFIRMED','COMPLETED'))) R WHERE R.facilityRank=1
    ORDER BY R.dsbltyOcrnDt DESC,R.dataSource,R.eventSeq DESC
  </select>
  <select id="selectWorkflowSummary" parameterType="map" resultType="map">

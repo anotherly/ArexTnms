@@ -20,7 +20,7 @@ import kr.co.TRSolution.tnms.setting.vo.UiSettingVO;
 @Service("settingService")
 public class SettingServiceImpl implements SettingService {
     private static final String STATION_STATUS_PRIORITY = "STATION_STATUS_PRIORITY";
-    private static final Set<String> STATION_STATUS_CODES = new HashSet<String>(Arrays.asList("CRITICAL", "CAUTION", "NORMAL"));
+    private static final Set<String> STATION_STATUS_CODES = new HashSet<String>(Arrays.asList("CRITICAL", "CAUTION", "NORMAL", "UNKNOWN"));
     private static final String MAP_CRITICAL = "DASHBOARD_CRITICAL_GRADES";
     private static final String MAP_CAUTION = "DASHBOARD_CAUTION_GRADES";
     private static final String MAP_NORMAL = "DASHBOARD_NORMAL_GRADES";
@@ -136,7 +136,7 @@ public class SettingServiceImpl implements SettingService {
         Set<String> unique = new HashSet<String>();
         for (String code : codes) unique.add(normalizeStatusCode(code));
         if (codes.length != STATION_STATUS_CODES.size() || !unique.equals(STATION_STATUS_CODES)) {
-            throw new IllegalArgumentException("역사 대표색 우선순위는 심각, 주의, 정상 항목을 중복 없이 모두 포함해야 합니다.");
+            throw new IllegalArgumentException("역사 대표색 우선순위는 심각, 주의, 정상, 통신단절 항목을 중복 없이 모두 포함해야 합니다.");
         }
     }
     private void validateGradeMappingIfIncluded(List<UiSettingVO> list) {

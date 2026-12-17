@@ -247,27 +247,35 @@ function normalizeStatusCode(code){
   if (code === 'OFFLINE' || code === 'NO_DATA') return 'UNKNOWN';
   return code;
 }
-function applyStatusClass(control, statusCode, fixedMnls){
+function applyStatusClass(control, statusCode, fixedMnls, hasDevices){
   control.classList.remove('db-normal','db-warning','db-critical','db-offline','db-unknown','db-mnls');
   const code = normalizeStatusCode(statusCode);
-  if (fixedMnls && code !== 'CRITICAL' && code !== 'CAUTION') {
+  if (fixedMnls && code !== 'CRITICAL' && code !== 'CAUTION' && !(code==='UNKNOWN' && hasDevices)) {
     control.classList.add('db-mnls');
     return;
   }
   control.classList.add(code === 'CRITICAL' ? 'db-critical' : code === 'CAUTION' ? 'db-warning' : code === 'UNKNOWN' || code === 'NO_DATA' ? 'db-unknown' : 'db-normal');
 }
-function applyRouteStatus(name, statusCode){
+function applyRouteStatus(name, statusCode, hasDevices){
   const code = normalizeStatusCode(statusCode);
   routeNodes.filter(node => node.dataset.node === name).forEach(function(node){
-    node.classList.remove('db-normal','db-warning','db-critical','db-offline','db-unknown');
+    node.classList.remove('db-normal','db-warning','db-critical','db-offline','db-unknown','db-no-devices');
     node.classList.add(code === 'CRITICAL' ? 'db-critical' : code === 'CAUTION' ? 'db-warning' : code === 'UNKNOWN' || code === 'NO_DATA' ? 'db-unknown' : 'db-normal');
+    if(code==='UNKNOWN'&&!hasDevices)node.classList.add('db-no-devices');
     const group=node.closest('.station-hit');
     if(group){
       group.classList.toggle('tnms-critical-station',code==='CRITICAL');
+      group.classList.toggle('tnms-warning-station',code==='CAUTION');
+      group.classList.toggle('tnms-offline-station',code==='UNKNOWN' && hasDevices);
+      if(!group.querySelector('.tnms-fault-middle')){
+        const middle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        middle.setAttribute('class','tnms-fault-middle');middle.setAttribute('r','11');middle.setAttribute('aria-hidden','true');
+        node.after(middle);
+      }
       if(!group.querySelector('.tnms-fault-core')){
         const core=document.createElementNS('http://www.w3.org/2000/svg','circle');
         core.setAttribute('class','tnms-fault-core');core.setAttribute('r','6');core.setAttribute('aria-hidden','true');
-        node.after(core);
+        group.querySelector('.tnms-fault-middle').after(core);
       }
     }
   });
@@ -330,9 +338,9 @@ function applyDashboardData(data) {
     const controls=[...stationButtons,...watchButtons].filter(x=>x.dataset.location===item.stnNm);
     controls.forEach(function(control){
       const fixedMnls = item.mnlsStnYn === 'Y' && control.classList.contains('watch-chip');
-      applyStatusClass(control, item.sttsCd, fixedMnls);
+      applyStatusClass(control, item.sttsCd, fixedMnls, Number(item.totalNocs||0)>0);
     });
-    if (item.mnlsStnYn !== 'Y') applyRouteStatus(item.stnNm, item.sttsCd);
+    if (item.mnlsStnYn !== 'Y') applyRouteStatus(item.stnNm, item.sttsCd, Number(item.totalNocs||0)>0);
   });
 }
 function applyStationDetail(items,loading) {

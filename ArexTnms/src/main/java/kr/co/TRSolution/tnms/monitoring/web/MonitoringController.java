@@ -54,7 +54,7 @@ public class MonitoringController extends BaseController {
     @Resource(name = "systemCodeRegistry") private kr.co.TRSolution.tnms.gateway.service.SystemCodeRegistry systemCodes;
     @Resource(name = "webFaultProcessMapper") private kr.co.TRSolution.tnms.fault.mapper.WebFaultProcessMapper processMapper;
 
-    /** Dashboard station panel: physical state, not operator workflow state. */
+    /** Dashboard station panel: unhandled active faults and current device state. */
     @RequestMapping(value = "/main/dashboard-system-detail.ajax", method = RequestMethod.GET)
     public ModelAndView dashboardSystemDetail(@RequestParam("linkSysCd") String linkSysCd,
                                                @RequestParam("stnCd") String stnCd) {
@@ -64,7 +64,7 @@ public class MonitoringController extends BaseController {
             kr.co.TRSolution.tnms.common.security.SystemDataScope.requireSystem(linkSysCd);
             EquipmentVO query = new EquipmentVO(); query.setLinkSysCd(linkSysCd); query.setStnCd(stnCd);
             java.util.Map<String,Object> args = new java.util.HashMap<String,Object>();
-            args.put("linkSysCd",linkSysCd); args.put("stnCd",stnCd); args.put("physicalOnly",Boolean.TRUE);
+            args.put("linkSysCd",linkSysCd); args.put("stnCd",stnCd);
             java.util.Map<String,Object> scoped = gatewayLiveService.scope(args);
             java.util.List<java.util.Map<String,Object>> faults = new java.util.ArrayList<java.util.Map<String,Object>>(gatewayLiveService.activeFaults(args));
             faults.addAll(processMapper.selectWebThresholdFaults(scoped));

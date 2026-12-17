@@ -89,7 +89,7 @@
     root.setProperty('--red',statusPalette.CRITICAL.color);
     root.setProperty('--gray',statusPalette.UNKNOWN.color);
     root.setProperty('--unknown',statusPalette.UNKNOWN.color);
-    [['normal','NORMAL'],['warning','CAUTION'],['danger','CRITICAL'],['offline','UNKNOWN'],['unknown','UNKNOWN']].forEach(function(pair){
+    [['normal','NORMAL'],['warning','CAUTION'],['danger','CRITICAL'],['offline','UNKNOWN']].forEach(function(pair){
       const style=shapeStyles[pair[0]],value=statusPalette[pair[1]];
       style.stroke=value.color;style.fill=translucent(value.color);
     });
@@ -106,14 +106,14 @@
 
   function countsMarkup(station){
     const result = [];
-    if(station.red) result.push(`<span><i style="background:${statusPalette.CRITICAL.color}"></i>${station.red}건</span>`);
-    if(station.orange) result.push(`<span><i style="background:${statusPalette.CAUTION.color}"></i>${station.orange}건</span>`);
-    if(station.gray) result.push(`<span><i style="background:${statusPalette.UNKNOWN.color}"></i>${station.gray}건</span>`);
-    if(station.unknown) result.push(`<span><i style="background:${statusPalette.UNKNOWN.color}"></i>${station.unknown}건</span>`);
+    if(station.red) result.push(`<span><i class="status-ring" style="--ring-color:${statusPalette.CRITICAL.color}"></i>${station.red}건</span>`);
+    if(station.orange) result.push(`<span><i class="status-ring" style="--ring-color:${statusPalette.CAUTION.color}"></i>${station.orange}건</span>`);
+    if(station.gray) result.push(`<span><i class="status-ring" style="--ring-color:${statusPalette.UNKNOWN.color}"></i>${station.gray}건</span>`);
+    if(station.unknown) result.push(`<span><i class="status-ring" style="--ring-color:${statusPalette.UNKNOWN.color}"></i>${station.unknown}건</span>`);
     return result.join("");
   }
 
-  function isFaultStation(station){return station.status==='danger'||station.status==='warning';}
+  function isFaultStation(station){return station.status==='danger'||station.status==='warning'||(station.status==='offline');}
   function stationShapeStatus(station){return station.isMnls&&!isFaultStation(station)?'mnls':station.status;}
   function createNode(station){
     const button = document.createElement("button");
@@ -160,6 +160,8 @@
       shapeStyles[status].stroke=color;
       shapeStyles[status].fill=translucent(color);
     });
+    shapeStyles.unknown.stroke=dark?'#627184':'#a1a1a1';
+    shapeStyles.unknown.fill=dark?'rgba(148,163,184,.09)':'#f0f0f0';
     shapeStyles.mnls.fill=dark ? 'rgba(105,191,248,.13)' : '#f2f9ff';
     selectedStyle.fill=dark ? '#21456b' : '#176df4';
     selectedStyle.stroke=dark ? '#61b5ff' : '#0b4fba';
@@ -318,7 +320,7 @@
     });
     currentSystem = tab.dataset.system;
     currentSystemCode = tab.dataset.systemCode;
-    stations.forEach(station=>{station.status="unknown";station.red=station.orange=station.gray=station.unknown=0;station.loaded=false;station.stnCd=null;station.lastClctDt="";const button=nodes.querySelector('[data-station="'+station.name+'"]');if(button){button.className="station-node status-"+stationShapeStatus(station)+(station.name===selectedStation?" is-selected":"");button.querySelector(".station-counts").textContent="";}});
+    stations.forEach(station=>{station.status="unknown";station.red=station.orange=station.gray=station.unknown=0;station.loaded=false;station.hasDevices=false;station.stnCd=null;station.lastClctDt="";const button=nodes.querySelector('[data-station="'+station.name+'"]');if(button){button.className="station-node status-"+stationShapeStatus(station)+(station.name===selectedStation?" is-selected":"");button.querySelector(".station-counts").textContent="";}});
     renderNetworkShapes();
     parent.postMessage({source:'tnms-planner',type:'system-stations',linkSysCd:currentSystemCode},location.origin);
     const station = stations.find(item => item.name === selectedStation) || stations[5];
@@ -348,8 +350,9 @@
   function applySystemStations(items){
     stations.forEach(function(station){
       const item=(items||[]).find(x=>x.stnNm===normalizedStationName(station.name));
-      station.loaded=true;station.stnCd=item?item.stnCd:null;
+      station.loaded=true;station.stnCd=item?item.stnCd:null;station.hasDevices=Number(item&&item.totalNocs||0)>0;
       station.status=item?dashboardStatus(item.sttsCd):"unknown";
+      if(station.status==='unknown'&&station.hasDevices)station.status='offline';
       const value=item||{};
       station.red=Number(value.criticalNocs||0);
       station.orange=Number(value.cautionNocs||0);
@@ -358,7 +361,7 @@
       station.lastClctDt=value.lastClctDt||'';
       station.isMnls = station.isMnls || value.mnlsStnYn === 'Y';
       const button=document.querySelector('.station-node[data-station="'+station.name+'"]');
-      if(button){button.className='station-node '+('status-'+stationShapeStatus(station))+(station.name===selectedStation?' is-selected':'');button.querySelector('.station-counts').innerHTML=countsMarkup(station)}
+      if(button){button.className='station-node '+('status-'+stationShapeStatus(station))+(station.status==='offline'?' is-offline':'')+(station.name===selectedStation?' is-selected':'');button.querySelector('.station-counts').innerHTML=countsMarkup(station)}
     });
     renderNetworkShapes();
     const selected=stations.find(x=>x.name===selectedStation);if(selected)updateDetails(selected);

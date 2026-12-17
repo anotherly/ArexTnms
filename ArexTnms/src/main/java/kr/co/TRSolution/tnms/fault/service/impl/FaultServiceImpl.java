@@ -26,7 +26,7 @@ public class FaultServiceImpl implements FaultService {
 
   @Override @Transactional(readOnly=true) public Map<String,Object> selectRealtime(Map<String,Object> p){return workflow(p,true);}
   @Override @Transactional(readOnly=true) public Map<String,Object> selectHistory(Map<String,Object> p){return workflow(p,false);}
-  /** Facility display includes physically active faults even if an operator transferred/completed them. */
+  /** Facility display includes only unhandled active faults. */
   @Override @Transactional(readOnly=true) public List<Map<String,Object>> selectFacilityActive(Map<String,Object> p){
     Map<String,Object> query=gatewayLiveService.scope(p);query.put("live",true);query.put("todayOnly",false);
     return overlay(processMapper.selectFacilityActive(query));

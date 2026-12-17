@@ -1304,3 +1304,19 @@ body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-w
 body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip:is(.db-critical,.db-warning).point-active{background:#17293e!important}
 /* Keep the static selection cue separate from the critical border animation. */
 body.embedded-dashboard.dashboard-type-map .route-svg .tnms-map-watch-chip.db-critical.point-active{box-shadow:inset 0 0 0 1px #2474e5!important}
+
+/* V8: same outer radius/scale/stroke as V7 critical; enlarge only inner neutral disk. */
+body.embedded-dashboard .route-svg .station-hit{--tnms-marker-bg:#fff}
+body.embedded-dashboard.dashboard-dark .route-svg .station-hit{--tnms-marker-bg:#17293e}
+body.embedded-dashboard .route-svg .station-hit.tnms-critical-station{--tnms-marker-color:var(--red)}
+body.embedded-dashboard .route-svg .station-hit.tnms-warning-station{--tnms-marker-color:var(--orange)}
+body.embedded-dashboard .route-svg .station-hit.tnms-offline-station{--tnms-marker-color:var(--unknown)}
+body.embedded-dashboard .route-svg .station-hit .tnms-fault-middle{display:none;pointer-events:none;transform-box:fill-box;transform-origin:center;transform:scale(var(--tnms-marker-inverse-x,1),var(--tnms-marker-inverse-y,1))}
+body.embedded-dashboard .route-svg .station-hit:is(.tnms-critical-station,.tnms-warning-station,.tnms-offline-station) .route-node{fill:var(--tnms-marker-color)!important;stroke:var(--tnms-marker-color)!important;stroke-width:5!important;transform:scale(calc(var(--tnms-marker-inverse-x,1)*1.55),calc(var(--tnms-marker-inverse-y,1)*1.55))!important}
+body.embedded-dashboard .route-svg .station-hit:is(.tnms-critical-station,.tnms-warning-station,.tnms-offline-station) .tnms-fault-middle{display:block;fill:var(--tnms-marker-bg)!important;stroke:none!important;stroke-width:0!important}
+body.embedded-dashboard .route-svg .station-hit:is(.tnms-critical-station,.tnms-warning-station,.tnms-offline-station) .tnms-fault-core{display:block;fill:var(--tnms-marker-color)!important;stroke:none!important;stroke-width:0!important}
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-map-watch-chip.db-unknown{border:2px solid var(--unknown)!important;color:var(--unknown)!important}
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-map-watch-chip.db-unknown.point-active{outline:2px dashed #2474e5;outline-offset:2px}
+
+body.embedded-dashboard .route-svg .route-node.db-no-devices{stroke:#a1a1a1!important}
+body.embedded-dashboard.dashboard-dark .route-svg .route-node.db-no-devices{stroke:#627184!important}
