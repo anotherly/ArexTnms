@@ -280,3 +280,12 @@
     transform: translate(-50%, -50%) scale(1.35);
   }
 }
+
+/* V11: no registered device retains the blue unmanned marker; registered
+   unmanned devices show their real operating state without losing the shape. */
+.facility-planner-page .tnms-route-stop.unmanned:is(.normal,.warn,.bad) .tnms-route-dot {
+  border-color: var(--tnms-status-color);
+}
+.facility-planner-page .tnms-route-stop.unmanned:is(.normal,.warn,.bad) .tnms-route-dot::after {
+  background: var(--tnms-status-color);
+}

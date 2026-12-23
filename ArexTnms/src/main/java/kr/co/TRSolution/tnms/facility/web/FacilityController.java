@@ -22,7 +22,7 @@ public class FacilityController extends BaseController {
             String system=input.get("linkSysCd");
             if(!java.util.Arrays.asList("SCADA_SEC", "VMS", "EMS_TX", "EMS_PIDS", "PBX").contains(system)) return fail("조회할 설비를 확인해 주세요.");
             Map<String,Object> p=new HashMap<String,Object>();
-            for(String key:new String[]{"linkSysCd","stnCd","startDt","endDt","grade","keyword","prcsSttsCd","eventYn","page","pageSize"})
+            for(String key:new String[]{"linkSysCd","stnCd","startDt","endDt","grade","keyword","prcsSttsCd","eventYn","page","pageSize","sortKey","sortDir"})
                 if(input.containsKey(key)) p.put(key,input.get(key));
             p.put("facilityHistory",Boolean.TRUE);
             if("Y".equals(input.get("recent"))) p.put("facilityRecent",Boolean.TRUE);
@@ -38,7 +38,7 @@ public class FacilityController extends BaseController {
         String system=input.get("linkSysCd");
         if(!java.util.Arrays.asList("SCADA_SEC","VMS","EMS_TX","EMS_PIDS","PBX").contains(system)){response.sendError(400);return;}
         Map<String,Object> p=new HashMap<String,Object>();
-        for(String key:new String[]{"linkSysCd","stnCd","startDt","endDt","grade","keyword","prcsSttsCd","eventYn"})
+        for(String key:new String[]{"linkSysCd","stnCd","startDt","endDt","grade","keyword","prcsSttsCd","eventYn","sortKey","sortDir"})
             if(input.containsKey(key))p.put(key,input.get(key));
         p.put("facilityHistory",Boolean.TRUE);
         java.util.List<Map<String,Object>> rows=(java.util.List<Map<String,Object>>)faultService.selectHistory(p).get("faults");

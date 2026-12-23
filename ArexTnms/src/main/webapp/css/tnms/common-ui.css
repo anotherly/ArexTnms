@@ -38,3 +38,11 @@
 
 /* 2026-09-18 주요 정보 텍스트 최소 크기 */
 .station small,.map-point small{font-size:10px;}
+
+/* V9 list header sorting: small, keyboard accessible; preserve header width */
+th .tnms-sort-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;background:transparent;color:inherit;font:inherit;padding:0 2px;cursor:pointer;white-space:nowrap;max-width:100%;min-height:0;height:auto;min-width:0;line-height:inherit;box-shadow:none;}
+th .tnms-sort-arrow{font-size:10px;line-height:1;opacity:.62;color:currentColor;flex:none}
+th[aria-sort="ascending"] .tnms-sort-arrow,th[aria-sort="descending"] .tnms-sort-arrow{opacity:1;color:#2586e8}
+th .tnms-sort-button:focus-visible{outline:2px solid #2586e8;outline-offset:2px;border-radius:2px}
+.fault-operating-card.warn{border-color:#db8b00!important;background:#fff4dd!important;color:#9b5b00!important}
+.fault-operating-card.normal{border-color:#3f9e00!important;background:#f1faed!important}

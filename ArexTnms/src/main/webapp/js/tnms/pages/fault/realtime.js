@@ -388,7 +388,7 @@ async function openEquipmentDetail(dsbltyNo) {
     const facilityRoutes={EMS_TX:['transmission','systems'],EMS_PIDS:['pids','equipment'],SCADA_SEC:['scada','scada'],PBX:['pbx','switch'],VMS:['cctv','cctv']};
     const route=facilityRoutes[fault.linkSysCd];
     const editUrl=route&&hasPermission(route[1],'mdfcnAuthrtYn')?CONTEXT_PATH+'/facility/'+route[0]+'.do?'+new URLSearchParams({screen:route[1],stnCd:e.stnCd||'',editDeviceId:deviceId}):'';
-    const stts = ({NORMAL:'정상',CAUTION:'주의',CRITICAL:'심각',UNKNOWN:'통신단절',WARNING:'주의'}[e.sttsCd] || e.sttsCd || '-');
+    const stts = ({NORMAL:'정상',CAUTION:'주의',CRITICAL:'심각',UNKNOWN:'주의',OFFLINE:'주의',WARNING:'주의'}[e.sttsCd] || e.sttsCd || '-');
     showModal('<div class="fault-modal-wide fault-stage3-dialog">' +
       '<div class="mgmt-modal-title"><h2>장비 상세</h2><button type="button" class="fault-stage3-close" aria-label="닫기" onclick="closeModal()">×</button></div>' +
       '<h3 class="fault-section-title">장비 기본정보 <span class="fault-title-grade">' + mgmtBadge(faultRecoveryName(fault) === '발생 중' ? '장애 발생' : '정상', faultRecoveryName(fault) === '발생 중' ? 'bad' : '') + '</span></h3>' +
@@ -404,7 +404,7 @@ async function openEquipmentDetail(dsbltyNo) {
       '</div>' +
       '<h3 class="fault-section-title">현재 운영정보</h3>' +
       '<div class="fault-operating-grid">' +
-        '<div class="fault-operating-card ' + (e.sttsCd === 'CRITICAL' || e.sttsCd === 'UNKNOWN' ? 'bad' : '') + '"><span>운영상태</span><b>' + mgmtE(stts) + '</b></div>' +
+        '<div class="fault-operating-card ' + (e.sttsCd === 'CRITICAL' ? 'bad' : ['CAUTION','UNKNOWN','OFFLINE','WARNING'].includes(e.sttsCd)?'warn':e.sttsCd==='NORMAL'?'normal':'') + '"><span>운영상태</span><b>' + mgmtE(stts) + '</b></div>' +
         '<div class="fault-operating-card info"><span>최근 응답</span><b>' + mgmtE(mgmtDt(e.lastRspnsDt || e.clctDt)) + '</b></div>' +
         '<div class="fault-operating-card cpu"><span>CPU 사용률</span><b>' + (e.cpuUsgrt == null ? '수신값 확인' : mgmtE(e.cpuUsgrt + '%')) + '</b></div>' +
         '<div class="fault-operating-card memory"><span>Memory 사용률</span><b>' + (e.mmryUsgrt == null ? '수신값 확인' : mgmtE(e.mmryUsgrt + '%')) + '</b></div>' +
@@ -517,3 +517,4 @@ window.TNMS_PAGE_INIT = async function(){
     if(!checkedFaults().length)fetchRealtime(FAULT_PAGE,true);
   },10000);
 };
+

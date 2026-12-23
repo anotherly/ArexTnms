@@ -20,7 +20,7 @@ import kr.co.TRSolution.tnms.setting.vo.UiSettingVO;
 @Service("settingService")
 public class SettingServiceImpl implements SettingService {
     private static final String STATION_STATUS_PRIORITY = "STATION_STATUS_PRIORITY";
-    private static final Set<String> STATION_STATUS_CODES = new HashSet<String>(Arrays.asList("CRITICAL", "CAUTION", "NORMAL", "UNKNOWN"));
+    private static final Set<String> STATION_STATUS_CODES = new HashSet<String>(Arrays.asList("CRITICAL", "CAUTION", "NORMAL"));
     private static final String MAP_CRITICAL = "DASHBOARD_CRITICAL_GRADES";
     private static final String MAP_CAUTION = "DASHBOARD_CAUTION_GRADES";
     private static final String MAP_NORMAL = "DASHBOARD_NORMAL_GRADES";
@@ -37,7 +37,9 @@ public class SettingServiceImpl implements SettingService {
         result.put("codeGroups", groups);
         result.put("selectedGroupId", selected);
         result.put("codes", selected == null ? java.util.Collections.emptyList() : settingMapper.selectCommonCodeList(selected));
-        result.put("severityCodes", settingMapper.selectCommonCodeList("CD_SYST"));
+        List<CommonCodeVO> stateCodes = new java.util.ArrayList<>(settingMapper.selectCommonCodeList("CD_SYST"));
+        stateCodes.removeIf(c -> !Arrays.asList("CD_SYST_001","CD_SYST_002","CD_SYST_003").contains(c.getComCd()));
+        result.put("severityCodes", stateCodes);
         result.put("faultGradeCodes", settingMapper.selectCommonCodeList("CD_FALT"));
         return result;
     }
@@ -117,7 +119,7 @@ public class SettingServiceImpl implements SettingService {
         if (value == null) return "";
         String code = value.trim();
         if ("WARNING".equals(code)) return "CAUTION";
-        return "OFFLINE".equals(code) ? "UNKNOWN" : code;
+        return code;
     }
 
     private String normalizeStationStatusPriority(String value) {
@@ -126,7 +128,7 @@ public class SettingServiceImpl implements SettingService {
         Set<String> unique = new HashSet<String>();
         for (String code : codes) {
             String normalizedCode = normalizeStatusCode(code);
-            if (unique.add(normalizedCode)) normalized.add(normalizedCode);
+            if (!"UNKNOWN".equals(normalizedCode) && !"OFFLINE".equals(normalizedCode) && unique.add(normalizedCode)) normalized.add(normalizedCode);
         }
         return String.join(",", normalized);
     }
@@ -136,7 +138,7 @@ public class SettingServiceImpl implements SettingService {
         Set<String> unique = new HashSet<String>();
         for (String code : codes) unique.add(normalizeStatusCode(code));
         if (codes.length != STATION_STATUS_CODES.size() || !unique.equals(STATION_STATUS_CODES)) {
-            throw new IllegalArgumentException("역사 대표색 우선순위는 심각, 주의, 정상, 통신단절 항목을 중복 없이 모두 포함해야 합니다.");
+            throw new IllegalArgumentException("역사 대표색 우선순위는 심각, 주의, 정상 항목을 중복 없이 모두 포함해야 합니다.");
         }
     }
     private void validateGradeMappingIfIncluded(List<UiSettingVO> list) {
@@ -163,6 +165,7 @@ public class SettingServiceImpl implements SettingService {
                 if (!all.add(grade)) throw new IllegalArgumentException("장애등급은 하나의 메인 상태에만 매핑할 수 있습니다: " + grade);
             }
         }
+        if (!Arrays.asList(values.get(MAP_CAUTION).split(",")).stream().anyMatch(v -> "UNKNOWN".equals(v.trim()))) throw new IllegalArgumentException("통신단절은 주의 상태로 고정됩니다.");
         if (!all.equals(SOURCE_GRADE_CODES)) throw new IllegalArgumentException("긴급·높음·낮음·경고·정보·해제·통신단절을 모두 한 번씩 매핑해 주세요.");
     }
 

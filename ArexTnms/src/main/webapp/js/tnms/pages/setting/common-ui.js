@@ -1,20 +1,19 @@
 (function(){
   let data={uiSettings:[],codeGroups:[],codes:[],severityCodes:[],faultGradeCodes:[],selectedGroupId:''};
   const settingOrder=['LIST_ROW_CNT','PSWD_CHG_NOTICE_DAY','DASHBOARD_REFRESH_SEC','ALRM_POPUP_GRD','ALRM_SOUND_GRD','DASHBOARD_55IN_USE_YN','DASHBOARD_OFFLINE_MIN'];
-  const severityCodes=['CD_SYST_003','CD_SYST_002','CD_SYST_001','CD_SYST_004'];
+  const severityCodes=['CD_SYST_003','CD_SYST_002','CD_SYST_001'];
   const statusIdToLegacy={CD_SYST_001:'CRITICAL',CD_SYST_002:'CAUTION',CD_SYST_003:'NORMAL',CD_SYST_004:'UNKNOWN'};
   const legacyToStatusId={CRITICAL:'CD_SYST_001',CAUTION:'CD_SYST_002',NORMAL:'CD_SYST_003',UNKNOWN:'CD_SYST_004'};
   function legacyStatus(id){return statusIdToLegacy[id]||id;}
-  const defaultStationPriority=['CRITICAL','CAUTION','NORMAL','UNKNOWN'];
+  const defaultStationPriority=['CRITICAL','CAUTION','NORMAL'];
   const mappingSettingCodes=['DASHBOARD_CRITICAL_GRADES','DASHBOARD_CAUTION_GRADES','DASHBOARD_NORMAL_GRADES'];
-  const sourceGrades=[['EMERGENCY','긴급'],['HIGH','높음'],['LOW','낮음'],['WARNING','경고'],['INFO','정보'],['CLEAR','해제'],['UNKNOWN','통신단절']];
+  const sourceGrades=[['EMERGENCY','긴급'],['HIGH','높음'],['LOW','낮음'],['WARNING','경고'],['INFO','정보'],['CLEAR','해제']];
 
   function option(value,label,current){return `<option value="${escapeHtml(value)}" ${String(value)===String(current)?'selected':''}>${escapeHtml(label)}</option>`}
   function selectControl(x,options){return `<select class="form-control ui-setting-value" data-code="${escapeHtml(x.uiStngCd)}">${options.map(v=>option(v[0],v[1],x.uiStngVl)).join('')}</select>`}
   function stationPriorityCodes(){
     const setting=(data.uiSettings||[]).find(x=>x.uiStngCd==='STATION_STATUS_PRIORITY');
     const values=String(setting&&setting.uiStngVl||'').split(',').map(v=>v.trim()).map(v=>v==='OFFLINE'?'UNKNOWN':v==='WARNING'?'CAUTION':v).filter(v=>defaultStationPriority.includes(v));
-    if(values.length===3&&new Set(values).size===3&&!values.includes('UNKNOWN')) values.push('UNKNOWN');
     return values.length===defaultStationPriority.length&&new Set(values).size===defaultStationPriority.length?values:defaultStationPriority.slice();
   }
   function severityLabel(code){
@@ -86,7 +85,7 @@
     document.querySelectorAll('.severity-hex').forEach(el=>el.addEventListener('input',()=>{if(/^#[0-9a-f]{6}$/i.test(el.value))el.parentElement.querySelector('.severity-color').value=el.value}));
     document.querySelectorAll('.severity-name').forEach(el=>el.addEventListener('input',()=>{const row=el.closest('[data-severity-code]');const cell=row&&document.querySelector(`[data-priority-code="${row.dataset.severityCode}"] span`);if(cell)cell.textContent=el.value.trim()||row.dataset.severityCode;}));
   }
-  window.loadSettings=async function(groupId){try{const p=groupId?'?groupId='+encodeURIComponent(groupId):'';data=await api('/setting/common-ui/data.ajax'+p);render()}catch(e){showToast(e.message,true)}};
+  window.loadSettings=async function(groupId){try{const p=groupId?'?groupId='+encodeURIComponent(groupId):'';data=await api('/setting/common-ui/data.ajax'+p);if(data.selectedGroupId==='CD_SYST')data.codes=(data.codes||[]).filter(x=>x.comCd!=='CD_SYST_004');render()}catch(e){showToast(e.message,true)}};
   window.moveSeverityPriority=function(code,direction){
     const tbody=document.querySelector('.severity-settings tbody');
     if(!tbody)return;
@@ -126,7 +125,7 @@
     for(const row of rows){const x=original[row.dataset.codeRow]||{};await api('/setting/common-ui/code.ajax',{method:'POST',body:new URLSearchParams({_authAction:'MDFCN',comCdGroupId:data.selectedGroupId,comCd:row.dataset.codeRow,comCdNm:row.querySelector('.code-name').value.trim(),comCdExpln:x.comCdExpln||'',comCdSeq:row.querySelector('.code-seq').value,comCdUseYn:row.querySelector('.code-use').value,ext1Cn:x.ext1Cn||''})})}
     showToast('공통코드 관리 내용을 저장했습니다.');await window.loadSettings(data.selectedGroupId);
   }catch(e){showToast(e.message,true)}};
-  window.saveGradeMappingSection=async function(){try{const groups={CRITICAL:[],CAUTION:[],NORMAL:[]};document.querySelectorAll('[data-source-grade]').forEach(row=>groups[row.querySelector('.grade-target').value].push(row.dataset.sourceGrade));const payload=[{uiStngCd:'DASHBOARD_CRITICAL_GRADES',uiStngVl:groups.CRITICAL.join(',')},{uiStngCd:'DASHBOARD_CAUTION_GRADES',uiStngVl:groups.CAUTION.join(',')},{uiStngCd:'DASHBOARD_NORMAL_GRADES',uiStngVl:groups.NORMAL.join(',')}];await api('/setting/common-ui/ui.ajax',{method:'POST',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify(payload)});showToast('장애등급 그룹 매핑을 저장했습니다.');await window.loadSettings(data.selectedGroupId)}catch(e){showToast(e.message,true)}};
+  window.saveGradeMappingSection=async function(){try{const groups={CRITICAL:[],CAUTION:[],NORMAL:[]};document.querySelectorAll('[data-source-grade]').forEach(row=>groups[row.querySelector('.grade-target').value].push(row.dataset.sourceGrade));groups.CAUTION.push('UNKNOWN');const payload=[{uiStngCd:'DASHBOARD_CRITICAL_GRADES',uiStngVl:groups.CRITICAL.join(',')},{uiStngCd:'DASHBOARD_CAUTION_GRADES',uiStngVl:groups.CAUTION.join(',')},{uiStngCd:'DASHBOARD_NORMAL_GRADES',uiStngVl:groups.NORMAL.join(',')}];await api('/setting/common-ui/ui.ajax',{method:'POST',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify(payload)});showToast('장애등급 그룹 매핑을 저장했습니다.');await window.loadSettings(data.selectedGroupId)}catch(e){showToast(e.message,true)}};
   window.saveSeveritySection=async function(){try{await saveSeveritySettings();await saveStationPriority();showToast('이벤트 등급·컬러와 역사 대표색 순위를 저장했습니다.');await window.loadSettings(data.selectedGroupId)}catch(e){showToast(e.message,true)}};
   window.openCodeModal=function(code){const x=(data.codes||[]).find(v=>v.comCd===code)||{comCdGroupId:data.selectedGroupId,comCdSeq:1,comCdUseYn:'Y'};showModal(`<div class="modal-head"><h2>공통코드 ${code?'수정':'등록'}</h2><button class="modal-close" onclick="closeModal()">×</button></div><form id="codeForm"><input type="hidden" name="comCdGroupId" value="${escapeHtml(x.comCdGroupId)}"><input type="hidden" name="ext1Cn" value="${escapeHtml(x.ext1Cn||'')}"><div class="edit-form"><label>코드 *</label><div><input class="form-control" name="comCd" maxlength="11" value="${escapeHtml(x.comCd||'')}" ${code?'readonly':''} required></div><label>코드명 *</label><div><input class="form-control" name="comCdNm" maxlength="100" value="${escapeHtml(x.comCdNm||'')}" required></div><label>설명</label><div><input class="form-control" name="comCdExpln" maxlength="4000" value="${escapeHtml(x.comCdExpln||'')}"></div><label>순서</label><div><input class="form-control" name="comCdSeq" type="number" min="1" value="${x.comCdSeq||1}"></div><label>사용여부</label><div><select class="form-control" name="comCdUseYn"><option value="Y" ${x.comCdUseYn!=='N'?'selected':''}>사용</option><option value="N" ${x.comCdUseYn==='N'?'selected':''}>미사용</option></select></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">취소</button><button class="btn primary">저장</button></div></form>`);document.getElementById('codeForm').addEventListener('submit',async function(e){e.preventDefault();try{const body=new URLSearchParams(new FormData(e.target));body.set('_authAction',code?'MDFCN':'REG');await api('/setting/common-ui/code.ajax',{method:'POST',body:body});closeModal();showToast('공통코드를 저장했습니다.');await window.loadSettings(data.selectedGroupId)}catch(err){showToast(err.message,true)}})};
   window.TNMS_PAGE_INIT=window.loadSettings;

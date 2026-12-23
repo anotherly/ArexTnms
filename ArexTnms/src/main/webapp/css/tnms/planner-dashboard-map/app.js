@@ -37,14 +37,15 @@ function findDashboardStation(name) {
 function summaryFor(name) {
   const station = findDashboardStation(name);
   if (!station) return '전체 시스템 상태를 조회 중입니다.';
-  return `등록장비 ${station.totalNocs || 0} · ${dashboardPalette.NORMAL.label} ${station.normalNocs || 0} · ${dashboardPalette.CAUTION.label} ${station.cautionNocs || 0} · ${dashboardPalette.CRITICAL.label} ${station.criticalNocs || 0} · ${dashboardPalette.UNKNOWN.label} ${Number(station.unknownNocs || 0)+Number(station.offlineNocs || 0)}`;
+  if (Number(station.totalNocs||0)<=0) return '등록장비 0 · 등록 장비 없음';
+  return `등록장비 ${station.totalNocs || 0} · ${dashboardPalette.NORMAL.label} ${station.normalNocs || 0} · ${dashboardPalette.CAUTION.label} ${station.cautionNocs || 0} · ${dashboardPalette.CRITICAL.label} ${station.criticalNocs || 0}`;
 }
 
 function setPanelContent(name) {
   detailTitle.textContent = titleFor(name);
   detailSummary.textContent = summaryFor(name);
-  const station=findDashboardStation(name), status=station?normalizeStatusCode(station.sttsCd):'UNKNOWN';
-  panel.querySelector('.big-status').style.background=(dashboardPalette[status]||dashboardPalette.UNKNOWN).color;
+  const station=findDashboardStation(name), status=station?aggregateStatusCode(station):'NO_DATA';
+  panel.querySelector('.big-status').style.background=(dashboardPalette[status]||dashboardPalette.NO_DATA).color;
 }
 
 function clearSelectionVisuals() {
@@ -237,36 +238,40 @@ document.querySelectorAll('.nav-item').forEach(function(item){
 });
 
 function dashboardStatusClass(code) {
+  code = normalizeStatusCode(code);
   if (code === 'CRITICAL') return 'danger';
   if (code === 'CAUTION' || code === 'WARNING') return 'warn';
   if (code === 'NORMAL') return 'success';
   return 'off';
 }
 function normalizeStatusCode(code){
-  if (code === 'WARNING') return 'CAUTION';
-  if (code === 'OFFLINE' || code === 'NO_DATA') return 'UNKNOWN';
-  return code;
+  if (['WARNING','OFFLINE','UNKNOWN'].includes(code)) return 'CAUTION';
+  return ['NORMAL','CAUTION','CRITICAL','NO_DATA'].includes(code) ? code : 'NO_DATA';
+}
+function aggregateStatusCode(item){
+  // No monitored device is different from a monitored device with no PING.
+  return Number(item&&item.totalNocs||0)>0 ? normalizeStatusCode(item.sttsCd) : 'NO_DATA';
 }
 function applyStatusClass(control, statusCode, fixedMnls, hasDevices){
   control.classList.remove('db-normal','db-warning','db-critical','db-offline','db-unknown','db-mnls');
-  const code = normalizeStatusCode(statusCode);
-  if (fixedMnls && code !== 'CRITICAL' && code !== 'CAUTION' && !(code==='UNKNOWN' && hasDevices)) {
+  const code = hasDevices ? normalizeStatusCode(statusCode) : 'NO_DATA';
+  if (fixedMnls && !hasDevices) {
     control.classList.add('db-mnls');
     return;
   }
-  control.classList.add(code === 'CRITICAL' ? 'db-critical' : code === 'CAUTION' ? 'db-warning' : code === 'UNKNOWN' || code === 'NO_DATA' ? 'db-unknown' : 'db-normal');
+  control.classList.add(code === 'CRITICAL' ? 'db-critical' : code === 'CAUTION' ? 'db-warning' : code === 'NO_DATA' ? 'db-unknown' : 'db-normal');
 }
 function applyRouteStatus(name, statusCode, hasDevices){
-  const code = normalizeStatusCode(statusCode);
+  const code = hasDevices ? normalizeStatusCode(statusCode) : 'NO_DATA';
   routeNodes.filter(node => node.dataset.node === name).forEach(function(node){
     node.classList.remove('db-normal','db-warning','db-critical','db-offline','db-unknown','db-no-devices');
-    node.classList.add(code === 'CRITICAL' ? 'db-critical' : code === 'CAUTION' ? 'db-warning' : code === 'UNKNOWN' || code === 'NO_DATA' ? 'db-unknown' : 'db-normal');
-    if(code==='UNKNOWN'&&!hasDevices)node.classList.add('db-no-devices');
+    node.classList.add(code === 'CRITICAL' ? 'db-critical' : code === 'CAUTION' ? 'db-warning' : code === 'NO_DATA' ? 'db-unknown' : 'db-normal');
+    if(code==='NO_DATA'&&!hasDevices)node.classList.add('db-no-devices');
     const group=node.closest('.station-hit');
     if(group){
       group.classList.toggle('tnms-critical-station',code==='CRITICAL');
       group.classList.toggle('tnms-warning-station',code==='CAUTION');
-      group.classList.toggle('tnms-offline-station',code==='UNKNOWN' && hasDevices);
+      group.classList.remove('tnms-offline-station');
       if(!group.querySelector('.tnms-fault-middle')){
         const middle=document.createElementNS('http://www.w3.org/2000/svg','circle');
         middle.setAttribute('class','tnms-fault-middle');middle.setAttribute('r','11');middle.setAttribute('aria-hidden','true');
@@ -282,7 +287,7 @@ function applyRouteStatus(name, statusCode, hasDevices){
 }
 const dashboardPalette={
   NORMAL:{label:'정상',color:'#10A05D'},CAUTION:{label:'주의',color:'#FF9418'},
-  CRITICAL:{label:'장애',color:'#FF2B22'},UNKNOWN:{label:'통신단절',color:'#718096'}
+  CRITICAL:{label:'심각',color:'#FF2B22'},NO_DATA:{label:'등록 장비 없음',color:'#718096'}
 };
 function hexToRgba(hex,alpha){
   const value=String(hex||'').replace('#','');
@@ -291,7 +296,7 @@ function hexToRgba(hex,alpha){
   return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;
 }
 function setStatusSoftColors(root){
-  [['normal','NORMAL'],['warning','CAUTION'],['critical','CRITICAL'],['unknown','UNKNOWN']].forEach(function(pair){
+  [['normal','NORMAL'],['warning','CAUTION'],['critical','CRITICAL'],['unknown','NO_DATA']].forEach(function(pair){
     const color=dashboardPalette[pair[1]].color;
     root.setProperty(`--${pair[0]}-color`,color);
     root.setProperty(`--${pair[0]}-soft`,hexToRgba(color,.07));
@@ -302,7 +307,7 @@ function setStatusSoftColors(root){
 function applyDashboardPalette(items){
   const hasCaution=(items||[]).some(item=>item.comCd==='CAUTION');
   (items||[]).forEach(function(item){
-    if(item.comCd==='WARNING' && hasCaution)return;
+    if(['UNKNOWN','OFFLINE','NO_DATA'].includes(item.comCd)||(item.comCd==='WARNING' && hasCaution))return;
     const code=normalizeStatusCode(item.comCd);
     if(!dashboardPalette[code])return;
     if(/^#[0-9a-f]{6}$/i.test(item.ext1Cn||''))dashboardPalette[code].color=item.ext1Cn.toUpperCase();
@@ -312,15 +317,15 @@ function applyDashboardPalette(items){
   root.setProperty('--green',dashboardPalette.NORMAL.color);
   root.setProperty('--orange',dashboardPalette.CAUTION.color);
   root.setProperty('--red',dashboardPalette.CRITICAL.color);
-  root.setProperty('--unknown',dashboardPalette.UNKNOWN.color);
+  root.setProperty('--unknown',dashboardPalette.NO_DATA.color);
   setStatusSoftColors(root);
   const legend=document.querySelector('.legend');
   if(legend){
     const ordered=(items||[])
-      .filter(x=>!(x.comCd==='WARNING' && hasCaution))
+      .filter(x=>!['UNKNOWN','OFFLINE','NO_DATA'].includes(x.comCd)&&!(x.comCd==='WARNING' && hasCaution))
       .map(x=>normalizeStatusCode(x.comCd))
       .filter((code,index,list)=>dashboardPalette[code]&&list.indexOf(code)===index);
-    const codes=ordered.length?ordered:['CRITICAL','CAUTION','NORMAL','UNKNOWN'];
+    const codes=ordered.length?ordered:['CRITICAL','CAUTION','NORMAL'];
     legend.innerHTML=codes.map(code=>`<span><i class="dot" style="background:${dashboardPalette[code].color}"></i>${dashboardPalette[code].label}</span>`).join('');
   }
 }
@@ -350,10 +355,11 @@ function applyStationDetail(items,loading) {
     const item=(items||[]).find(x=>x.linkSysCd===order[index]);
     if(!item){row.classList.remove("danger","warn","success");row.classList.add("off");row.querySelector("small").textContent=loading?"조회 중":"수집 정보 없음";row.querySelector("em").textContent=loading?"조회 중":"-";return;}
     row.classList.remove('danger','warn','success','off');
-    row.classList.add(dashboardStatusClass(item.sttsCd));
+    const code=aggregateStatusCode(item);
+    row.classList.add(dashboardStatusClass(code));
     const small=row.querySelector('small'), em=row.querySelector('em');
-    if(small)small.textContent='등록 '+(item.totalNocs||0)+' · '+dashboardPalette.NORMAL.label+' '+(item.normalNocs||0)+' · '+dashboardPalette.CAUTION.label+' '+(item.cautionNocs||0)+' · '+dashboardPalette.CRITICAL.label+' '+(item.criticalNocs||0)+' · '+dashboardPalette.UNKNOWN.label+' '+(Number(item.unknownNocs||0)+Number(item.offlineNocs||0));
-    if(em){const code=normalizeStatusCode(item.sttsCd);em.textContent=(dashboardPalette[code]||dashboardPalette.NORMAL).label}
+    if(small)small.textContent='등록 '+(item.totalNocs||0)+' · '+dashboardPalette.NORMAL.label+' '+(item.normalNocs||0)+' · '+dashboardPalette.CAUTION.label+' '+(item.cautionNocs||0)+' · '+dashboardPalette.CRITICAL.label+' '+(item.criticalNocs||0);
+    if(em)em.textContent=(dashboardPalette[code]||dashboardPalette.NO_DATA).label;
   });
 }
 window.addEventListener('message',function(event){

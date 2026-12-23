@@ -167,15 +167,7 @@ body.dashboard-dark.dashboard-type-map .station-panel-head p{
 body.dashboard-dark.dashboard-type-map .station-panel .system-row{
   background:#182c42!important;border-color:#304762!important;
 }
-body.dashboard-dark.dashboard-type-map .station-panel .system-row.danger{
-  background:rgba(185,48,58,.19)!important;border-color:rgba(244,78,90,.42)!important;
-}
-body.dashboard-dark.dashboard-type-map .station-panel .system-row.warn{
-  background:rgba(173,105,22,.18)!important;border-color:rgba(247,164,50,.4)!important;
-}
-body.dashboard-dark.dashboard-type-map .station-panel .system-row.success{
-  background:rgba(24,120,76,.17)!important;border-color:rgba(46,174,107,.37)!important;
-}
+/* The configured operating-state palette is applied to these rows below. */
 body.dashboard-dark.dashboard-type-map .station-panel .system-row.off{
   background:rgba(98,112,133,.14)!important;border-color:#42536b!important;
 }
@@ -252,9 +244,7 @@ body.dashboard-dark.dashboard-type-system .back-button{
 body.dashboard-dark.dashboard-type-system .status-chip.normal{
   background:rgba(12,173,99,.15);
 }
-body.dashboard-dark.dashboard-type-system .status-chip.warning{
-  background:rgba(245,154,0,.16);
-}
+/* Warning badge uses the configured state color in the V12 rules below. */
 body.dashboard-dark.dashboard-type-system .status-chip.danger{
   background:rgba(241,56,56,.17);
 }
@@ -284,3 +274,126 @@ body.dashboard-dark.dashboard-type-system .status-chip.offline{
 @media(max-width:600px){
   .topbar:has(> .dashboard-header-clock) .topbar-left {flex-wrap:wrap;flex-shrink:1;gap:5px;}
 }
+
+/* 20261222 V12 - dashboard state colors follow the saved palette, not a fixed hue.
+   Watch points preserve the dark navy background seen in the field. The configured
+   state color controls the border / caption / glow. Selection is a separate blue cue.
+   Legacy --orange is the configurable CAUTION color, not a literal orange. */
+
+body.dashboard-type-map .tnms-map-watch-chip.db-critical,
+body.dashboard-type-map .station-panel .system-row.danger {
+  --tnms-state-accent:var(--red);
+  --tnms-state-soft:var(--critical-soft);
+  --tnms-state-chip:var(--critical-chip);
+  --tnms-state-border:var(--critical-border);
+}
+body.dashboard-type-map .tnms-map-watch-chip.db-warning,
+body.dashboard-type-map .station-panel .system-row.warn {
+  --tnms-state-accent:var(--orange);
+  --tnms-state-soft:var(--warning-soft);
+  --tnms-state-chip:var(--warning-chip);
+  --tnms-state-border:var(--warning-border);
+}
+body.dashboard-type-map .tnms-map-watch-chip.db-normal,
+body.dashboard-type-map .station-panel .system-row.success {
+  --tnms-state-accent:var(--green);
+  --tnms-state-soft:var(--normal-soft);
+  --tnms-state-chip:var(--normal-chip);
+  --tnms-state-border:var(--normal-border);
+}
+
+/* In Light, all registered-state cards have a light surface even when selected;
+   keep the original blue AREX image on that light surface. */
+body.embedded-dashboard:not(.dashboard-dark).dashboard-type-map .route-svg .tnms-map-watch-chip:is(.db-critical,.db-warning,.db-normal),
+body.embedded-dashboard:not(.dashboard-dark).dashboard-type-map .route-svg .tnms-map-watch-chip:is(.db-critical,.db-warning,.db-normal).point-active {
+  border:2px solid var(--tnms-state-accent)!important;
+  background:linear-gradient(var(--tnms-state-soft),var(--tnms-state-soft)),#fff!important;
+  color:var(--tnms-state-accent)!important;
+}
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-watch-hq:is(.db-critical,.db-warning,.db-normal) .tnms-hq-caption,
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-watch-hq:is(.db-critical,.db-warning,.db-normal).point-active .tnms-hq-caption {
+  color:inherit!important;
+}
+body.embedded-dashboard:not(.dashboard-dark).dashboard-type-map .route-svg .tnms-watch-hq:is(.db-critical,.db-warning,.db-normal) .tnms-hq-logo,
+body.embedded-dashboard:not(.dashboard-dark).dashboard-type-map .route-svg .tnms-watch-hq:is(.db-critical,.db-warning,.db-normal).point-active .tnms-hq-logo {
+  filter:none!important;
+  opacity:1!important;
+}
+/* Unregistered selected HQ uses the original blue selection surface / white logo. */
+
+/* Dark: neutral navy fill on both selected and unselected watch points.
+   No fixed orange/brown/yellow background or glow. */
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip:is(.db-critical,.db-warning,.db-normal):not(.point-active),
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip:is(.db-critical,.db-warning,.db-normal).point-active {
+  border:2px solid var(--tnms-state-accent)!important;
+  background:#17293e!important;
+  color:var(--tnms-state-accent)!important;
+  color:color-mix(in srgb,var(--tnms-state-accent) 82%,white)!important;
+  box-shadow:0 0 0 1px #101d2c,0 0 7px var(--tnms-state-border)!important;
+  font-weight:800!important;
+}
+body.embedded-dashboard.dashboard-type-map .route-svg .tnms-map-watch-chip:is(.db-critical,.db-warning,.db-normal).point-active {
+  outline:2px dashed #2474e5!important;
+  outline-offset:2px!important;
+  animation:none!important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-map-watch-chip.db-mnls:not(.point-active){
+  border:2px solid #79bbef!important;color:#e2f3ff!important;background:#193a55!important;
+}
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-watch-hq .tnms-hq-logo,
+body.embedded-dashboard.dashboard-dark.dashboard-type-map .route-svg .tnms-watch-hq.point-active .tnms-hq-logo {
+  filter:brightness(0) invert(1)!important;
+  opacity:1!important;
+}
+
+/* Dark station detail cards: tint the common navy surface lightly with the
+   same configured color, use that color for border, icon and state badge. */
+body.dashboard-dark.dashboard-type-map .station-panel .system-row:is(.danger,.warn,.success) {
+  background:linear-gradient(var(--tnms-state-soft),var(--tnms-state-soft)),#182c42!important;
+  border-color:var(--tnms-state-border)!important;
+}
+body.dashboard-dark.dashboard-type-map .station-panel .system-row:is(.danger,.warn,.success) .system-ico,
+body.dashboard-dark.dashboard-type-map .station-panel .system-row:is(.danger,.warn,.success) em {
+  background:var(--tnms-state-chip)!important;
+  color:var(--tnms-state-accent)!important;
+  color:color-mix(in srgb,var(--tnms-state-accent) 82%,white)!important;
+}
+body.dashboard-dark.dashboard-type-map .station-panel .system-row:is(.danger,.warn,.success) .system-ico {
+  filter:drop-shadow(0 0 4px var(--tnms-state-border));
+}
+
+/* Hex view: the status legend, counts and device/summary status colors follow
+   the same configurable palette. Raw fault-grade cards (.figma-fault) are
+   intentionally not affected by the operating-state color settings. */
+body.dashboard-type-system :is(.figma-summary-item,.figma-device,.status-chip).normal {
+  --tnms-state-accent:var(--green);
+}
+body.dashboard-type-system :is(.figma-summary-item,.figma-device,.status-chip).warning {
+  --tnms-state-accent:var(--orange);
+}
+body.dashboard-type-system :is(.figma-summary-item,.figma-device,.status-chip).danger {
+  --tnms-state-accent:var(--red);
+}
+body.dashboard-type-system :is(.figma-summary-item,.figma-device,.status-chip):is(.normal,.warning,.danger) {
+  background:#f5f8fc;
+  background:color-mix(in srgb,var(--tnms-state-accent) 7%,white);
+  border-color:var(--tnms-state-accent);
+  border-color:color-mix(in srgb,var(--tnms-state-accent) 32%,white);
+  color:var(--tnms-state-accent);
+}
+body.dashboard-dark.dashboard-type-system :is(.figma-summary-item,.figma-device,.status-chip):is(.normal,.warning,.danger) {
+  background:#192b40;
+  background:color-mix(in srgb,var(--tnms-state-accent) 9%,#192b40);
+  border-color:var(--tnms-state-accent);
+  border-color:color-mix(in srgb,var(--tnms-state-accent) 42%,#304762);
+  color:var(--tnms-state-accent);
+  color:color-mix(in srgb,var(--tnms-state-accent) 82%,white);
+}
+body.dashboard-dark.dashboard-type-system .station-node.status-warning .station-name,
+body.dashboard-dark.dashboard-type-system .station-node.status-warning .station-counts {
+  color:var(--orange)!important;
+  color:color-mix(in srgb,var(--orange) 82%,white)!important;
+  font-weight:800!important;text-shadow:0 1px 2px #151c27;
+}
+body.dashboard-dark.dashboard-type-system .station-network-shapes .network-fault-outline:not(.network-critical-outline){stroke-width:3.5}
+body.dashboard-dark.dashboard-type-system .station-node.status-mnls .station-name{color:#e2f3ff!important}

@@ -28,6 +28,6 @@ request.setAttribute("pageDescription", "성능 Raw·시간·일 통계 데이�
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
 <script src="<%=request.getContextPath()%>/js/tnms/pages/management-common.js?v=20261010.3"></script>
-<script src="<%=request.getContextPath()%>/js/tnms/pages/performance/raw.js?v=20261214.1"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/performance/raw.js?v=20261222.13"></script>
 </body>
 </html>

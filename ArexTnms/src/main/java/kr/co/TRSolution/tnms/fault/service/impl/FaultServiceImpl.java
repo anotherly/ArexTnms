@@ -358,7 +358,12 @@ public class FaultServiceImpl implements FaultService {
             if(!allowed.containsKey(key)) throw new IllegalArgumentException("선택할 수 없는 장애유형입니다. 다시 조회해 주세요.");
             keys.add(key);
         }
-        if(keys.isEmpty() && !"Y".equals(value(params.get("confirmAll")))) throw new IllegalArgumentException("모든 장애유형 제외를 확인해 주세요.");
+        // management-common.js omits empty form fields; require an explicit clear action
+        // so an incomplete request cannot accidentally delete all registered rules.
+        boolean clearTypes = "Y".equals(value(params.get("clearTypes")));
+        if(keys.isEmpty() && !clearTypes) throw new IllegalArgumentException("제외 장애유형을 선택하거나 전체 해제를 확인해 주세요.");
+        if(!keys.isEmpty() && clearTypes) throw new IllegalArgumentException("제외 장애유형 저장 요청이 올바르지 않습니다.");
+        // An empty rule list now means no fault exception, never a wildcard.
         faultMapper.deleteExceptionTypes(sn);
         for(String key:keys){Map<String,Object> row=new HashMap<String,Object>(allowed.get(key));row.put("groupSn",sn);faultMapper.insertExceptionType(row);}
     }

@@ -165,7 +165,22 @@
    SELECT A.*
    <if test="facilityHistory == true">, CASE WHEN A.eventYn=1 AND A.elapsedSec &gt;= 0 THEN A.elapsedSec WHEN A.eventYn=0 AND A.dsbltyEndDt &gt;= A.dsbltyOcrnDt THEN TIMESTAMPDIFF(SECOND,A.dsbltyOcrnDt,A.dsbltyEndDt) END AS facilityDurationSec</if>
    <include refid="workflowWhere"/>
-   ORDER BY A.dsbltyOcrnDt DESC,A.dataSource,A.eventSeq DESC
+   ORDER BY
+   <if test="facilityHistory == true">
+      <choose>
+        <when test="sortKey == 'grade'">FIELD(A.dsbltyGrdCd,'EMERGENCY','HIGH','LOW','WARNING','INFO','CLEAR') <choose><when test="sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>,</when>
+        <when test="sortKey == 'station'">A.stnNm <choose><when test="sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>,</when>
+        <when test="sortKey == 'device'">A.eqpmntNm <choose><when test="sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>,</when>
+        <when test="sortKey == 'message'">COALESCE(F.DSBLTY_OCRN_CN,A.dsbltyOcrnCn) <choose><when test="sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>,</when>
+        <when test="sortKey == 'started'">A.dsbltyOcrnDt <choose><when test="sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>,</when>
+        <when test="sortKey == 'ended'">A.dsbltyEndDt <choose><when test="sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>,</when>
+        <when test="sortKey == 'process'">COALESCE(F.PRCS_STTS_CD,'UNCONFIRMED') <choose><when test="sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>,</when>
+        <when test="sortKey == 'duration' and facilityHistory == true">facilityDurationSec <choose><when test="sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>,</when>
+        <when test="sortKey == 'eventState'">A.eventYn <choose><when test="sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>,</when>
+        <otherwise></otherwise>
+      </choose>
+   </if>
+   A.dsbltyOcrnDt DESC,A.dataSource,A.eventSeq DESC
    <if test="pageSize != null and offset != null">LIMIT #{pageSize} OFFSET #{offset}</if>
  </select>
  <!-- Facility-only: newest unhandled active fault per device. -->

@@ -28,6 +28,6 @@ request.setAttribute("pageDescription", "연동시스템과 장비의 실시간�
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
 <script src="<%=request.getContextPath()%>/js/tnms/pages/management-common.js?v=20261010.3"></script>
-<script src="<%=request.getContextPath()%>/js/tnms/pages/performance/performance.js?v=20261204.2"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/performance/performance.js?v=20261222.13"></script>
 </body>
 </html>

@@ -26,7 +26,7 @@ import kr.co.TRSolution.tnms.setting.vo.UiSettingVO;
 @Service("monitoringService")
 public class MonitoringServiceImpl implements MonitoringService {
     private static final String STATION_STATUS_PRIORITY = "STATION_STATUS_PRIORITY";
-    private static final List<String> DEFAULT_STATUS_PRIORITY = Arrays.asList("CRITICAL", "CAUTION", "NORMAL", "UNKNOWN");
+    private static final List<String> DEFAULT_STATUS_PRIORITY = Arrays.asList("CRITICAL", "CAUTION", "NORMAL");
     @Resource(name = "monitoringMapper") private MonitoringMapper monitoringMapper;
     @Resource(name = "gatewayLiveService") private GatewayLiveService gatewayLiveService;
     @Resource(name = "systemCodeRegistry") private kr.co.TRSolution.tnms.gateway.service.SystemCodeRegistry systemCodes;
@@ -361,12 +361,13 @@ public class MonitoringServiceImpl implements MonitoringService {
     /** 신규 CD_SYST_### 식별자를 화면 상태코드 NORMAL/CAUTION/CRITICAL/UNKNOWN으로 변환. */
     private List<kr.co.TRSolution.tnms.setting.vo.CommonCodeVO> dashboardStatusCodes() {
         List<kr.co.TRSolution.tnms.setting.vo.CommonCodeVO> codes = settingMapper.selectCommonCodeList("CD_SYST");
+        codes = new ArrayList<>(codes);
+        codes.removeIf(code -> !Arrays.asList("CD_SYST_001","CD_SYST_002","CD_SYST_003").contains(code.getComCd()));
         for (kr.co.TRSolution.tnms.setting.vo.CommonCodeVO code : codes) {
             String id=code.getComCd();
             if ("CD_SYST_001".equals(id)) code.setComCd("CRITICAL");
             else if ("CD_SYST_002".equals(id)) code.setComCd("CAUTION");
             else if ("CD_SYST_003".equals(id)) code.setComCd("NORMAL");
-            else if ("CD_SYST_004".equals(id)) code.setComCd("UNKNOWN");
         }
         final List<String> priority = loadStatusPriority();
         codes.sort((a,b) -> Integer.compare(statusOrder(priority, a.getComCd()), statusOrder(priority, b.getComCd())));
@@ -386,7 +387,7 @@ public class MonitoringServiceImpl implements MonitoringService {
         if (value == null) return "";
         String code = value.trim();
         if ("WARNING".equals(code)) return "CAUTION";
-        return "OFFLINE".equals(code) ? "UNKNOWN" : code;
+        return code;
     }
 
     private List<String> loadStatusPriority() {
@@ -399,8 +400,6 @@ public class MonitoringServiceImpl implements MonitoringService {
             String code = normalizeStatusCode(value);
             if (DEFAULT_STATUS_PRIORITY.contains(code) && unique.add(code)) result.add(code);
         }
-        // 구버전 3개 설정은 저장된 순서를 보존하고 통신단절을 마지막에 추가.
-        if (result.size() == 3 && !unique.contains("UNKNOWN")) result.add("UNKNOWN");
         return result.size() == DEFAULT_STATUS_PRIORITY.size() ? result : DEFAULT_STATUS_PRIORITY;
     }
 
@@ -409,7 +408,7 @@ public class MonitoringServiceImpl implements MonitoringService {
         if (systems == null) return;
         for (EquipmentVO system : systems) {
             system.setSttsCd(resolveStatus(system.getTotalNocs(), system.getNormalNocs(), system.getCautionNocs(),
-                    system.getCriticalNocs(), system.getOfflineNocs(), system.getUnknownNocs(), priority));
+                    system.getCriticalNocs(), priority));
         }
     }
 
@@ -417,22 +416,20 @@ public class MonitoringServiceImpl implements MonitoringService {
         if (stations == null) return;
         for (StationStatusVO station : stations) {
             station.setSttsCd(resolveStatus(station.getTotalNocs(), station.getNormalNocs(), station.getCautionNocs(),
-                    station.getCriticalNocs(), station.getOfflineNocs(), station.getUnknownNocs(), priority));
+                    station.getCriticalNocs(), priority));
         }
     }
 
     private String resolveStatus(Integer total, Integer normal, Integer caution, Integer critical,
-                                 Integer offline, Integer unknown, List<String> priority) {
-        if (!positive(total)) return "UNKNOWN";
+                                 List<String> priority) {
+        if (!positive(total)) return "NO_DATA";
         // 역사 대표색만 설정 우선순위로 결정. 개별 장비의 실제 장애 상태/건수는 변경하지 않는다.
         for (String code : priority) {
             if ("CRITICAL".equals(code) && positive(critical)) return code;
             if ("CAUTION".equals(code) && positive(caution)) return code;
             if ("NORMAL".equals(code) && positive(normal)) return code;
-            if ("UNKNOWN".equals(code) && (positive(offline) || positive(unknown)))
-                return positive(offline) ? "OFFLINE" : "UNKNOWN";
         }
-        return "UNKNOWN";
+        return "NO_DATA";
     }
 
     private boolean positive(Integer value) { return value != null && value.intValue() > 0; }

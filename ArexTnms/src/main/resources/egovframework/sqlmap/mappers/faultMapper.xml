@@ -113,7 +113,7 @@
            E.device_id AS gatewayDeviceId,E.device_nm AS eqpmntNm,E.device_id AS eqpmntMngNo,
            (SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=E.ems_id) AS linkSysCd,
            L.LINK_SYS_NM AS linkSysNm,E.stn_cd AS stnCd,S.STN_NM AS stnNm,E.device_ip AS ipAddr,
-           COALESCE(V.stts_cd,'UNKNOWN') AS sttsCd
+           CASE WHEN V.stts_cd IN ('OFFLINE','UNKNOWN') OR V.stts_cd IS NULL THEN 'CAUTION' ELSE V.stts_cd END AS sttsCd
       FROM com_device_info E
       LEFT JOIN vw_tnms_device_status V ON V.ems_id=E.ems_id AND V.device_id=E.device_id
       LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=(SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=E.ems_id)

@@ -21,8 +21,12 @@
      D.stn_cd AS STN_CD, S.STN_NM AS STN_NM,
      D.device_station AS INSTL_PLC_NM, D.device_ip AS EQPMNT_IP_ADDR,
      D.device_model AS EQPMNT_MDL_NM, D.device_maker AS DEVICE_MAKER, D.server_ip AS SERVER_IP, D.device_check AS DEVICE_CHECK, D.device_desc AS EQPMNT_EXPLN,
-     CASE WHEN D.ping_alive=1 AND D.stts_cd NOT IN ('UNKNOWN','OFFLINE') THEN 'Y' ELSE 'N' END AS CNTN_YN,
-     D.stts_cd AS STTS_CD, D.stts_expln AS STTS_EXPLN,
+     CASE WHEN D.ping_alive=1 AND D.ping_dt IS NOT NULL
+       AND TIMESTAMPDIFF(SECOND,D.ping_dt,CURRENT_TIMESTAMP()) &lt;= 60 * GREATEST(1,COALESCE(
+         (SELECT CAST(UI_STNG_VL AS UNSIGNED) FROM web_ui_stng_info WHERE UI_STNG_CD='DASHBOARD_OFFLINE_MIN' AND USE_YN='Y' LIMIT 1),5))
+       THEN 'Y' ELSE 'N' END AS CNTN_YN,
+     CASE WHEN D.stts_cd IN ('OFFLINE','UNKNOWN') THEN 'CAUTION' ELSE D.stts_cd END AS STTS_CD,
+     D.stts_expln AS STTS_EXPLN,
      D.ping_dt AS LAST_RSPNS_DT, D.ping_dt AS CLCT_DT,
      D.cpu_usage AS CPU_USGRT, D.memory_usage AS MMRY_USGRT,
      D.disk_usage AS DISK_USGRT, D.usage_dt AS USAGE_DT,
@@ -33,17 +37,15 @@
   <sql id="countExpressions">
       COUNT(D.device_id) AS TOTAL_NOCS,
       COALESCE(SUM(D.stts_cd='NORMAL'),0) AS NORMAL_NOCS,
-      COALESCE(SUM(D.stts_cd='CAUTION'),0) AS CAUTION_NOCS,
+      COALESCE(SUM(D.stts_cd IN ('CAUTION','OFFLINE','UNKNOWN')),0) AS CAUTION_NOCS,
       COALESCE(SUM(D.stts_cd='CRITICAL'),0) AS CRITICAL_NOCS,
       COALESCE(SUM(D.stts_cd='OFFLINE'),0) AS OFFLINE_NOCS,
       COALESCE(SUM(D.stts_cd='UNKNOWN'),0) AS UNKNOWN_NOCS
   </sql>
   <sql id="overallStatus">
       CASE WHEN COALESCE(SUM(D.stts_cd='CRITICAL'),0)&gt;0 THEN 'CRITICAL'
-           WHEN COALESCE(SUM(D.stts_cd='CAUTION'),0)&gt;0 THEN 'CAUTION'
-           WHEN COALESCE(SUM(D.stts_cd='OFFLINE'),0)&gt;0 THEN 'OFFLINE'
-           WHEN COALESCE(SUM(D.stts_cd='UNKNOWN'),0)&gt;0 THEN 'UNKNOWN'
-           WHEN COUNT(D.device_id)&gt;0 THEN 'NORMAL' ELSE 'UNKNOWN' END AS STTS_CD
+           WHEN COALESCE(SUM(D.stts_cd IN ('CAUTION','OFFLINE','UNKNOWN')),0)&gt;0 THEN 'CAUTION'
+           WHEN COUNT(D.device_id)&gt;0 THEN 'NORMAL' ELSE 'NO_DATA' END AS STTS_CD
   </sql>
   <select id="selectSystemSummary" parameterType="map" resultMap="kr.co.TRSolution.tnms.monitoring.mapper.MonitoringMapper.equipmentMap">
     SELECT L.LINK_SYS_CD, L.LINK_SYS_NM, <include refid="countExpressions"/>, <include refid="overallStatus"/>, MAX(D.ping_dt) AS CLCT_DT
@@ -81,7 +83,8 @@
     LEFT JOIN com_stn_info S ON S.STN_CD=D.stn_cd
     LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=D.link_sys_cd
     WHERE 1=1 <include refid="scope"/> <include refid="deviceFilters"/>
-    ORDER BY COALESCE(S.STN_SEQ,999),D.device_nm,D.device_id
+    ORDER BY CASE WHEN D.stts_cd='CRITICAL' THEN 0 WHEN D.stts_cd IN ('CAUTION','OFFLINE','UNKNOWN') THEN 1 ELSE 2 END,
+             D.ping_dt DESC,D.ems_id,D.device_id
   </select>
   <select id="selectEquipmentSummary" parameterType="map" resultMap="kr.co.TRSolution.tnms.monitoring.mapper.MonitoringMapper.equipmentMap">
     SELECT <include refid="countExpressions"/>, ROUND(AVG(CASE WHEN D.usage_fresh_yn='Y' THEN D.cpu_usage END),1) AS CPU_USGRT,
