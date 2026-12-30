@@ -1,5 +1,26 @@
-const DASHBOARD_ASSET_VERSION = '20261222.12';
+const DASHBOARD_ASSET_VERSION = '20261223.17';
 let DASHBOARD_DATA = null;
+// Parent page lifetime only. Keep dismissal across iframe and mode changes.
+let mapAlertsClosed=false;
+const facilityPages=new Map([['EMS_TX','systems'],['EMS_PIDS','equipment'],['SCADA_SEC','scada'],['PBX','switch'],['VMS','cctv']]);
+function navigateFacility(message){
+  const key=facilityPages.get(message.linkSysCd);
+  if(!key||!message.stnCd)return;
+  if(!window.hasPermission(key)){showToast('해당 설비 목록 조회 권한이 없습니다.',true);return;}
+  const url=new URL(CONTEXT_PATH+window.TNMS_PAGE_URLS[key],location.origin);
+  url.searchParams.set('stnCd',message.stnCd);
+  if(message.deviceId!=null && message.emsId!=null){
+    url.searchParams.set('detailDeviceId',message.deviceId);
+    url.searchParams.set('detailEmsId',message.emsId);
+  }
+  location.href=url.href;
+}
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted)return;
+  mapAlertsClosed=false;
+  sendDashboardState(document.getElementById('plannerDashboardFrame'),true);
+  refreshDashboardData(false);
+});
 let DASHBOARD_REFRESH_TIMER = null;
 let DASHBOARD_ANALYTICS_TIMER = null;
 let DASHBOARD_ANALYTICS_ROWS = [];
@@ -20,9 +41,9 @@ let DASHBOARD_MODE = localStorage.getItem('tnmsDashboardMode') === 'expanded' ? 
 let DASHBOARD_THEME = localStorage.getItem('tnmsDashboardTheme') === 'dark' ? 'dark' : 'light';
 
 function dashboardAsset(path) { return CONTEXT_PATH + path + '?v=' + DASHBOARD_ASSET_VERSION; }
-function sendDashboardState(frame) {
+function sendDashboardState(frame,resetDismissal=false) {
   if (!frame || !frame.contentWindow) return;
-  frame.contentWindow.postMessage({source:'tnms-shell',type:'dashboard-state',mode:DASHBOARD_MODE,theme:DASHBOARD_THEME,data:DASHBOARD_DATA}, location.origin);
+  frame.contentWindow.postMessage({source:'tnms-shell',type:'dashboard-state',alertsDismissed:mapAlertsClosed,resetDismissal,mode:DASHBOARD_MODE,theme:DASHBOARD_THEME,data:DASHBOARD_DATA}, location.origin);
 }
 function prepareDashboardFrame(frame) {
   try {
@@ -74,6 +95,8 @@ function setDashboardSlide(index) {
 window.addEventListener('message', function (event) {
   const currentFrame=document.getElementById('plannerDashboardFrame');
   if (!currentFrame || event.source!==currentFrame.contentWindow || event.origin !== location.origin || !event.data || event.data.source !== 'tnms-planner') return;
+  if(event.data.type==='dismiss-map-alerts'){mapAlertsClosed=true;return;}
+  if(event.data.type==='facility-link'){navigateFacility(event.data);return;}
   if (event.data.type === 'dashboard-slide') setDashboardSlide(Number(event.data.index) || 0);
   if (event.data.type === 'navigate' && event.data.key && window.TNMS_PAGE_URLS[event.data.key]) location.href = CONTEXT_PATH + window.TNMS_PAGE_URLS[event.data.key] + (event.data.stnCd ? (window.TNMS_PAGE_URLS[event.data.key].includes('?')?'&':'?')+'stnCd='+encodeURIComponent(event.data.stnCd) : '');
   if (event.data.type === 'system-detail' && event.data.stnCd && event.data.linkSysCd) {
@@ -97,7 +120,17 @@ window.addEventListener('message', function (event) {
 let DASHBOARD_DATA_BUSY=false;
 async function refreshDashboardData(showError) {
   if(DASHBOARD_DATA_BUSY)return;DASHBOARD_DATA_BUSY=true;
-  try { DASHBOARD_DATA = await api('/main/dashboard-data.ajax'); sendDashboardState(document.getElementById('plannerDashboardFrame')); }
+  try {
+    const frame=document.getElementById('plannerDashboardFrame');
+    const map=frame && frame.src.includes('/planner-dashboard-map/');
+    const data=await api('/main/dashboard-data.ajax'+(map&&!mapAlertsClosed?'?mapAlerts=Y':''));
+    if(frame && map!==frame.src.includes('/planner-dashboard-map/')){
+      setTimeout(()=>refreshDashboardData(false),0);
+      return;
+    }
+    DASHBOARD_DATA=data;
+    sendDashboardState(frame);
+  }
   catch (error) { if (showError) showToast(error.message, true); }
   finally {DASHBOARD_DATA_BUSY=false;}
 }
@@ -114,7 +147,10 @@ window.TNMS_PAGE_INIT = async function () {
   updateModeButtons();
   updateThemeButtons();
   const frame = document.getElementById('plannerDashboardFrame');
-  if (frame) frame.addEventListener('load', function () { prepareDashboardFrame(frame); });
+  if (frame) frame.addEventListener('load', function () {
+    prepareDashboardFrame(frame);
+    if(frame.src.includes('/planner-dashboard-map/') && DASHBOARD_DATA)refreshDashboardData(false);
+  });
   await refreshDashboardData(true);
   startDashboardRefresh();
   if(DASHBOARD_ANALYTICS_TIMER)clearInterval(DASHBOARD_ANALYTICS_TIMER);

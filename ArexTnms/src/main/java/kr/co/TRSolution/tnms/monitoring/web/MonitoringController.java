@@ -25,8 +25,22 @@ public class MonitoringController extends BaseController {
     @Resource(name = "auditService") private AuditService auditService;
 
     @RequestMapping(value = "/main/dashboard-data.ajax", method = RequestMethod.GET)
-    public ModelAndView dashboard() {
-        try { return success(monitoringService.selectDashboard()); }
+    public ModelAndView dashboard(@RequestParam(value="mapAlerts", defaultValue="N") String mapAlerts) {
+        try {
+            java.util.Map<String,Object> result = monitoringService.selectDashboard();
+            if ("Y".equals(mapAlerts)) {
+                java.util.Map<String,Object> scope = gatewayLiveService.scope(null);
+                scope.put("live", Boolean.TRUE);
+                scope.put("todayOnly", Boolean.FALSE);
+                try {
+                    result.put("mapAlerts", processMapper.selectDashboardMapAlerts(scope));
+                } catch (org.springframework.dao.DataAccessException ex) {
+                    org.slf4j.LoggerFactory.getLogger(MonitoringController.class).warn("Map alert lookup failed", ex);
+                    result.put("mapAlertsError", Boolean.TRUE);
+                }
+            }
+            return success(result);
+        }
         catch (Exception e) { return fail(message(e)); }
     }
 

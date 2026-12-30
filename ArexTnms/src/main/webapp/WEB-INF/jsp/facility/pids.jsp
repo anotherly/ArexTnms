@@ -9,7 +9,7 @@ request.setAttribute("pageDescription", "");
 <head>
   <jsp:include page="/WEB-INF/jsp/common/common-resources.jsp" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/facility-manual-v11.css?v=20261203.8" />
-  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/pids-display-form.css?v=20261203.3" />
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/pids-display-form.css?v=20261223.14" />
   <link rel="stylesheet" href="<%=request.getContextPath()%>/css/tnms/system-equipment-form.css?v=20261203.9" />
 </head>
 <body>
@@ -23,6 +23,6 @@ request.setAttribute("pageDescription", "");
   </main>
 </div>
 <jsp:include page="/WEB-INF/jsp/common/common-scripts.jsp" />
-<script src="<%=request.getContextPath()%>/js/tnms/pages/facility/facility.js?v=20261222.11"></script>
+<script src="<%=request.getContextPath()%>/js/tnms/pages/facility/facility.js?v=20261223.17"></script>
 </body>
 </html>

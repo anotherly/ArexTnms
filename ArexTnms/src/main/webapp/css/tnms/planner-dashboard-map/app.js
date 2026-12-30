@@ -217,9 +217,11 @@ function maintainMapStationLabelGaps(svgScaleY) {
     const gapPx = above
       ? markerBox.top - labelBox.bottom
       : labelBox.top - markerBox.bottom;
-    if (gapPx >= minGapPx) return;
+    const gapTarget=item.marker.dataset.node==='디지털미디어시티'
+      ? Math.max(minGapPx,56*svgScaleY-markerBox.height/2+8) : minGapPx;
+    if (gapPx >= gapTarget) return;
 
-    const moveSvgY = (minGapPx - gapPx) / svgScaleY * (above ? -1 : 1);
+    const moveSvgY = (gapTarget - gapPx) / svgScaleY * (above ? -1 : 1);
     item.label.setAttribute('y', (baseY + moveSvgY).toFixed(3));
   });
 }
@@ -329,9 +331,73 @@ function applyDashboardPalette(items){
     legend.innerHTML=codes.map(code=>`<span><i class="dot" style="background:${dashboardPalette[code].color}"></i>${dashboardPalette[code].label}</span>`).join('');
   }
 }
+let mapAlertsDismissed=false;
+function sendFacilityLink(linkSysCd,stnCd,emsId,deviceId){
+  parent.postMessage({source:'tnms-planner',type:'facility-link',linkSysCd,stnCd,emsId,deviceId},location.origin);
+}
+function bindFacilityLink(control,activate){
+  control.addEventListener('click',activate);
+  control.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}
+  });
+}
+document.querySelectorAll('.system-row[data-facility]').forEach(card=>{
+  bindFacilityLink(card,()=>{
+    const station=findDashboardStation(selectedLocation);
+    if(station)sendFacilityLink(card.dataset.facility,station.stnCd);
+  });
+});
+document.getElementById('dismissAlerts').addEventListener('click',()=>{
+  mapAlertsDismissed=true;
+  document.getElementById('mapAlerts').hidden=true;
+  parent.postMessage({source:'tnms-planner',type:'dismiss-map-alerts'},location.origin);
+});
+function renderMapAlerts(rows, failed) {
+  const box=document.getElementById('mapAlerts');
+  if(!box)return;
+  if(mapAlertsDismissed){box.hidden=true;return;}
+  const head=box.querySelector('.map-alert-count'), list=box.querySelector('.map-alert-list');
+  if(failed){
+    box.hidden=false;
+    head.textContent=list.childElementCount?'조회 실패 · 이전 알림 표시 중':'현재 알림 조회 실패';
+    return;
+  }
+  if(!Array.isArray(rows)||!rows.length){
+    box.hidden=true;
+    list.replaceChildren();
+    head.textContent='';
+    return;
+  }
+  const critical=rows.filter(r=>r.severity==='CRITICAL').length;
+  const title='심각 '+critical+'건 · 주의 '+(rows.length-critical)+'건';
+  if(head.textContent!==title)head.textContent=title;
+  const fragment=document.createDocumentFragment();
+  rows.forEach(r=>{
+    const row=document.createElement('div');
+    const severe=r.severity==='CRITICAL';
+    row.className='map-alert-row '+(severe?'severe':'caution');
+    const stamp=r.occurredAt || (r.lastPingAt?'최근 수신 '+r.lastPingAt:'발생시각 미확인');
+    [severe?'심각':'주의',r.stationName,r.deviceName,r.alertText,stamp].forEach(value=>{
+      const cell=document.createElement('span');
+      cell.textContent=value||'-';
+      row.appendChild(cell);
+    });
+    row.setAttribute('role','link');
+    row.tabIndex=0;
+    row.title='설비관리 장비 상세 보기';
+    bindFacilityLink(row,()=>sendFacilityLink(r.linkSysCd,r.stnCd,r.emsId,r.deviceId));
+    fragment.appendChild(row);
+  });
+  const scroll=list.scrollTop;
+  box.hidden=false;
+  list.replaceChildren(fragment);
+  list.scrollTop=scroll;
+}
+
 function applyDashboardData(data) {
   window.TNMS_DASHBOARD_DATA = data || {systems:[],stations:[]};
   applyDashboardPalette(window.TNMS_DASHBOARD_DATA.statusCodes);
+  renderMapAlerts(window.TNMS_DASHBOARD_DATA.mapAlerts, window.TNMS_DASHBOARD_DATA.mapAlertsError);
   (window.TNMS_DASHBOARD_DATA.systems || []).forEach(function(item){
     const card=document.querySelector('[data-system-code="'+item.linkSysCd+'"]');
     if (!card) return;
@@ -365,6 +431,8 @@ function applyStationDetail(items,loading) {
 window.addEventListener('message',function(event){
   if(event.source!==parent||event.origin!==location.origin||!event.data||event.data.source!=='tnms-shell')return;
   if(event.data.type==='dashboard-state'){
+    if(event.data.resetDismissal)mapAlertsDismissed=false;
+    if(event.data.alertsDismissed)mapAlertsDismissed=true;
     document.body.classList.toggle('dashboard-expanded',event.data.mode==='expanded');
     document.body.classList.toggle('dashboard-basic',event.data.mode!=='expanded');
     document.body.classList.toggle('dashboard-dark',event.data.theme==='dark');

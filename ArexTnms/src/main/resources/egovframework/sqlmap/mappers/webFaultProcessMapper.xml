@@ -203,4 +203,32 @@
    COALESCE(SUM(COALESCE(F.PRCS_STTS_CD,'UNCONFIRMED') NOT IN ('TEMP_ACTN','COMPLETED')),0) AS unconfirmedCount
    <include refid="workflowWhere"/>
  </select>
+ <!-- Map only. Keep all active occurrences, including simultaneous events on one device.
+      For status-only PING warnings ping_dt is a last reading, never an occurrence. -->
+ <select id="selectDashboardMapAlerts" parameterType="map" resultType="map">
+   SELECT D.link_sys_cd AS linkSysCd, D.stn_cd AS stnCd, D.ems_id AS emsId, D.device_id AS deviceId,
+          S.STN_NM AS stationName, COALESCE(NULLIF(D.device_nm,''),D.device_id) AS deviceName,
+          COALESCE(NULLIF(A.dsbltyOcrnCn,''),A.dsbltyTypeNm,D.stts_expln) AS alertText,
+          DATE_FORMAT(A.dsbltyOcrnDt,'%Y-%m-%d %H:%i:%s') AS occurredAt,
+          CASE WHEN A.dsbltyNo IS NULL THEN DATE_FORMAT(D.ping_dt,'%Y-%m-%d %H:%i:%s') END AS lastPingAt,
+          CASE WHEN A.dsbltyNo IS NULL AND D.stts_cd='CRITICAL' THEN 'CRITICAL'
+               WHEN FIND_IN_SET(CONVERT(A.dsbltyGrdCd USING utf8mb4) COLLATE utf8mb4_unicode_ci,CONVERT(REPLACE(C.UI_STNG_VL,' ','') USING utf8mb4) COLLATE utf8mb4_unicode_ci) &gt; 0 THEN 'CRITICAL'
+               ELSE 'CAUTION' END AS severity
+   FROM vw_tnms_device_status D
+   JOIN com_stn_info S ON S.STN_CD=D.stn_cd AND S.USE_YN='Y'
+   LEFT JOIN web_ui_stng_info C ON C.UI_STNG_CD='DASHBOARD_CRITICAL_GRADES' AND C.USE_YN='Y'
+   LEFT JOIN (
+     SELECT B.* FROM (<include refid="workflowSource"/>) B
+     WHERE B.exceptionYn='N'
+       AND NOT EXISTS (SELECT 1 FROM web_fault_process_info F
+         WHERE F.FAULT_KEY=B.dsbltyNo AND F.PRCS_STTS_CD IN ('TEMP_ACTN','CONFIRMED','COMPLETED'))
+       AND NOT EXISTS (SELECT 1 FROM web_ui_stng_info N WHERE N.UI_STNG_CD='DASHBOARD_NORMAL_GRADES'
+         AND N.USE_YN='Y' AND FIND_IN_SET(CONVERT(B.dsbltyGrdCd USING utf8mb4) COLLATE utf8mb4_unicode_ci,CONVERT(REPLACE(N.UI_STNG_VL,' ','') USING utf8mb4) COLLATE utf8mb4_unicode_ci) &gt; 0)
+   ) A ON A.emsId=D.ems_id AND CONVERT(A.souEqpmntId USING utf8mb4) COLLATE utf8mb4_unicode_ci
+                            =CONVERT(D.device_id USING utf8mb4) COLLATE utf8mb4_unicode_ci
+   WHERE D.stts_cd IN ('CRITICAL','CAUTION','OFFLINE','UNKNOWN')
+     AND D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+   ORDER BY (severity='CRITICAL') DESC,A.dsbltyOcrnDt DESC,S.STN_SEQ,D.ems_id,D.device_id,A.dsbltyNo
+ </select>
+
 </mapper>

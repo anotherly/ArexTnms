@@ -1,19 +1,19 @@
 /* TNMS: shared expanded-mode analytics. Server-scoped, grouped occurrence counts. */
 (function(){
   'use strict';
-  const weekdays=['월','화','수','목','금'];
-  const hours=['00~04','04~08','08~12','12~16','16~20','20~24'];
+  const weekdays=['월','화','수','목','금','토','일'];
+  const hours=['00~03','04~07','08~11','12~15','16~19','20~23'];
   const palette=['#3b82df','#e46352','#e8a82c','#22a36e','#8265c9','#2aa9b9','#b36e9c','#63758c'];
   function accumulate(map,key,label,n){
     const row=map.get(key)||{key:key,label:label,count:0}; row.count+=n;map.set(key,row);
   }
   function ranked(map){return Array.from(map.values()).sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'ko')||a.key.localeCompare(b.key));}
   function aggregate(rows){
-    const heat=Array(30).fill(0),types=new Map(),devices=new Map(),stations=new Map();let total=0,unmapped=0;
+    const heat=Array(weekdays.length*hours.length).fill(0),types=new Map(),devices=new Map(),stations=new Map();let total=0,unmapped=0;
     (rows||[]).forEach(r=>{
       const n=Number(r.faultCount),d=Number(r.weekday),h=Number(r.hourBucket);
       if(!Number.isFinite(n)||n<=0||!Number.isInteger(d)||d<0||d>6||!Number.isInteger(h)||h<0||h>5)return;
-      total+=n;if(d<5)heat[d*6+h]+=n;
+      total+=n;heat[d*hours.length+h]+=n;
       const type=String(r.eventType||'미분류');accumulate(types,type,type,n);
       const device=String(r.deviceId||''),name=String(r.deviceName||device||'미등록 장비');
       accumulate(devices,JSON.stringify([r.emsId,device]),name+(name===device?'':' ('+device+')'),n);
@@ -31,7 +31,7 @@
     const data=aggregate(rows),ok=status==='ready',message=status==='error'?'조회 실패':ok?'데이터 없음':'조회 중';
     const max=Math.max(1,...data.heat);clear(heat);
     data.heat.forEach((n,i)=>{const cell=node('i');if(n>0)cell.className='l'+Math.ceil(n/max*4);cell.title=ok?weekdays[Math.floor(i/6)]+'요일 '+hours[i%6]+'시: '+n.toLocaleString()+'건':message;heat.appendChild(cell);});
-    heat.setAttribute('aria-label',ok?'평일(월~금) 시간대별 장애 발생 건수':'통계 '+message);
+    heat.setAttribute('aria-label',ok?'월~일 시간대별 장애 발생 건수':'통계 '+message);
     const period=grid.querySelector('.heatmap-card .analytics-period,.heat-card .analytics-period');if(period)period.textContent=ok?'최근 30일':message;
     total.textContent=ok?'총 '+data.total.toLocaleString()+'건':message;
     clear(legend);donut.style.background='#c7d0dc';

@@ -5,6 +5,7 @@ import egovframework.rte.psl.dataaccess.mapper.Mapper;
 /** Web-only operator workflow. Never modifies raw_event_action/log. */
 @Mapper("webFaultProcessMapper")
 public interface WebFaultProcessMapper {
+    List<Map<String,Object>> selectDashboardMapAlerts(Map<String,Object> scope);
     List<Map<String,Object>> selectWebThresholdFaults(Map<String,Object> scope);
     List<Map<String,Object>> selectWebThresholdHistory(Map<String,Object> scope);
     Map<String,Object> selectWebThresholdDetail(Map<String,Object> scope);
