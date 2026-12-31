@@ -1,0 +1,29 @@
+/* V1.1 Figma management screens only. Do not load on dashboard or collection cycle. */
+.figma-management .content{padding:12px 16px 20px}
+.figma-management .heading{margin:0 0 10px;gap:8px;min-height:0}
+.figma-management .heading h1{font-size:16px;line-height:1.4;margin:0}
+.figma-management .heading p{font-size:11px;margin:3px 0 0}
+.figma-management .mgmt-page{gap:10px}
+.figma-management :is(.mgmt-card,.planner-card,.settings-layout .card){box-shadow:none;border-color:#dce5ee;border-radius:7px;padding:12px 14px}
+.figma-management :is(.mgmt-card-head,.planner-card-head){min-height:24px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+.figma-management :is(.mgmt-card-head,.planner-card-head) h3{font-size:13px}
+.figma-management :is(.mgmt-filter,.planner-filter-row){background:#fff;border-color:#e0e7ef;padding:8px;margin-bottom:8px;gap:6px;flex-wrap:wrap}
+.figma-management :is(.mgmt-table,.planner-table) th{height:32px;background:#e9f0f8;color:#324a66;font-size:11px}
+.figma-management :is(.mgmt-table,.planner-table) td{height:34px;font-size:11px;padding:4px 8px}
+.figma-management :is(.mgmt-table,.planner-table) tbody tr:nth-child(even) td{background:#fafbfd}
+.figma-management :is(.mgmt-table,.planner-table) tbody tr:hover td{background:#edf5ff}
+.figma-management .mgmt-stat{min-height:73px;padding:10px 12px;box-shadow:none;border-radius:7px}
+.figma-management .mgmt-stat strong{font-size:22px;margin-top:5px}
+.figma-management .mgmt-stat small{margin-top:5px}
+.figma-management .mgmt-stat.bad strong{color:#d94249}.figma-management .mgmt-stat.warn strong{color:#c58c18}.figma-management .mgmt-stat.good strong{color:#208853}
+.figma-management .mgmt-modal-title,.figma-management .modal-head{padding-bottom:9px;margin-bottom:10px}
+.figma-management .mgmt-modal-actions{margin-top:12px;padding-top:10px}
+.figma-management .mgmt-field label{font-size:11px}
+.figma-management .mgmt-field .input,.figma-management .mgmt-field textarea,.figma-management .mgmt-readonly{font-size:11px}
+.figma-management .mgmt-detail-grid>div{font-size:11px;min-height:32px}
+.figma-management .mgmt-chart{min-height:180px}
+.figma-management .auth-layout{gap:10px;grid-template-columns:minmax(180px,23%) minmax(0,1fr)}
+.figma-management .settings-layout{gap:10px}
+@media(max-width:1050px){.figma-management .auth-layout{grid-template-columns:1fr}.figma-management .content{padding:10px}.figma-management .mgmt-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.figma-management .perf-actual-chart{width:100%;min-width:0}.figma-management .perf-actual-chart svg{display:block;width:100%;height:auto;max-height:260px;overflow:visible}
+.figma-management .perf-period-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.figma-management .perf-period-summary>div{padding:12px;border:1px solid #dce5ee;border-radius:6px;background:#f8fbfe}.figma-management .perf-period-summary small,.figma-management .perf-period-summary b{display:block}.figma-management .perf-period-summary b{margin-top:6px;font-size:17px;color:#1f4067}.figma-management .perf-profile-label{font-size:11px;color:#62768b;line-height:1.5}.figma-management .perf-detail-period{flex-wrap:wrap}

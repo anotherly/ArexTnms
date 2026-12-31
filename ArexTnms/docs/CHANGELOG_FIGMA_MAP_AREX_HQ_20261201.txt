@@ -1,0 +1,23 @@
+TNMS 메인 지도 Figma 정합성 및 AREX 본사 표기 변경 (2026-12-01)
+기준: ArexTnms_Dashboard_Map_Figma_WatchPoints_20261201.zip 적용된 프로젝트.
+
+변경 사항:
+1. 추정 위치 대신 사용자가 제공한 Figma 원본 SVG의 노선 곡선과 14개 역사 원형·역명 좌표 적용.
+2. 배경/노선/역사/7개 지도 외 감시지점의 SVG 좌표계를 1606×556으로 통일하여 위치 겹침 제거.
+3. Figma 원본 지도·감시지점 연결선 형태 반영. 감시지점 목록/조회 키 변경 없음.
+4. 통신통제실은 DB 키와 기존 조회 로직 그대로 두고 Figma에 맞게 AREX 로고+본사로 화면 표시.
+5. 본사 클릭 시 상세 패널 제목만 본사로 표시 (DB 명칭 유지).
+6. 기존 선택 원형 반복 애니메이션, 선택 역사명 강조, DB 상태색 로직 유지.
+
+변경 완성 파일: index.html, style.css, app.js
+추가 에셋: figma_map_base.png, arex-hq-logo.png (제공 SVG에서 추출)
+경로: src/main/webapp/css/tnms/planner-dashboard-map/ 하위 상대경로 그대로.
+
+미변경: JSP/Java/Mapper/API/DB/5개 설비관리 화면. DB SQL 없음. iframe 없음.
+JavaScript 문법 검사/Chromium 렌더링(1600px, 1200px, 확장) 및 클릭 테스트 통과.
+Tomcat/MariaDB 통합 테스트 미수행. 미리보기는 비연동 브라우저 화면.
+
+[2026-12-01 추가 수정 - 본사 점선 종료 위치]
+- 파일: src/main/webapp/css/tnms/planner-dashboard-map/index.html
+- AREX 본사 연결선의 마지막 점선 y=163.25까지만 표시(청라국제도시 역명 라벨 상단 y≈168에서 약 5px 간격 확보).
+- 본사, 역사, 감시지점 클릭/색상/좌표 및 기타 소스는 변경하지 않음.

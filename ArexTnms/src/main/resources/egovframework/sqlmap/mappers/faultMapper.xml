@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.co.TRSolution.tnms.fault.mapper.FaultMapper">
+  <select id="selectLinkSystems" resultType="map">
+    SELECT LINK_SYS_CD AS linkSysCd, LINK_SYS_NM AS linkSysNm
+      FROM web_link_sys_info WHERE USE_YN='Y'
+     ORDER BY (SELECT sort_seq FROM vw_tnms_system_map SM WHERE SM.link_sys_cd=web_link_sys_info.LINK_SYS_CD), LINK_SYS_NM
+  </select>
+  <select id="selectStations" resultType="map">
+    SELECT STN_CD AS stnCd, STN_NM AS stnNm FROM com_stn_info WHERE USE_YN='Y' ORDER BY STN_SEQ
+  </select>
+  <!-- 실수신 장애유형: raw_event_action에 실제 존재하는 이벤트 종류만 표시. 기본등급은 수신 등급. -->
+  <select id="selectFaultTypes" parameterType="map" resultType="map">
+    SELECT MIN(D.event_seq) AS dsbltyTypeSn, D.event_type AS evntCd,
+           D.event_type AS dsbltyTypeNm,
+           (SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=D.ems_id) AS linkSysCd,
+           L.LINK_SYS_NM AS linkSysNm,
+           CASE MIN(CAST(D.event_grade AS UNSIGNED)) WHEN 1 THEN 'EMERGENCY'
+                WHEN 2 THEN 'HIGH' WHEN 3 THEN 'LOW' WHEN 4 THEN 'WARNING'
+                WHEN 5 THEN 'INFO' END AS bscGrdCd,
+           MIN(D.event_grade) AS bscGrdNm,
+           '게이트웨이 raw_event_action 수신값' AS jgmtCrtrCn,
+           'N' AS autoEndYn, 'N' AS smsUseYn, 'Y' AS autoRegYn, 'Y' AS useYn,
+           MAX(D.reg_dt) AS mdfcnDt
+      FROM raw_event_action D
+      LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=((SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=D.ems_id))
+     WHERE D.ems_id IN <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+       <if test="linkSysCd != null and linkSysCd != ''">AND D.ems_id=((SELECT SM.ems_id FROM vw_tnms_system_map SM WHERE SM.link_sys_cd=#{linkSysCd}))</if>
+       <if test="grade != null and grade != ''">AND D.event_grade=(CASE #{grade}
+          WHEN 'EMERGENCY' THEN '1' WHEN 'HIGH' THEN '2' WHEN 'LOW' THEN '3'
+          WHEN 'WARNING' THEN '4' WHEN 'INFO' THEN '5' ELSE #{grade} END)</if>
+       <if test="keyword != null and keyword != ''">AND (D.event_type LIKE CONCAT('%',#{keyword},'%')
+          OR D.event_msg LIKE CONCAT('%',#{keyword},'%'))</if>
+     GROUP BY D.ems_id,D.event_type,L.LINK_SYS_NM
+     ORDER BY D.ems_id,D.event_type LIMIT 500
+  </select>
+  <select id="selectFaultType" parameterType="map" resultType="map">
+    SELECT D.event_seq AS dsbltyTypeSn, D.event_type AS evntCd,
+           D.event_type AS dsbltyTypeNm,D.event_msg AS dsbltyNm,
+           D.event_loc AS dsbltyOcrnPlcNm,D.event_dt AS regDt,D.reg_dt AS mdfcnDt,
+           CASE D.event_grade WHEN '1' THEN 'EMERGENCY' WHEN '2' THEN 'HIGH'
+             WHEN '3' THEN 'LOW' WHEN '4' THEN 'WARNING' WHEN '5' THEN 'INFO' END AS bscGrdCd,
+           D.event_grade AS bscGrdNm,
+           (SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=D.ems_id) AS linkSysCd,
+           L.LINK_SYS_NM AS linkSysNm
+      FROM raw_event_action D
+      LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=((SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=D.ems_id))
+     WHERE D.event_seq=#{eventSeq} AND D.ems_id IN
+       <foreach collection="allowedEmsIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </select>
+  <select id="selectExceptionSystems" resultType="map">
+    SELECT ems_id AS emsId,link_sys_cd AS linkSysCd,link_sys_nm AS linkSysNm
+    FROM vw_tnms_system_map ORDER BY sort_seq,link_sys_nm
+  </select>
+  <select id="selectExceptionDeviceIds" parameterType="int" resultType="string">
+    SELECT device_id FROM com_device_info WHERE ems_id=#{_parameter} AND use_yn='Y'
+  </select>
+  <select id="selectExceptionGroups" resultType="map">
+    SELECT G.EXCP_GROUP_SN AS groupSn,G.EXCP_GROUP_NM AS groupNm,G.EXCP_GROUP_EXPLN AS groupExpln,G.USE_YN AS useYn,G.EXCP_TYPE_CD AS excpTypeCd,
+           COUNT(R.DEVICE_ID) AS memberCount, COUNT(DISTINCT R.EMS_ID) AS systemCount,
+           CASE WHEN COUNT(DISTINCT R.EMS_ID)=1 THEN MIN(R.EMS_ID) END AS emsId, G.REG_DT AS regDt,G.MDFCN_DT AS mdfcnDt
+      FROM web_dsblty_excp_group_info G LEFT JOIN web_dsblty_excp_group_eqpmnt_rel R ON R.EXCP_GROUP_SN=G.EXCP_GROUP_SN
+     GROUP BY G.EXCP_GROUP_SN,G.EXCP_GROUP_NM,G.EXCP_GROUP_EXPLN,G.USE_YN,G.EXCP_TYPE_CD,G.REG_DT,G.MDFCN_DT
+     ORDER BY G.USE_YN DESC,G.EXCP_GROUP_NM
+  </select>
+  <select id="selectExceptionGroup" parameterType="long" resultType="map">
+    SELECT G.EXCP_GROUP_SN AS groupSn,G.EXCP_GROUP_NM AS groupNm,G.EXCP_GROUP_EXPLN AS groupExpln,G.USE_YN AS useYn,G.EXCP_TYPE_CD AS excpTypeCd,G.REG_DT AS regDt,G.MDFCN_DT AS mdfcnDt,
+           (SELECT COUNT(DISTINCT R.EMS_ID) FROM web_dsblty_excp_group_eqpmnt_rel R WHERE R.EXCP_GROUP_SN=G.EXCP_GROUP_SN) AS systemCount,
+           (SELECT CASE WHEN COUNT(DISTINCT R.EMS_ID)=1 THEN MIN(R.EMS_ID) END FROM web_dsblty_excp_group_eqpmnt_rel R WHERE R.EXCP_GROUP_SN=G.EXCP_GROUP_SN) AS emsId
+      FROM web_dsblty_excp_group_info G WHERE G.EXCP_GROUP_SN=#{_parameter}
+  </select>
+  <select id="selectExceptionGroupMembers" parameterType="long" resultType="map">
+    SELECT CONCAT(R.EMS_ID,':',R.DEVICE_ID) AS eqpmntSn,R.EMS_ID AS emsId,R.DEVICE_ID AS gatewayDeviceId,
+           COALESCE(E.device_nm,R.DEVICE_ID) AS eqpmntNm,R.DEVICE_ID AS eqpmntMngNo,
+           L.LINK_SYS_NM AS linkSysNm,S.STN_NM AS stnNm,R.ALL_IDCT_YN AS allIdctYn,
+           E.device_ip AS ipAddr
+      FROM web_dsblty_excp_group_eqpmnt_rel R
+      LEFT JOIN com_device_info E ON E.ems_id=R.EMS_ID AND E.device_id=R.DEVICE_ID
+      LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=(SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=R.EMS_ID)
+      LEFT JOIN com_stn_info S ON S.STN_CD=E.stn_cd
+     WHERE R.EXCP_GROUP_SN=#{_parameter}
+     ORDER BY COALESCE(S.STN_SEQ,999),L.LINK_SYS_NM,eqpmntNm
+  </select>
+  <select id="selectExceptionTypes" parameterType="long" resultType="map">
+    SELECT T.EMS_ID AS emsId,T.SOURCE_CD AS sourceCd,T.EVENT_TYPE AS eventType,T.REG_DT AS regDt,
+      COALESCE(L.link_sys_nm, CONCAT('EMS ',T.EMS_ID)) AS linkSysNm
+    FROM web_dsblty_excp_group_type_rel T
+    LEFT JOIN vw_tnms_system_map L ON L.ems_id=T.EMS_ID
+    WHERE T.EXCP_GROUP_SN=#{_parameter} ORDER BY T.EMS_ID,T.SOURCE_CD,T.EVENT_TYPE
+  </select>
+  <select id="selectExceptionTypeCandidates" parameterType="long" resultType="map">
+    SELECT C.emsId,C.sourceCd,C.eventType,COALESCE(L.link_sys_nm,CONCAT('EMS ',C.emsId)) AS linkSysNm
+    FROM (
+      SELECT DISTINCT A.ems_id AS emsId,'GW' AS sourceCd,A.event_type COLLATE utf8mb4_unicode_ci AS eventType
+      FROM raw_event_action A JOIN web_dsblty_excp_group_eqpmnt_rel M ON M.EMS_ID=A.ems_id AND M.DEVICE_ID=A.device_id
+      WHERE M.EXCP_GROUP_SN=#{_parameter}
+      UNION
+      SELECT DISTINCT A.EMS_ID,'WEB',A.PERF_IDCT_CD COLLATE utf8mb4_unicode_ci
+      FROM web_perf_thrshld_event A JOIN web_dsblty_excp_group_eqpmnt_rel M ON M.EMS_ID=A.EMS_ID AND M.DEVICE_ID=A.DEVICE_ID
+      WHERE M.EXCP_GROUP_SN=#{_parameter}
+    ) C LEFT JOIN vw_tnms_system_map L ON L.ems_id=C.emsId
+    ORDER BY C.emsId,C.sourceCd,C.eventType
+  </select>
+  <select id="lockExceptionGroup" parameterType="long" resultType="map">
+    SELECT EXCP_GROUP_SN AS groupSn,EXCP_TYPE_CD AS excpTypeCd FROM web_dsblty_excp_group_info WHERE EXCP_GROUP_SN=#{_parameter} FOR UPDATE
+  </select>
+  <delete id="deleteExceptionTypes" parameterType="long">DELETE FROM web_dsblty_excp_group_type_rel WHERE EXCP_GROUP_SN=#{_parameter}</delete>
+  <insert id="insertExceptionType" parameterType="map">
+    INSERT INTO web_dsblty_excp_group_type_rel(EXCP_GROUP_SN,EMS_ID,SOURCE_CD,EVENT_TYPE) VALUES(#{groupSn},#{emsId},#{sourceCd},#{eventType})
+  </insert>
+  <select id="selectExceptionEquipmentCandidates" parameterType="map" resultType="map">
+    SELECT CONCAT(E.ems_id,':',E.device_id) AS eqpmntSn,E.ems_id AS emsId,
+           E.device_id AS gatewayDeviceId,E.device_nm AS eqpmntNm,E.device_id AS eqpmntMngNo,
+           (SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=E.ems_id) AS linkSysCd,
+           L.LINK_SYS_NM AS linkSysNm,E.stn_cd AS stnCd,S.STN_NM AS stnNm,E.device_ip AS ipAddr,
+           CASE WHEN V.stts_cd IN ('OFFLINE','UNKNOWN') OR V.stts_cd IS NULL THEN 'CAUTION' ELSE V.stts_cd END AS sttsCd
+      FROM com_device_info E
+      LEFT JOIN vw_tnms_device_status V ON V.ems_id=E.ems_id AND V.device_id=E.device_id
+      LEFT JOIN web_link_sys_info L ON L.LINK_SYS_CD=(SELECT SM.link_sys_cd FROM vw_tnms_system_map SM WHERE SM.ems_id=E.ems_id)
+      LEFT JOIN com_stn_info S ON S.STN_CD=E.stn_cd
+     WHERE E.use_yn='Y'
+       AND E.ems_id=#{emsId}
+       <if test="stnCd != null and stnCd != ''">AND E.stn_cd=#{stnCd}</if>
+       <if test="keyword != null and keyword != ''">AND (E.device_nm LIKE CONCAT('%',#{keyword},'%') OR E.device_id LIKE CONCAT('%',#{keyword},'%') OR E.device_ip LIKE CONCAT('%',#{keyword},'%'))</if>
+     ORDER BY COALESCE(S.STN_SEQ,999),E.ems_id,E.device_nm,E.device_id
+  </select>
+  <insert id="insertExceptionGroup" parameterType="map" useGeneratedKeys="true" keyProperty="groupSn">
+    INSERT INTO web_dsblty_excp_group_info(EXCP_GROUP_NM,EXCP_GROUP_EXPLN,USE_YN,EXCP_TYPE_CD,REG_DT,RGTR_ID)
+    VALUES(#{groupNm},#{groupExpln},#{useYn},#{excpTypeCd},NOW(),#{rgtrId})
+  </insert>
+  <update id="updateExceptionGroup" parameterType="map">
+    UPDATE web_dsblty_excp_group_info SET EXCP_GROUP_NM=#{groupNm},EXCP_GROUP_EXPLN=#{groupExpln},USE_YN=#{useYn},EXCP_TYPE_CD=#{excpTypeCd},MDFCN_DT=NOW(),MDFR_ID=#{mdfrId}
+     WHERE EXCP_GROUP_SN=#{groupSn}
+  </update>
+  <delete id="deleteExceptionGroupMemberIndicators" parameterType="long">DELETE FROM web_dsblty_excp_group_eqpmnt_rel WHERE EXCP_GROUP_SN=#{_parameter} AND 1=0</delete>
+  <delete id="deleteExceptionGroupMembers" parameterType="long">DELETE FROM web_dsblty_excp_group_eqpmnt_rel WHERE EXCP_GROUP_SN=#{_parameter}</delete>
+  <delete id="deleteExceptionGroupMember" parameterType="map">DELETE FROM web_dsblty_excp_group_eqpmnt_rel WHERE EXCP_GROUP_SN=#{groupSn} AND EMS_ID=#{emsId} AND DEVICE_ID=#{deviceId}</delete>
+  <insert id="insertExceptionGroupMember" parameterType="map">
+    INSERT INTO web_dsblty_excp_group_eqpmnt_rel(EXCP_GROUP_SN,EMS_ID,DEVICE_ID,ALL_IDCT_YN,REG_DT) VALUES(#{groupSn},#{emsId},#{deviceId},#{allIdctYn},NOW())
+  </insert>
+  <delete id="deleteExceptionGroup" parameterType="long">DELETE FROM web_dsblty_excp_group_info WHERE EXCP_GROUP_SN=#{_parameter}</delete>
+
+</mapper>

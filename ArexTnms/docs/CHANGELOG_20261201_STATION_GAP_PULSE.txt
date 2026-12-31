@@ -1,0 +1,29 @@
+TNMS 메인 지도 라벨 간격 / 5개 설비관리 역사 선택 링 수정 (2026-12-01)
+
+적용 기준:
+- 메인 지도: ArexTnms_Dashboard_Label_Aspect_Pulse_HQ_20261201.zip 반영본
+- 5개 설비관리 역사 현황: ArexTnms_Selected_Station_Pulse_20261201.zip 반영본
+- 기존 프로젝트 전체 소스를 포함하지 않음. 아래 변경 4개 파일만 포함.
+
+변경 파일:
+1. src/main/webapp/css/tnms/planner-dashboard-map/app.js
+   - maintainMapStationLabelGaps: 기존 5개 역 좌표 기반 계산을 전체 14개 역사 대상 실측 렌더링 간격 보정으로 변경
+   - SVG 모드별 축척 변화에 대응하고 기존 기준 좌표를 유지, 최소 14px 간격
+   - DB/선택 조회/API 및 지도 레이아웃 변경 없음
+2. src/main/webapp/css/tnms/planner-dashboard-map/index.html
+   - app.js 리소스 캐시 버전만 20261201.11로 변경
+3. src/main/webapp/css/tnms/station-route-figma-20261130.css
+   - 선택된 역사에서 정적인 outline 제거
+   - 3.5px 점선 링을 1.65초 동안 확장/페이드 반복, 무인국사 선택도 적용
+   - 원형·역명·상태색·이벤트 유지
+4. src/main/webapp/WEB-INF/jsp/common/common-resources.jsp
+   - 공통 역사 현황 CSS 캐시 버전만 20261201.2로 변경
+
+테스트:
+- node --check(app.js) 통과
+- SVG 배율을 0.4/0.57/0.76/1.05/1.4로 가정한 로직 검증: 모든 역사 최소 14px 보정 및 멱등성 통과
+- CSS 파싱 문법 오류 없음
+- 실제 Chromium 렌더링: 해당 실행 환경 브라우저 정책(URLBlocklist)으로 미수행
+- 로컬 Tomcat/MariaDB 통합 검증: 사용자 테스트 필요
+
+주의: 이전 패치를 적용하지 않은 원본 프로젝트에는 바로 적용하지 말 것. 모든 파일은 기존 상대경로로 덮어쓰기.

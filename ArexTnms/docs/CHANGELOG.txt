@@ -1,0 +1,64 @@
+TNMS 전송설비 상태 색상·전체 전송망 논리 구성도 수정 (2026-11-30)
+
+[적용 기준]
+- 2026-11-30 제공된 ArexTnms_Station_Route_Figma_20261130.zip의 적용 상태
+- 2026-11-24 최신 원본 소스/DB 덤프
+- 첨부된 실제 화면, Figma 장치 상태/전체 전송망 SVG
+- 기존 전체 프로젝트 ZIP이나 WAR가 아닌 변경 파일만 포함
+
+[변경 내용]
+1. 5개 시스템 공통 역사 현황
+   - '통신단절' 회색 범례 추가
+   - 기존 /facility/data.ajax 의 statusCodes[].ext1Cn을 사용하여 DB web_cd_color_info 색상 반영
+     NORMAL -> CD_SYST_003 (정상), CAUTION -> CD_SYST_002 (주의),
+     CRITICAL -> CD_SYST_001 (장애), OFFLINE/UNKNOWN -> CD_SYST_004 (회색)
+   - 미확인/수집지연은 통신단절과 같은 회색 계열이나 상태 코드는 별도로 유지
+   - 무인국사 노선 표시용 파란 점선 아이콘은 기존 합의대로 유지
+   - 역사 클릭/선택 API, 게이트웨이 실제 상태/건수 유지
+
+2. 전송설비 상세목록 / 전체 선택
+   - 전체 역사 선택 시 Figma '전체 전송망 논리적 구성도' 신규 구현
+   - 차량기지 방면 10개: 차량기지, 차량기지 SS, T2, T1, 공항화물청사,
+     운서, 운서 SSP, 영종, SIG2, 청라 SSP
+   - 서울역 방면 11개: 청라국제도시, 검암, 통신통제실(=DB명), 계양 SS,
+     계양, 김포공항, 마곡나루, DMC, 홍대입구, 공덕, 서울역
+   - 21개 역사/감시지점은 기존 com_stn_info 코드로 매핑
+   - 역사 카드의 상태/장비 수/색상은 실데이터 기준, 카드 클릭 시 해당 역사 조회
+   - 전체 노선 연결은 Figma 고정 설계 구조이고 실제 포트 연결관계로 오인되지 않게 표기
+
+3. 역사 선택 시 전송장비/인터페이스
+   - 실제 장비 카드 상태의 정상/주의/장애/통신단절/미확인 색상 반영
+   - 기획서처럼 좌측 상태 강조선 추가 (장비-L2 연결선은 생성하지 않음)
+   - 인터페이스 포트 연동 대기 메시지 및 현재 조회 장비 수/PING 성공 수 표시
+     (장비별 포트 번호/연결 대상은 임의 생성하지 않음)
+   - KPI에 통신단절/미확인 대수 추가
+
+[DB]
+- SQL 변경 없음. com_ / raw_ / web_ 테이블 DDL 및 DML 없음.
+- 기존 API와 DB 설정색상 조회만 재사용. 신규 메서드의 역할/파라미터/리턴 주석 작성.
+
+[수정 파일 / 상대 경로 유지]
+- src/main/webapp/js/tnms/pages/facility/facility.js
+- src/main/webapp/css/tnms/station-route-figma-20261130.css
+- src/main/webapp/css/tnms/transmission-figma-20261124.css
+- src/main/webapp/WEB-INF/jsp/common/common-resources.jsp (CSS 캐시 버전)
+- src/main/webapp/WEB-INF/jsp/facility/transmission.jsp (JS/CSS 캐시 버전)
+- src/main/webapp/WEB-INF/jsp/facility/pids.jsp (공통 JS 캐시 버전)
+- src/main/webapp/WEB-INF/jsp/facility/scada.jsp (공통 JS 캐시 버전)
+- src/main/webapp/WEB-INF/jsp/facility/pbx.jsp (공통 JS 캐시 버전)
+- src/main/webapp/WEB-INF/jsp/facility/cctv.jsp (공통 JS 캐시 버전)
+
+[검증]
+- node --check: 통과
+- Chromium 모의 API: 5개 설비 화면 노선도 21개 노드/회색 범례 렌더링 통과
+- 전송설비 전체 노선도 21개 카드 및 차량기지 2곳 표시 통과
+- 전체 -> 김포공항 -> 전체 클릭과 실제 장비 카드 분기 통과
+- DB 색상값 변경 모의 시험(#123456): 브라우저 색상 갱신 확인
+- JavaScript 런타임 오류: 5개 화면에서 없음
+- 실제 Tomcat/MariaDB 통합 테스트: 미실시(사용자 로컬 방법 B)
+- 모의 상태를 담은 미리보기 PNG는 사용자 실제 운영 데이터가 아님
+
+[주의]
+- '본사'는 현재 DB에 없음. MNLS06은 '통신통제실'로 조회되므로 임의로 '본사'라 표기하지 않음.
+- JS/CSS 파일의 기존 파일명 유지, 버전 쿼리만 올림.
+- 적용 순서: 이미 2026-11-30 역사 노선 UI 적용한 로컬에 변경 파일 덮어쓰기 -> 서버 재배포 -> Ctrl+F5

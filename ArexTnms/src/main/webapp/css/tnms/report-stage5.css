@@ -1,0 +1,58 @@
+/* 5차: 장애·성능 보고서 전용. 공통/다른 메뉴 영향 없음. */
+body.report-stage5 .content{padding:16px 20px 24px;background:#f1f4f8}
+body.report-stage5 .mgmt-page{gap:10px}
+body.report-stage5 .report-condition{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 24px;border:0;border-radius:16px;background:#fff}
+body.report-stage5 .report-condition h3{font-size:14px;margin:0;color:#18365b;white-space:nowrap}
+body.report-stage5 .report-condition-fields{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px;margin:0}
+body.report-stage5 .report-condition-fields label{font-size:12px;color:#38516c;font-weight:600;white-space:nowrap}
+body.report-stage5 .report-condition-fields .input{width:174px;height:40px;border:1px solid #cbd9eb;border-radius:7px;color:#263f5d;background:#fff;padding:0 12px;font-size:12px}
+body.report-stage5 .report-condition-fields select.input{width:190px}
+body.report-stage5 .report-condition-fields .btn{height:40px;min-width:58px;display:inline-flex;align-items:center;justify-content:center}
+body.report-stage5 .report-sheet{padding:16px 23px 12px;border:0;border-radius:16px;background:#fff}
+body.report-stage5 .report-block-head{height:auto;min-height:49px;padding:0 0 12px;margin:0 0 18px;gap:12px;flex-wrap:wrap;border-bottom:1px solid #e0e8f1}
+body.report-stage5 .report-block-head h3{font-size:15px;color:#17365e;margin:0 0 6px}
+body.report-stage5 .report-block-head small{font-size:11px;color:#74859b}
+body.report-stage5 .report-selected-date{gap:9px;flex-wrap:wrap}
+body.report-stage5 .report-selected-pill{display:inline-flex;align-items:center;min-height:31px;border-radius:20px;padding:0 13px;background:#e7effd;color:#1769e8;font-size:11px;font-weight:700}
+body.report-stage5 .report-selected-date .btn{height:34px;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#254163;border:1px solid #cbd9eb}
+body.report-stage5 .report-panel{min-width:0;border:1px solid #d1dfef;border-radius:8px;padding:12px 12px 10px;background:#fff}
+body.report-stage5 .report-daily-layout{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;margin-bottom:8px;align-items:start}
+body.report-stage5 .report-daily-layout>div{min-width:0}
+body.report-stage5 .report-two-grid{grid-template-columns:1fr 1fr;gap:12px;margin:0 0 8px}
+body.report-stage5 .report-section-no{margin:0 0 7px;gap:7px;min-height:22px;flex-wrap:wrap;color:#18365b}
+body.report-stage5 .report-section-no>b{width:21px;height:21px;background:#eaf2ff;color:#1769e8;font-size:11px;flex:none}
+body.report-stage5 .report-section-no>span{font-size:13px;font-weight:700}
+body.report-stage5 .report-section-no>small{font-size:11px;color:#7289a5}
+body.report-stage5 .report-table-scroll{overflow-x:auto;min-width:0}
+body.report-stage5 .report-mini-table{font-size:11px;min-width:370px;table-layout:auto}
+body.report-stage5 .report-mini-table th,body.report-stage5 .report-mini-table td{border:0;border-bottom:1px solid #e5edf5;height:26px;padding:4px 6px;white-space:nowrap;color:#364e6b}
+body.report-stage5 .report-mini-table th{background:#f1f5f9;font-weight:700;color:#61748c}
+body.report-stage5 .report-date-row.selected td{background:#e8f0fd;color:#1769e8;font-weight:700}
+body.report-stage5 .report-date-row.selected td:first-child{box-shadow:inset 3px 0 #1769e8}
+body.report-stage5 .report-date-button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:2px 4px;width:100%}
+body.report-stage5 .report-mini-table td.report-count-0{color:#ed3545}body.report-stage5 .report-mini-table td.report-count-1{color:#f47c29}body.report-stage5 .report-mini-table td.report-count-2{color:#b9850b}body.report-stage5 .report-mini-table td.report-count-3{color:#596cce}body.report-stage5 .report-mini-table td.report-count-4{color:#3888a9}
+body.report-stage5 .report-chart-title{margin:1px 0 0;font-size:13px;color:#18365b}
+body.report-stage5 .report-chart{position:relative;border:0;padding:0;background:#fff;height:auto;min-height:180px}
+body.report-stage5 .report-chart svg{width:100%;height:auto;display:block;max-height:230px}
+body.report-stage5 .report-chart-legend{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;font-size:10px;color:#60738c}
+body.report-stage5 .report-chart-legend i{display:inline-block;width:14px;height:2px;margin-right:5px;vertical-align:middle}
+body.report-stage5 .report-chart-selection{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;background:#f0f5fd;color:#1d426e;font-size:10px;border-radius:5px;padding:5px 8px;margin:5px 0 0}
+body.report-stage5 .report-chart-guide{stroke:#1769e8;stroke-dasharray:4 4}
+body.report-stage5 .report-chart-note{display:block;color:#8291a3;font-size:10px;text-align:right}
+body.report-stage5 .report-pager{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:7px}
+body.report-stage5 .report-page-button{min-width:24px;height:24px;border:1px solid #dbe5f0;background:white;border-radius:5px;color:#60738c;font-size:11px;cursor:pointer}
+body.report-stage5 .report-page-button.active{border-color:#1769e8;color:#1769e8;font-weight:700}
+body.report-stage5 .report-page-button:disabled{opacity:.45;cursor:default}
+body.report-stage5 .report-detail-total{font-size:11px;color:#7589a2;margin:0 0 9px 28px}
+body.report-stage5 .report-detail{min-width:1080px;table-layout:auto}
+body.report-stage5 .report-detail th,body.report-stage5 .report-detail td{height:29px;padding:5px 7px;font-size:11px;white-space:nowrap;border-bottom:1px solid #e7eef6}
+body.report-stage5 .report-detail th{background:#f1f5f9;color:#61748c}
+body.report-stage5 .report-detail .report-fault-message{white-space:normal;overflow-wrap:anywhere;min-width:145px;max-width:280px}
+body.report-stage5 .report-grade{display:inline-flex;align-items:center;justify-content:center;min-width:47px;padding:3px 7px;border-radius:4px;font-weight:700;line-height:1.2;white-space:nowrap;background:#edf1f6;color:#65758a}
+body.report-stage5 .report-grade-emergency{background:#fcebed;color:#ed3545}body.report-stage5 .report-grade-high{background:#fff0e5;color:#f47c29}body.report-stage5 .report-grade-low{background:#fff6de;color:#b9850b}body.report-stage5 .report-grade-warning{background:#eef0ff;color:#596cce}body.report-stage5 .report-grade-info{background:#e7f3f8;color:#3888a9}
+@media(max-width:1150px){body.report-stage5 .report-condition{align-items:flex-start;flex-direction:column;gap:12px}body.report-stage5 .report-condition-fields{justify-content:flex-start}body.report-stage5 .report-daily-layout,body.report-stage5 .report-two-grid{grid-template-columns:1fr}}
+@media(max-width:700px){body.report-stage5 .content{padding:10px}body.report-stage5 .report-condition,body.report-stage5 .report-sheet{padding:12px}body.report-stage5 .report-condition-fields{display:grid;grid-template-columns:auto minmax(0,1fr);width:100%}body.report-stage5 .report-condition-fields .input{width:100%}body.report-stage5 .report-condition-fields .btn{grid-column:2}}
+body.report-stage5 .report-table-scroll{border:0;border-radius:4px}
+body.report-stage5 table.report-mini-table.table-wide{min-width:370px}
+body.report-stage5 table.report-detail.table-wide-xl{min-width:1080px;border:0}
+body.report-stage5 .report-detail th,body.report-stage5 .report-detail td{border-right:0;text-align:center}

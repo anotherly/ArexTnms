@@ -1,0 +1,109 @@
+/* Facility-only Figma form layout. Preserve original gateway field names. */
+.modal-panel.system-equipment-modal{box-sizing:border-box;width:min(760px,94vw);max-width:94vw;max-height:94vh;overflow:auto;background:#fff;color:#173351;border-radius:14px;padding:25px 30px}
+.system-equipment-modal .system-form-head{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:15px;border-bottom:1px solid #e2eaf3;margin-bottom:16px}
+.system-equipment-modal .system-form-head h2{font-size:22px;margin:0 0 8px;color:#173351}
+.system-equipment-modal .system-form-head p{color:#1767d9;font-weight:700;margin:0;font-size:13px}
+.system-equipment-modal .modal-close{position:static;background:none;border:0;font-size:24px;line-height:1;color:#5c738b}
+.system-equipment-modal .system-form-section{font-size:14px;margin:15px 0 11px;font-weight:700;color:#203b58}
+.system-equipment-modal .system-form-grid,.system-equipment-modal .system-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;align-items:start}
+.system-equipment-modal .span-2{grid-column:1/-1}
+.system-equipment-modal .planner-form-field{margin:0;min-width:0;display:flex;flex-direction:column;gap:6px}
+.system-equipment-modal .planner-form-field label,.system-equipment-modal .system-location>label{font-size:12px;font-weight:650;color:#395570;margin:0;display:block}
+.system-equipment-modal em{font-style:normal;color:#d33b45}
+.system-equipment-modal .form-control{width:100%;box-sizing:border-box;min-height:39px;height:39px;padding:8px 11px;border:1px solid #dce5ef;border-radius:5px;background:#fff;color:#203b58;font-size:13px}
+.system-equipment-modal textarea.form-control{height:78px;resize:vertical}
+.system-equipment-modal .form-control[readonly]{background:#f2f5fa}
+.system-equipment-modal .system-location-tabs{display:flex;gap:8px;margin:8px 0}
+.system-equipment-modal .system-location-tabs button{flex:1;border:1px solid #dce5ef;border-radius:5px;background:#fff;color:#284867;height:38px;font-size:13px;font-weight:650;cursor:pointer}
+.system-equipment-modal .system-location-tabs button.active{background:#1767e8;color:#fff;border-color:#1767e8}
+.system-equipment-modal [hidden]{display:none!important}
+.system-equipment-modal .system-extra{margin:15px 0;border:1px solid #dce5ef;padding:11px;border-radius:6px;color:#506b88;font-size:12px}
+.system-equipment-modal .system-extra summary{cursor:pointer;font-weight:650}
+.system-equipment-modal .system-extra .system-form-grid{margin-top:12px}
+.system-equipment-modal .system-form-note{font-size:11px;line-height:1.6;color:#6f879e;margin:12px 0}
+.system-equipment-modal .system-form-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;padding-top:13px;border-top:1px solid #e2eaf3}
+.system-equipment-modal .system-form-actions>div{display:flex;gap:8px;margin-left:auto}
+.system-equipment-modal .system-form-actions .btn{min-width:75px;min-height:38px;border-radius:5px}
+.system-equipment-modal .system-delete{color:#c83d43;border:1px solid #e58d8d;background:#fff}
+.system-equipment-modal .system-detail-grid .detail-pair{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;background:none;border:0;min-width:0}
+.system-equipment-modal .system-detail-grid .detail-pair>span{font-size:12px;color:#36536e;font-weight:650}
+.system-equipment-modal .system-detail-grid .detail-pair>b{box-sizing:border-box;min-height:38px;background:#f2f5fa;border:1px solid #e3eaf3;border-radius:5px;padding:9px 11px;overflow-wrap:anywhere;font-size:13px;color:#284867}
+.system-equipment-modal .equipment-memo-block{margin-top:18px}
+@media(max-width:600px){.modal-panel.system-equipment-modal{padding:18px}.system-equipment-modal .system-form-grid,.system-equipment-modal .system-detail-grid{grid-template-columns:minmax(0,1fr);gap:12px}}
+
+/* Transmission protocol form and read-only details, Figma 2.1.2–2.1.4. */
+.modal-panel.facility-tx-form{width:min(850px,94vw)!important;padding:24px 34px!important}
+.facility-tx-form .planner-form-grid{gap:15px 28px!important;align-items:start}
+.facility-tx-form .planner-form-grid .span-2{grid-column:1/-1}
+.facility-tx-form .tnms-tx-form-section,.facility-tx-form .tnms-tx-protocol-caption{padding:12px 0 2px;border:0}
+.facility-tx-form .tnms-tx-protocol-caption[hidden]{display:none!important}
+.facility-tx-form .system-extra{margin:0}
+.facility-tx-form .planner-modal-actions{justify-content:flex-end}
+.facility-tx-form .planner-modal-head h2,.facility-tx-detail .system-form-head h2{font-size:21px!important}
+.facility-tx-detail .system-form-head{margin-bottom:8px}
+.facility-tx-detail .system-form-head p,.facility-pids-detail .system-form-head p{font-size:12px;font-weight:400;color:#7890a8}
+.facility-detail-status{display:flex;justify-content:flex-end}
+.facility-tx-detail .system-form-section{margin-top:20px}
+/* PIDS detail: actual alarm, 2 pairs per row, stored linkage and memo. */
+.modal-panel.facility-pids-detail{width:min(830px,94vw)}
+.facility-pids-detail .system-form-head{border:0;padding-bottom:0;margin-bottom:15px}
+.pids-detail-banner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:start;gap:12px;background:#f5f8fc;border:1px solid #dbe7f5;border-radius:8px;padding:14px 15px}
+.pids-detail-banner small{display:block;color:#7287a0;font-size:11px;margin-bottom:5px}
+.pids-detail-banner strong{display:block;font-size:14px;color:#223f61;overflow-wrap:anywhere}
+.pids-detail-table{margin:12px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #e0e8f2;border-left:1px solid #e0e8f2}
+.pids-detail-table>div{display:grid;grid-template-columns:minmax(85px,34%) minmax(0,1fr);border-right:1px solid #e0e8f2;border-bottom:1px solid #e0e8f2;min-height:42px}
+.pids-detail-table dt,.pids-detail-table dd{margin:0;padding:11px 10px;font-size:12px;display:flex;align-items:center;overflow-wrap:anywhere;min-width:0}
+.pids-detail-table dt{background:#f3f6fa;color:#60768f;font-weight:600}
+.pids-detail-table dd{color:#203b58;font-weight:600}
+.pids-detail-links{background:#f5f8fc;border:1px solid #dbe7f5;border-radius:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px}
+.pids-detail-links>div{background:#fff;border:1px solid #dfe8f3;border-radius:5px;padding:9px;overflow-wrap:anywhere;min-width:0;font-size:11px}
+.pids-detail-links b,.pids-detail-links span{display:block}.pids-detail-links span{color:#60768f;margin-top:5px}
+/* Figma confirmation instead of native confirm() on facility pages only. */
+.facility-delete-backdrop{z-index:10010!important}
+.modal-panel.facility-delete-panel{box-sizing:border-box;width:min(615px,94vw);max-width:94vw;border-radius:14px;padding:0;background:white;color:#183650;overflow:auto;max-height:90vh}
+.facility-delete-panel header{display:flex;align-items:center;justify-content:space-between;padding:23px 28px 18px;border-bottom:1px solid #e2eaf3}
+.facility-delete-panel h2{font-size:20px;margin:0}.facility-delete-panel h3{font-size:16px;margin:0 0 10px}.facility-delete-panel p{font-size:12px;color:#788ba1;line-height:1.65}
+.facility-delete-panel section{padding:22px 28px 16px}.facility-delete-close{background:none;border:0;color:#617990;font-size:24px;cursor:pointer}
+.facility-delete-list{max-height:35vh;overflow:auto;border:1px solid #dce6f2;background:#f5f8fc;border-radius:7px;padding:4px 14px}
+.facility-delete-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:11px 0;border-bottom:1px solid #e2eaf3;font-size:12px;overflow-wrap:anywhere}
+.facility-delete-list>div:last-child{border-bottom:0}.facility-delete-list strong{grid-column:1/-1;font-size:13px}.facility-delete-list small{font-size:11px;color:#7187a1}
+.facility-delete-panel footer{display:flex;justify-content:flex-end;gap:9px;padding:10px 28px 24px}.facility-delete-panel footer .btn{min-width:90px;height:38px}.facility-delete-panel .facility-delete-confirm{color:#cc3942;border:1px solid #eaa2a5;background:#fff}
+@media(max-width:650px){.modal-panel.facility-tx-form{padding:18px!important}.facility-tx-form .planner-form-grid,.pids-detail-table{grid-template-columns:minmax(0,1fr)!important}.pids-detail-banner{grid-template-columns:minmax(0,1fr) auto}.pids-detail-banner>div:nth-child(2){grid-row:2;grid-column:1/-1}.pids-detail-links{grid-template-columns:repeat(2,minmax(0,1fr))}.facility-delete-list>div{grid-template-columns:1fr}}
+/* Keep bottom actions after the last field; long SNMPv3 forms scroll, not overlay inputs. */
+.facility-tx-form .planner-modal-actions{position:static!important;margin-top:14px!important;padding-top:13px!important}
+.facility-tx-form .planner-form-grid{gap:10px 26px!important}
+.facility-tx-form .planner-form-field .form-control{height:36px!important;min-height:36px!important}
+.facility-tx-form .planner-form-field textarea.form-control{height:66px!important;min-height:66px!important}
+.facility-tx-form .tnms-tx-form-section,.facility-tx-form .tnms-tx-protocol-caption{padding:8px 0 0}
+
+/* SCADA / PBX / CCTV device details: dedicated layout and actual alarm metadata. */
+.modal-panel.facility-stage2-detail{width:min(790px,94vw);padding:26px 32px}.facility-stage2-detail .system-form-head{border:0;margin-bottom:4px;padding-bottom:4px}.facility-stage2-detail .facility-detail-status{margin-top:-12px}.facility-stage2-detail .system-form-section{margin-top:17px}.fig-detail-alarm{border:1px solid #dce6f2;border-radius:7px;background:#f5f8fc;padding:14px 16px;color:#294562;font-size:12px;overflow-wrap:anywhere}.fig-detail-alarm-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:12px}.fig-detail-alarm-head>span{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.fig-detail-alarm-head time{white-space:nowrap;color:#70849d;font-size:11px}.fig-detail-alarm-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fig-detail-alarm-body span{color:#70849d}.fig-detail-alarm-body b{display:block;color:#294562;font-weight:650;margin-top:4px}.fig-detail-alarm-body span:last-child{grid-column:1/-1}@media(max-width:600px){.modal-panel.facility-stage2-detail{padding:18px}.fig-detail-alarm-head{flex-wrap:wrap}.fig-detail-alarm-body{grid-template-columns:1fr}}
+
+/* 2026-12-03: dedicated read-only detail layout, independent of legacy .detail-pair rules.
+   Scope to TX/SCADA/PBX/CCTV detail only; registration, PIDS and main dashboard unchanged. */
+.modal-panel.facility-read-modal{width:min(960px,calc(100vw - 48px));max-width:calc(100vw - 48px);max-height:calc(100vh - 48px);padding:24px 38px 22px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;text-align:left}
+.modal-panel.facility-read-modal.facility-tx-detail{width:min(910px,calc(100vw - 48px))}
+.facility-read-modal .facility-read-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 16px;margin:0 0 18px;border-bottom:1px solid #e0e7ef}
+.facility-read-modal .facility-read-head h2{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0;font-size:21px;line-height:1.35;color:#173351;text-align:left;min-width:0}
+.facility-read-modal .facility-read-head .planner-status{font-size:12px;line-height:1.4}
+.facility-read-modal .facility-read-head .modal-close{flex:none}
+.facility-read-modal .facility-read-sub{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 17px;font-size:12px;text-align:left;color:#71849d}
+.facility-read-modal .facility-read-sub strong{font-size:13px;color:#1767d9}
+.facility-read-modal .system-form-section{margin:20px 0 12px;font-size:15px;text-align:left;color:#203b58}
+.facility-read-modal .facility-read-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;align-items:start;justify-items:stretch;text-align:left;width:100%;min-width:0}
+.facility-read-modal .facility-read-grid.facility-read-split{gap:12px}
+.facility-read-modal .facility-read-field{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:start;justify-items:stretch;min-width:0;width:100%;box-sizing:border-box;margin:0;text-align:left}
+.facility-read-modal .facility-read-field.is-wide{grid-column:1/-1}
+.facility-read-modal .facility-read-label{display:block;font-size:12px;font-weight:700;line-height:1.4;color:#263e5b;text-align:left}
+.facility-read-modal .facility-read-value{display:block;width:100%;min-width:0;min-height:38px;box-sizing:border-box;background:#f3f6fa;border:1px solid #d9e3ef;border-radius:5px;padding:9px 12px;font-size:13px;font-weight:400;line-height:1.4;color:#526e8d;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.facility-read-modal .facility-read-info{box-sizing:border-box;width:100%;padding:13px 16px;background:#f3f6fa;border:1px solid #d9e3ef;border-radius:5px;text-align:left;overflow-wrap:anywhere}
+.facility-read-modal .facility-read-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 28px;text-align:left;align-items:start}
+.facility-read-modal .facility-read-alarm-title{display:block;font-size:14px;color:#233f60;margin-bottom:12px}
+.facility-read-modal .facility-read-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 7px;min-width:0;font-size:12px;line-height:1.5;text-align:left}
+.facility-read-modal .facility-read-meta span{color:#627e9e;font-weight:400}
+.facility-read-modal .facility-read-meta strong{color:#294562;font-size:12px;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.facility-read-modal .equipment-memo-block>label{font-size:13px;font-weight:700;text-align:left;color:#263e5b}
+.facility-read-modal .equipment-memo-block>div{display:block;min-height:54px;width:100%;box-sizing:border-box;padding:12px;background:#f3f6fa;border:1px solid #d9e3ef;border-radius:5px;color:#526e8d;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+.facility-read-modal .system-form-actions{position:static;justify-content:space-between;margin:18px 0 0;padding:14px 0 0;flex-wrap:wrap}
+.facility-read-modal .system-form-actions .btn{min-width:98px;min-height:38px}
+@media(max-width:640px){.modal-panel.facility-read-modal,.modal-panel.facility-read-modal.facility-tx-detail{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:18px}.facility-read-modal .facility-read-grid,.facility-read-modal .facility-read-info-grid{grid-template-columns:minmax(0,1fr);gap:11px}.facility-read-modal .facility-read-grid.facility-read-split{grid-template-columns:repeat(2,minmax(0,1fr))}.facility-read-modal .facility-read-sub{flex-wrap:wrap}.facility-read-modal .system-form-actions .btn{min-width:72px}}
